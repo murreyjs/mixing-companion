@@ -159,6 +159,8 @@ First JUCE build in the repo. AU validation, universal builds and `FetchContent`
 - [ ] Each component job is shown to fail when its check fails.
 - [ ] Root README notes CI and how to run the same checks locally.
 
+**Status (2026-12-02):** verification paused at the developer's request. The repo is public and pushed, and `ci.yml` (`35373f8`) and the README section (`143d4a2`) are committed, but no run has happened yet: GitHub Actions had a major outage when they were pushed. Still to do, before `/leap-finish`: get a green run on all jobs (fixing what fails), then the deliberate-failure checks.
+
 ### Explicitly Deferred
 
 - Release builds, artifacts and signing (F12).
