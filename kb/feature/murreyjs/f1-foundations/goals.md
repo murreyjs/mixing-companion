@@ -66,11 +66,11 @@ The developer left these to the agent's discretion on 2026-12-01, except the lic
 10. **Lint and type checks in F1:** ruff, pyright, `tsc --strict`, eslint and a clang-format check. clang-tidy waits until the probe has real code (F3).
 11. **Catch2:** waits for F3, when the ring buffer gives it something to test. pluginval is F1's probe test.
 12. **License recording:** `THIRD_PARTY.md` is hand-written and lists every direct Python, npm and CMake dependency, runtime and dev. A `tools/` script, run in CI, fails when a direct dependency is missing from it. Transitive dependencies aren't listed.
-13. **GitHub remote:** `murreyjs/mixing-companion`, created with `gh` in Phase 4. Visibility (public or private) is confirmed with the developer then, before anything is pushed.
+13. **GitHub remote:** `murreyjs/mixing-companion`, public, created with `gh` in Phase 4. The developer chose public on 2026-12-02.
 
 ## Open Questions
 
-None. Repo visibility is asked once more before the remote is created in Phase 4.
+None.
 
 ## Constraints
 

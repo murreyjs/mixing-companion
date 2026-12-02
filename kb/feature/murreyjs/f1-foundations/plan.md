@@ -137,7 +137,7 @@ First JUCE build in the repo. AU validation, universal builds and `FetchContent`
 
 ### Approach
 
-- Ask the developer for repo visibility, then create `murreyjs/mixing-companion` with `gh` and push. Nothing is pushed before that.
+- Create the public repo `murreyjs/mixing-companion` with `gh` and push (visibility per goals.md Decision 13).
 - `.github/workflows/ci.yml`, one job per component:
   - **analyzer** on ubuntu, macOS and Windows: `astral-sh/setup-uv`, ruff, pyright, `uv run pytest`.
   - **companion** on ubuntu: `npm ci`, build, lint, test, `check:es5`.
