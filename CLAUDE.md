@@ -1,0 +1,26 @@
+# CLAUDE.md
+
+Monorepo for the AI Mixing Companion: JUCE probe (`probe/`), Max for Live companion device (`companion/`), Python analyzer + MCP service (`analyzer/`), shared JSON Schema contracts (`schemas/`).
+
+## Source of truth
+
+Read `docs/IMPLEMENTATION.md` before planning any feature. The docs were written PRD → ADR → Implementation Guide. On any conflict, the later one wins:
+
+1. `docs/IMPLEMENTATION.md`
+2. `docs/ADR.md`
+3. `docs/PRD.md`
+
+IMPLEMENTATION.md §7 lists the known PRD/ADR mismatches. Don't build to PRD or ADR text that §7 or a dated "Superseded" note marks as replaced (e.g. AbletonOSC bridge, Max for Live capture device per track, in-Live chat panel).
+
+The docs in `docs/` are canonical; edit them here. The Claude Docs originals are frozen.
+
+## Hard rules from the architecture
+
+- The product never writes to the Live set. The only commands that touch Live are play, stop and set loop, and the device rejects anything outside the IMPLEMENTATION.md §4.3 list (ADR-001, ADR-004).
+- Target setup is Live 11 Suite with its bundled Max 8. Companion code in `[js]` compiles to ES5 (ADR-007); revisit before F7.
+- Measurements are prototyped in Python first. The Python version and its golden tests are the spec for any native port (ADR-005).
+- The LLM never sees raw audio. Every suggestion must cite a finding ID and pass the validator (ADR-002).
+- The probe's audio thread does no allocation, locks or I/O. Pass-through must be bit-exact.
+- `schemas/` is the single source of truth for contracts. Generate pydantic and TS types from it; don't hand-edit generated code.
+- Every measurement carries `status: placeholder` until the listening experiment validates it.
+- Golden audio is generated from a fixed seed. Don't commit third-party datasets (MUSDB18, MedleyDB, Mixing Secrets).

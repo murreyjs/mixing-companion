@@ -1,0 +1,30 @@
+# Mixing Companion
+
+An AI mixing advisor for Ableton Live. It measures what the audio is doing, reads the session read-only, and answers prose goals ("make the drums punchy") with specific suggestions. Each suggestion cites a measured finding. It advises; it never changes your set.
+
+**Measure, then reason:** a deterministic DSP layer turns audio into a mix report of numbered findings. The LLM sees only that report, the session snapshot and your goal. It never sees raw audio.
+
+Targets Ableton Live 11 Suite with its bundled Max 8 ([ADR-007](docs/ADR.md#adr-007-live-version-floor-for-v1)).
+
+## Components
+
+| Path | Component | Stack |
+| --- | --- | --- |
+| [`probe/`](probe/) | Pass-through probe plug-in on each measured track; streams time-stamped audio to the service | C++20, JUCE 8, CMake (VST3 + AU) |
+| [`companion/`](companion/) | Max for Live device on master; reads the session via the Live API, runs play / stop / set loop | Max for Live, TypeScript (compiled to ES5 for `[js]`, plus Node for Max) |
+| [`analyzer/`](analyzer/) | Local service: capture, measurement, mix report, validator, MCP server | Python 3.12+, uv |
+| [`schemas/`](schemas/) | Versioned contracts shared by every component (source of truth) | JSON Schema 2020-12 |
+| [`tests/`](tests/) | Cross-component tests: golden, faults, contracts, e2e, live, advice-eval | |
+| [`tools/`](tools/) | Codegen, fixture generators, license audit | |
+
+## Docs
+
+- [Implementation Guide](docs/IMPLEMENTATION.md): the source of truth. It has the feature order (F1–F12), contracts and test strategy.
+- [ADRs](docs/ADR.md): why the architecture looks the way it does
+- [PRD](docs/PRD.md): original requirements. Parts are superseded; see IMPLEMENTATION.md §7.
+
+If the docs conflict, Implementation Guide beats ADR, which beats PRD.
+
+## Status
+
+Scaffolding only. Next up is **F1. Foundations**: CI builds an empty pass-through probe (VST3 on Windows, VST3 + AU on macOS) that passes pluginval, `uv run pytest` and the TS build pass, and `THIRD_PARTY.md` is filled in.

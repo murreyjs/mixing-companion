@@ -1,0 +1,295 @@
+# Mixing Companion: Implementation Guide
+
+Nov 27, 2026 · @Joe
+
+How to build the AI Mixing Companion from the decided architecture. Use this to write goals and plans per feature. Requirements are in the [PRD](PRD.md) and the reasons behind the architecture are in the [ADRs](ADR.md). ADR-005's four additions (the native-move trigger and the "shippable later" goal among them) were pending suggestions when this guide was written; they're now accepted in the ADR.
+
+**Status of the measurement set:** the listening experiment (PRD milestone 1) is postponed. Every measurement below is a **placeholder**, built to the PRD list and versioned so it can be refined or dropped later. Until listening happens, golden tests and the synthetic-fault suite are the only quality gates.
+
+## 0. Architecture recap
+
+| Component | Runs where | Does | Never does |
+| --- | --- | --- | --- |
+| **Probe** (JUCE, VST3 + AU) | On each measured track in Live | Passes audio through untouched, copies it to a ring buffer, stamps it with song position, streams it to the service | Read session state, process audio, talk to the companion device |
+| **Companion device** (Max for Live, on master) | In Live | Reads the session read-only through the Live API, keeps the snapshot current, runs play / stop / set loop on request | Write parameters, routing or clips |
+| **Analyzer + MCP service** (Python, local) | Background process | Collects probe windows, measures, compares, builds the mix report, validates suggestions, exposes MCP tools | Hear anything the probes didn't send; act on the set except through the device's three transport calls |
+| **LLM** (Claude Desktop / Claude Code in v1) | Outside the product | Reasons over report + snapshot + goal, cites finding IDs | See raw audio |
+
+Data flow for one question: `listen` (MCP) → service asks the device to set the loop and play → probes stream one loop pass → service asks the device to stop → measure → mix report → LLM → `validate_suggestions` → user turns knobs → `remeasure` → deltas.
+
+## 1. Technology choices
+
+Each choice is made for what the component needs.
+
+| Component | Choice | Why |
+| --- | --- | --- |
+| Probe | **C++20, JUCE 8, CMake** (JUCE's CMake API) | Already decided in ADR-003. JUCE gives VST3 + AU from one codebase and an `AudioPlayHead` for song position. Use `juce::AbstractFifo` (or a lock-free SPSC ring) on the audio thread and a separate sender thread. No allocation, locks or I/O on the audio thread. |
+| Probe tests | **Catch2** for units, **pluginval** for host-compliance checks, a **small JUCE console host** with a fake play head for end-to-end runs | pluginval is the standard plug-in conformance tool (GPL, but only used as a test tool). A custom host can script the transport, which a DAW can't do in CI. |
+| Companion device | **Max for Live (.amxd)**. Live API access in **JavaScript** in `[js]` (ES5, on the Max 8 bundled with Live 11; see ADR-007). Networking in **Node for Max** (`[node.script]`) with a WebSocket client. | The Live API (`LiveAPI`) is only reachable from `js`/`v8`, and Node for Max is the only place in Max with a proper networking stack. Write both halves in **TypeScript**, compiled to ES5 for `[js]` and to Node for `[node.script]`, with types generated from the shared schemas. |
+| Analyzer | **Python 3.12+**, managed with **uv**. numpy, scipy, librosa, pyloudnorm, soundfile. **pydantic v2** for models. **asyncio** for the probe socket server and the device WebSocket (`websockets`). | Decided in ADR-005; it has the best analysis libraries and is fastest to iterate on while the measurement set changes. |
+| MCP | **Official MCP Python SDK** (`mcp`, FastMCP style) | Supported reference SDK. Tools, resources (knowledge base) and prompts (advice rules) come from one server. |
+| Analyzer tests | **pytest**, **hypothesis** (property tests on DSP invariants), **syrupy** or plain JSON goldens | Standard. Property tests catch the "gain-invariant / time-shift-invariant" bugs golden tests miss. |
+| Shared schemas | **JSON Schema 2020-12** as the single source of truth. Codegen: `datamodel-code-generator` → pydantic, `json-schema-to-typescript` → TS. The probe's binary framing is a short spec plus a hand-written C++ header, checked against binary fixture frames. | Language-neutral and versioned, which the "ship later" goal needs. JSON is also what the LLM reads, so the report needs no second encoding. |
+| Lint / types | ruff + pyright (Python), clang-tidy + clang-format (C++), eslint + tsc strict (TS) |  |
+| CI | GitHub Actions: macOS runner (probe AU + VST3, analyzer), Windows runner (probe VST3, analyzer), Linux (analyzer, schemas) | The probe must build on both desktop OSes from day one, because signing and notarization surprises show up late otherwise. |
+
+## 2. Repo layout
+
+```
+mixing-companion/
+├── docs/
+│   ├── IMPLEMENTATION.md          # this file
+│   ├── ADR.md                     # architecture decision records
+│   ├── PRD.md                     # original requirements (partly superseded, see §7)
+│   ├── README.md                  # doc index, precedence, Claude Docs originals
+│   └── contracts/                 # prose specs that sit beside the schemas
+├── schemas/                       # source of truth for every contract
+│   ├── mix-report/v0/             # mix-report.schema.json + examples/
+│   ├── snapshot/v0/               # session snapshot
+│   ├── device-protocol/v0/        # device <-> service messages
+│   ├── probe-protocol/v0/         # PROTOCOL.md, handshake.schema.json, frame layout, binary fixtures
+│   ├── mcp/v0/                    # input/output schema per MCP tool
+│   └── fixtures/                  # valid/ and invalid/ examples shared by all languages
+├── probe/
+│   ├── CMakeLists.txt
+│   ├── src/                       # PluginProcessor, RingBuffer, Sender, Protocol.h
+│   ├── tests/                     # Catch2 units (ring buffer, framing)
+│   └── harness/                   # console host with scripted play head
+├── companion/
+│   ├── device/                    # .maxpat sources; frozen .amxd built for release
+│   ├── src/lom/                   # TypeScript for [js] (ES5, ADR-007): snapshot, observers, transport
+│   ├── src/link/                  # TypeScript for [node.script]: WebSocket to service
+│   ├── test/                      # runs under Node against a fake LiveAPI
+│   └── fixtures/                  # fake LOM trees (JSON)
+├── analyzer/
+│   ├── pyproject.toml
+│   ├── src/mixcompanion/
+│   │   ├── capture/               # probe server, window assembly, alignment
+│   │   ├── session/               # device link, snapshot store, probe-to-track map
+│   │   ├── measures/              # one module per per-track measurement
+│   │   ├── relations/             # masking, reference delta
+│   │   ├── report/                # findings, ranking, stable keys, deltas
+│   │   ├── validator/
+│   │   ├── mcp_server/            # tools, resources, prompts
+│   │   └── cli.py                 # offline: wav files + snapshot -> report
+│   └── tests/unit/
+├── tests/                         # cross-component and language-neutral
+│   ├── golden/                    # generated test audio + expected numbers per measurement
+│   ├── faults/                    # synthetic-fault generator + expected findings
+│   ├── contracts/                 # every language decodes every fixture identically
+│   ├── e2e/                       # harness host -> probe -> service -> report
+│   ├── live/                      # Live test sets (.als) + scripted smoke checklist
+│   └── advice-eval/               # LLM runs over fault-suite reports
+├── tools/                         # codegen, fixture generators, license audit
+├── README.md                      # project overview and component map
+├── CLAUDE.md                      # rules for Claude Code in this repo
+├── THIRD_PARTY.md                 # every dependency, its license, and how it's used
+└── .github/workflows/
+```
+
+Golden audio is **generated by a script** from a fixed seed and committed with checksums. That keeps the fixtures redistributable and lets a native port re-use them. Real-world datasets (MUSDB18, MedleyDB, Mixing Secrets) stay outside the repo and are only used locally, because several are non-commercial.
+
+## 3. Ordered feature list
+
+The order puts the riskiest unknowns (getting time-aligned audio out of Live) early and ends each step with something you can use. "Touches" lists components: **P** probe, **D** companion device, **A** analyzer/MCP service, **S** schemas, **T** tests.
+
+### F1. Foundations
+
+- **Goal:** a repo that builds, tests and records licenses on every push.
+- **Touches:** all (skeletons only)
+- **Done when:** CI builds an empty pass-through probe as VST3 on Windows and VST3 + AU on macOS, pluginval passes on it, `uv run pytest` passes, the TS build passes, and `THIRD_PARTY.md` lists JUCE's license tier plus every Python and npm dependency with its license.
+
+### F2. Contracts v0
+
+- **Goal:** the four contracts in §4 exist as schemas with examples, and every language reads them.
+- **Touches:** S, T, plus generated types in A and D
+- **Done when:** every fixture in `schemas/fixtures/valid` validates and every one in `invalid` is rejected, in Python, TypeScript and (for the probe frames) C++, all from one `tests/contracts` run.
+
+### F3. Probe raw-mode capture (risk spike)
+
+- **Goal:** probes on several tracks in Live stream time-stamped audio to a receiver that writes aligned WAVs.
+- **Touches:** P, A (`capture/` only), T
+- **Done when:** with probes on two tracks fed the same click, the captured windows line up within a stated tolerance (cross-correlation, no listening); the capture survives loop wrap, tempo changes and buffer-size changes; it runs in Live on macOS and Windows; and the harness host test passes in CI. **Usable:** capture any track's loop to WAV without exporting stems.
+- Resolve here: probe-to-track identity, latency compensation across chain positions, socket vs shared memory (see §6).
+- Fallback: if JUCE capture can't meet the alignment tolerance in Live, a Max for Live probe (`plugin~`, ADR-003's rejected alternative) is the fallback. It would also learn its own track through the Live API.
+
+### F4. Per-track measurements
+
+- **Goal:** placeholder versions of loudness, crest factor, ~30-band spectrum, transients and stereo width/correlation, each with golden tests.
+- **Touches:** A, T
+- **Done when:** each measurement matches its golden numbers within tolerance, its invariants hold under property tests (gain shifts move dB values by exactly that gain, polarity flips the sign of correlation, and so on), and `mixcompanion analyze *.wav` prints a report that validates against the schema. **Usable:** a report on captured or exported stems.
+
+### F5. Relations, findings and the fault suite
+
+- **Goal:** pairwise masking, reference delta, ranked findings with stable keys, and the synthetic-fault suite as regression tests.
+- **Touches:** A, T
+- **Done when:** every fault class in the suite (§5) shows up as a top-ranked finding of the right type, on the right track(s) and band; a clean control set produces no finding above the severity threshold; and the report stays under its size budget (a few KB) for a 16-track set.
+
+### F6. MCP server, offline mode, and validator
+
+- **Goal:** chat with Claude Code or Claude Desktop about a set of stems, with every suggestion checked.
+- **Touches:** A, S, T
+- **Done when:** `analyze_files`, `get_report`, `set_reference` and `validate_suggestions` work from MCP Inspector and from a scripted MCP client test; the validator rejects uncited suggestions, unknown finding IDs, devices not on the named track and (where the range is known) out-of-range values; and a server prompt tells the model to present only validated suggestions. **Usable:** the first real advice loop, using a hand-written or fixture snapshot.
+
+### F7. Companion device: session snapshot
+
+- **Goal:** the device reads the session and keeps the service's snapshot current.
+- **Touches:** D, A (`session/`), S, T
+- **Done when:** on load the device sends a full snapshot that validates against the schema, sends patches when tracks, devices or visible parameters change, maps each probe to its track, and passes its tests against fake LOM trees; in a Live test set with known devices the snapshot matches an expected file; and MCP `snapshot` returns it. **Usable:** the validator checks against your real set.
+
+### F8. One-action listen from Live
+
+- **Goal:** `listen` plays the chosen section once, captures it and returns a mix report.
+- **Touches:** D (transport), A, T
+- **Done when:** one MCP call sets the loop, plays one pass, stops, and returns a report with no manual export; the device refuses any command outside play / stop / set loop; and a report captured live matches the offline report on the same stems within tolerance. This is the PRD's original milestone-3 gate. **Usable:** the product loop, end to end.
+
+### F9. Re-measure and deltas
+
+- **Goal:** `remeasure` captures the same section again and reports what moved, finding by finding.
+- **Touches:** A, S, T
+- **Done when:** after a scripted change (in the fault suite: the fault removed; in Live: a known EQ cut on a test set), the delta report shows the target finding shrinking and unrelated findings staying within noise, matched by stable finding key rather than by report-local ID.
+
+### F10. Advice quality harness, knowledge base, teach mode
+
+- **Goal:** measure advice quality without listening, and give the model device and technique notes.
+- **Touches:** A (MCP resources and prompts), T (`advice-eval/`)
+- **Done when:** an eval runs Claude over every fault-suite report with a goal and a snapshot, and records the validator pass rate, the share of suggestions that cite the injected fault's finding, and whether applying the suggestion (simulated in the fault suite) shrinks that finding; a baseline is stored; knowledge-base notes are served as MCP resources by device and problem type; and teach-mode explanations are a prompt variant covered by the same eval.
+
+### F11. Probe feature mode
+
+- **Goal:** move per-track features into the probe so it streams numbers instead of audio.
+- **Touches:** P, A, S, T
+- **Done when:** each ported measurement matches its Python golden numbers within tolerance (the Python version is the spec), the analyzer accepts either mode per probe without other changes, and raw mode still works for prototyping.
+
+### F12. Distribution hardening
+
+- **Goal:** something another person can install.
+- **Touches:** all
+- **Done when:** the probe is signed and notarized on macOS and signed on Windows, the Python service ships as a bundled runtime with an installer, the device is a frozen .amxd, the API-key-vs-backend question is decided, and a fresh machine goes from installer to a first report by following the README.
+
+**Deferred:** the listening experiment and A/B preference logging (run them as soon as you can, and prune or re-weight F4–F5 measurements from the results), an in-Live chat panel, agent-applied changes (ADR-001), and the pedalboard lab (ADR-006c).
+
+## 4. Contracts to pin down first
+
+All four are versioned (`schema_version`, semver). Additive changes are minor versions; anything else is a major version with a new folder.
+
+### 4.1 Mix report (`schemas/mix-report`)
+
+- **meta:** `report_id`, `schema_version`, `analyzer_version`, `created_at`, `measure_versions` (map of measurement → version + `status: placeholder|validated`), `snapshot_hash`, `section` (start/end in beats and seconds, tempo, sample rate), `capture` (mode, probes used, dropped-frame counts), `goal` (verbatim), `reference` (file and loudness-match gain, if any).
+- **tracks[]:** `track_ref` (see 4.3), name, probe position, summary measures (integrated and short-term LUFS, peak, crest, band energies, width, correlation, transient stats). Mix bus is a track with `kind: master`.
+- **findings[]:** `id` (short, report-local, what the LLM cites, e.g. `f3`), `key` (stable across re-measures, from type + tracks + band), `type` (enum: `loudness`, `crest`, `spectral_balance`, `transient`, `stereo`, `masking`, `reference_delta`, …), `tracks[]`, `band_hz?`, `measure`, `value`, `compare_to` (reference value, target or other track), `delta`, `unit`, `severity` (0–1), `measure_version`.
+- **deltas?** (re-measure only): `previous_report_id`, and per finding key: before, after, change, `resolved | improved | unchanged | worse | new`.
+- **Budget:** cap the finding count and keep per-track detail in a separate `get_report(detail=full)` call so the default report stays a few KB.
+
+### 4.2 Probe → analyzer protocol (`schemas/probe-protocol`)
+
+- **Transport:** local stream socket (see §6), length-prefixed frames, little-endian.
+- **Handshake (JSON):** `protocol_version`, `probe_instance_id` (UUID made at instantiation and saved in plug-in state), plug-in version, OS / format / host name, sample rate, channel count, max block size, supported modes.
+- **Control from the analyzer (JSON):** `arm` (mode `raw | features`, feature schema id), `disarm`, `ping`. Probes stream only while armed, so idle sets cost nothing.
+- **Audio frame (binary):** magic, version, frame type, sequence number, `time_in_samples`, `ppq_position`, `is_playing`, tempo, frame count, channel count, then interleaved float32. One frame per host block, or batched.
+- **Feature frame (binary, F11):** same header, then a fixed vector described by the feature schema id.
+- **Health:** heartbeat, drop counter (ring buffer overflow), and sequence gaps, all surfaced in report `capture` meta.
+- **Fixtures:** binary example frames in `schemas/probe-protocol/v0/fixtures`, decoded by C++ and Python tests.
+
+### 4.3 Device ↔ service messages (`schemas/device-protocol`, `schemas/snapshot`)
+
+- **Transport:** WebSocket on localhost, JSON, every request with a `correlation_id`.
+- **Device → service:** `hello` (device version, Live and Max versions), `snapshot` (full), `snapshot_patch` (RFC 6902 JSON Patch), `transport_state` (playing, loop start/length, song time), `probe_map` (probe instance id → track ref), `ack` / `error`.
+- **Service → device:** `request_snapshot`, `set_loop {start_beats, length_beats}`, `play`, `stop`, `status` (text for the device UI: "listening", "report ready"). Nothing else; the device rejects unknown commands.
+- **Snapshot shape:** set (tempo, time signature, loop), `tracks[]` with `track_ref` (LOM id + index + name; LOM ids don't survive reloading the set), kind (`audio | midi | group | return | master`), group parent, output routing, sends, mixer (volume, pan, mute, solo), and `devices[]` (class name, display name, built-in or plug-in and format, chain index, `parameters[]` with name, value, display string, min, max, quantized flag).
+
+### 4.4 MCP tools (`schemas/mcp`)
+
+ADR-005 names `listen`, `snapshot` and `remeasure`; the rest fill gaps.
+
+| Tool | Input | Output |
+| --- | --- | --- |
+| `snapshot` | `detail?` | session snapshot summary (or full) |
+| `listen` | `section?` (bars or "current loop"), `tracks?`, `goal?` | mix report |
+| `remeasure` | `report_id` | new mix report with `deltas` |
+| `set_reference` | `path`, `section?` | reference summary (loudness, bands, crest, width) |
+| `get_report` | `report_id`, `detail?` | report, optionally full per-track detail |
+| `validate_suggestions` | `report_id`, `suggestions[]` of {`finding_ids[]`, `track`, `device`, `parameter?`, `change`, `rationale`} | per suggestion: accepted or rejected with reasons |
+| `analyze_files` | `paths[]`, `snapshot_path?`, `goal?` | mix report (offline mode, F6) |
+
+Also: **resources** for knowledge-base notes (by device and problem type) and a **prompt** carrying the advice rules (cite finding IDs, validate before presenting, show the goal-to-feature mapping you assumed).
+
+## 5. Testing each layer without listening
+
+| Layer | How | Gate |
+| --- | --- | --- |
+| Contracts | Every language decodes every fixture; invalid fixtures are rejected; round-trip encode/decode is lossless | F2 onward, every PR |
+| Probe | Catch2 on ring buffer and framing (including overflow and wrap); pluginval at a strict level; harness host plays a generated file with a scripted play head (loop wraps, tempo change, block-size change) and the received audio must equal the input **bit for bit** | Pass-through must be exact: compare output to input samples, not by ear |
+| Capture alignment | Click or impulse on several tracks, cross-correlate captured windows | Offset within tolerance, at several buffer sizes and with latency-adding devices before the probe |
+| Measurements | **Golden tests:** generated signals with known answers (sine at known level → LUFS and crest; pink noise → flat bands; synthetic drum hits with set attack → transient ratio; identical L/R → correlation 1, width 0; inverted R → −1). Loudness also against the EBU Tech 3341 / 3342 test signals if their license allows storing them. **Property tests:** gain invariance, time-shift invariance, channel-swap symmetry, silence handling | Within stated tolerance per measure |
+| Relations + findings | **Synthetic-fault suite:** start from a clean generated mix (or a licensed stem set, locally), inject one fault per case, assert the matching finding is ranked top for its type. Cases: bass boost in the kick's band (masking), squashed kick transient (transient, crest), over-compressed bus (crest), too-narrow or polarity-flipped stereo (stereo), high-mid hump vs reference (reference delta), level 6 dB hot (loudness). Plus clean controls that must stay quiet | F5 onward, every PR |
+| Validator | Table-driven: uncited, unknown ID, wrong track, device not present, out-of-range value, valid | 100% of cases |
+| Companion device | TypeScript tests under Node against fake LOM trees: snapshot output validates, patches apply to give the new state, transport commands outside the allowlist are refused. In Live: a test set with known devices, compared to an expected snapshot file. **Mute the master or monitors**: nothing here needs sound | Snapshot equals expected |
+| End to end | Harness host → probe → service → report, compared to the offline CLI on the same files. In Live: scripted `listen` on the test set, compared the same way | Within tolerance |
+| Re-measure | Fault suite: report on the faulty mix, "apply the fix" in code, re-measure, assert the finding is resolved or improved and the others unchanged | F9 |
+| Advice | `advice-eval`: Claude over fault-suite reports. Track validator pass rate, rate of citing the injected fault, and whether the simulated fix shrinks it. Compare to the stored baseline before merging prompt or schema changes | No regression vs baseline |
+
+Listening, when it comes back, adds what none of these can tell you: whether a measurement matters to the ear. Every measurement carries `status: placeholder` until that happens.
+
+## 6. Open questions to resolve along the way
+
+**Capture (resolve in F3)**
+
+1. **Probe-to-track identity.** A plug-in doesn't reliably learn its track. Candidate: the probe exposes its instance ID as a read-only parameter, and the companion device reads it through the Live API on each track's device chain. Check that Live exposes the parameter without Configure Mode, in VST3 and AU.
+2. **Latency compensation.** Does the play-head position each probe sees line up across tracks when latency-adding devices sit before some probes? Measure with the impulse test before trusting masking.
+3. **Pre-fader capture.** In Live, track devices sit before the mixer, so a probe hears post-chain, pre-fader audio. Should the analyzer apply fader and pan from the snapshot before measuring masking and relative levels? Automation makes this harder.
+4. **Probe transport.** Loopback TCP is simplest and cross-platform; Unix sockets and named pipes avoid the network stack; shared memory is fastest but the most work. Raw stereo float32 at 48 kHz is about 384 KB/s per track, so sockets are likely enough until a large set says otherwise.
+5. **Window and section length.** A minimum and maximum section, and how a section shorter than a bar or a tempo-automated section is handled.
+
+**Service and MCP**
+
+6. **Process model.** The service has to be long-running (probes and the device connect to it), but Claude Desktop starts local MCP servers over stdio. Options: a daemon with streamable HTTP plus a thin stdio shim for Desktop, or let Desktop launch the daemon. Check what Claude Desktop and Claude Code currently support.
+7. **Validator enforcement.** In Claude Desktop the model can write advice without calling `validate_suggestions`. v1 enforcement is cooperative (prompt plus tool). Hard enforcement needs your own client or UI; decide whether showing validated suggestions on the device itself is worth doing earlier.
+8. **Goal-to-feature mapping.** Does the model propose the mapping in chat only, or does it go into the report request (`goal_targets`) so re-measure can score against it?
+9. **Reference input.** File path only, or also a probed reference track in Live? How loudness matching is done before the delta.
+10. **Masking model.** The placeholder will be band-energy overlap over time. A partial-loudness or excitation-pattern model is the likely upgrade; choose once listening is possible.
+
+**Session**
+
+11. **Live version floor.** The PRD says Live 11; the ADRs cite Live 12 docs. Live 11 means Max 8 and the older `[js]` object (ES5); Live 12 brings Max 9 and `[v8]`. Pick a floor before writing device code.
+    **Resolved (Dec 1, 2026):** Live 11 Suite with its bundled Max 8 and `[js]`. See [ADR-007](ADR.md#adr-007-live-version-floor-for-v1).
+12. **Snapshot cost.** How long a full read takes on a large set, and which parameters to observe live vs re-read on demand.
+13. **Parameter ranges for plug-ins.** Live gives min and max for exposed parameters, often as 0–1. Decide when the validator can check a value and when it should skip the check and say so.
+
+**Distribution and licenses**
+
+14. **JUCE license tier** for shipping (free tier limits vs commercial vs AGPL), and whether that changes the probe's license.
+15. **Python runtime bundling** (PyInstaller, Briefcase, or an embedded interpreter), and whether the size or startup time pushes measurements native sooner (ADR-005's trigger).
+16. **API key vs backend:** users bring a Claude API key, or go through a backend you run. (In v1 they bring Claude Desktop or Claude Code.)
+17. **Signing:** Apple developer account and notarization for the probe and service; a Windows signing certificate.
+18. **Test data and knowledge base licenses.** Fault-suite base material (generated vs licensed stems) and whether Ableton's device documentation can be quoted in knowledge-base notes.
+19. **When to listen.** Set a trigger for running the postponed experiment, and plan which F4–F5 measurements it can promote from placeholder to validated or remove.
+
+## 7. Where the PRD no longer matches the ADRs
+
+The PRD isn't changed here; these are the places to update when you choose to.
+
+*Update, Dec 1, 2026:* the PRD now carries a dated "Superseded" note at each of these places, and its original text is kept.
+
+**Milestones section**
+
+- **Milestone 1 (experiment)** is now postponed, and the intro paragraph ("the first step is a cheap experiment") no longer holds. Building now starts at F1.
+- **Milestone 2** says to formalize "only the measurements that proved useful". The plan now builds the full PRD measurement set as placeholders.
+- **Milestone 3** describes a "Max for Live capture device per track". ADR-003 replaced that with native JUCE probes, and ADR-004 puts session reads in one companion device on the master track. It also has no MCP step.
+- **Milestone 4** promises a "master-track device with goal input and chat panel" and "advice shows up inside Live". ADR-005 says v1 chat runs in Claude Desktop or Claude Code over MCP, with no in-Live panel.
+- **Milestone 5** includes A/B preference logging, which needs listening and is now deferred, and an "apply" button through the Live Object Model, which ADR-001 defers until advice quality is proven.
+- No milestone covers the probe's feature mode, contract versioning, golden tests or distribution, which ADR-005's "shippable later" goal now asks for.
+
+**Elsewhere in the PRD**
+
+- **Components table:** "Session bridge: AbletonOSC remote script" is the alternative ADR-004 rejected. "Audio capture: Max for Live device per track" is superseded by ADR-003. "LLM advisor: hosted model" is now Claude Desktop / Claude Code through MCP in v1.
+- **How it works, step 1** gets audio "by rendering stems or from the recorded clip files"; ADR-003 rejects exported stems as the main flow in favor of real-time probes.
+- **Non-goals:** "v1 analyzes rendered or recorded audio" conflicts with real-time capture during loop playback (analysis still runs after capture, so the intent survives; the wording doesn't).
+- **Risks table:** "Live version differences … pin to Live 11 (AbletonOSC)" conflicts with ADR-004's choice of the Max for Live API and with ADR-006b's Live 12 references (open question 11).
+- **Open questions:** the first one (analyzer in Max for Live vs external Python) is answered by ADR-005; the second (local vs hosted LLM) is mostly answered by running in Claude Desktop / Claude Code.
+- **Check step:** the PRD's validator also rejects "parameter value outside the device's range"; ADR-002 lists only uncited suggestions and devices not on the track. This guide keeps the range check where the range is known (open question 13).
+- **Knowledge base** is a PRD component with no ADR; here it becomes MCP resources in F10.
+
+The ADR doc has one stale line too: its decision log says the proposed ADRs wait "until the drum-session experiment confirms which measurements are worth building", which no longer gates anything.
+
+*Resolved, Dec 1, 2026:* the ADR decision log now marks ADR-001 to ADR-005 accepted, and keeps the old line as a superseded note.

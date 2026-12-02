@@ -1,0 +1,41 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# C++ / CMake / JUCE (probe)
+/build/
+/probe/build/
+/probe/cmake-build-*/
+/probe/out/
+CMakeUserPresets.json
+compile_commands.json
+*.vst3/
+*.component/
+
+# Python (analyzer)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.mypy_cache/
+*.egg-info/
+/analyzer/dist/
+
+# Node / TypeScript (companion)
+node_modules/
+companion/dist/
+*.tsbuildinfo
+
+# Local-only data (non-redistributable datasets, reference tracks)
+/data/
+*.local.wav
+
+# Env
+.env
+.env.*
+!.env.example

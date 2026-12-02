@@ -1,0 +1,14 @@
+# Normalize text to LF in the repo and on checkout (the Windows CI runner included)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary fixtures and Live/Max files: never touch their bytes
+*.bin binary
+*.wav binary
+*.aif binary
+*.aiff binary
+*.flac binary
+*.als binary
+*.alp binary
+*.amxd binary
