@@ -23,6 +23,8 @@ __pycache__/
 .ruff_cache/
 .hypothesis/
 .mypy_cache/
+.coverage
+.coverage.*
 *.egg-info/
 /analyzer/dist/
 
