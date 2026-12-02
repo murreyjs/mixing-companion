@@ -196,9 +196,11 @@ Windows JUCE build and pluginval on hosted runners can differ from local behavio
 
 ### Success Criteria
 
-- [ ] `THIRD_PARTY.md` names JUCE's tier and lists every direct dependency with its license.
+- [x] `THIRD_PARTY.md` names JUCE's tier and lists every direct dependency with its license.
 - [ ] The checker's tests pass, and it runs in CI and passes.
 - [ ] All F1 "Done when" criteria in §3 hold on a green CI run.
+
+**Status (2026-12-02):** the checker's 10 tests pass and it passes on the repo locally. The `third-party` CI job is committed but unverified, waiting with the rest of Phase 4's CI checks.
 
 ### Explicitly Deferred
 
