@@ -45,9 +45,9 @@ F1 gives the monorepo working skeletons for all three components (analyzer, comp
 
 ## Success Criteria
 
-- [ ] Every F1 "Done when" criterion in `docs/IMPLEMENTATION.md` §3 is met, shown by a green CI run.
+- [ ] Every F1 "Done when" criterion in `docs/IMPLEMENTATION.md` §3 is met by running the same checks locally. A green CI run is deferred (Decision 15).
 - [ ] The three skeletons sit where `docs/IMPLEMENTATION.md` §2 places them.
-- [ ] CI checks that the compiled `[js]` output is ES5 (ADR-007).
+- [ ] The CI workflow checks that the compiled `[js]` output is ES5 (ADR-007), and the same check passes locally.
 - [ ] The Decisions below hold in the finished skeletons, or any change is recorded here.
 
 ## Decisions
@@ -68,6 +68,7 @@ The developer left these to the agent's discretion on 2026-12-01, except the lic
 12. **License recording:** `THIRD_PARTY.md` is hand-written and lists every direct Python, npm and CMake dependency, runtime and dev. A `tools/` script, run in CI, fails when a direct dependency is missing from it. Transitive dependencies aren't listed.
 13. **GitHub remote:** `murreyjs/mixing-companion`, public, created with `gh` in Phase 4. The developer chose public on 2026-12-02.
 14. **TypeScript version:** pinned to 5.9.x. TypeScript 6.0 deprecates `target: ES5` and 7.0 removes it, and typescript-eslint supports only TypeScript below 6.1. Added 2026-12-02 in Phase 2. The way out, TypeScript for type checks only with Babel or SWC producing ES5, is weighed when ADR-007 is revisited before F7.
+15. **CI verification deferred:** the developer took it out of F1 on 2026-12-02. F1 ships `ci.yml` and passes every check locally. Getting CI green, and the deliberate-failure checks, move to a later feature, before F12 at the latest. Recorded as a dated update under F1 in `docs/IMPLEMENTATION.md` §3.
 
 ## Open Questions
 
@@ -88,3 +89,4 @@ None.
 - Schemas and codegen (F2).
 - Signing, notarization and packaging (F12).
 - Device `.maxpat`/`.amxd` work and Live API code (F7).
+- Getting CI green, and showing each job fails when its check fails (Decision 15).

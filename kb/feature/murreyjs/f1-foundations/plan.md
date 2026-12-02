@@ -155,14 +155,13 @@ First JUCE build in the repo. AU validation, universal builds and `FetchContent`
 
 ### Success Criteria
 
-- [ ] CI is green on all jobs and OSes.
-- [ ] Each component job is shown to fail when its check fails.
 - [ ] Root README notes CI and how to run the same checks locally.
 
-**Status (2026-12-02):** verification paused at the developer's request. The repo is public and pushed, and `ci.yml` (`35373f8`) and the README section (`143d4a2`) are committed, but no run has happened yet: GitHub Actions had a major outage when they were pushed. Still to do, before `/leap-finish`: get a green run on all jobs (fixing what fails), then the deliberate-failure checks.
+**Status (2026-12-02):** the repo is public and pushed, and `ci.yml` (`35373f8`) and the README section (`143d4a2`) are committed. CI verification was taken out of F1 (goals.md Decision 15).
 
 ### Explicitly Deferred
 
+- A green CI run on all jobs and OSes, and showing each component job fails when its check fails (goals.md Decision 15).
 - Release builds, artifacts and signing (F12).
 - Branch protection rules (a repo setting; the developer can add them).
 
@@ -197,10 +196,8 @@ Windows JUCE build and pluginval on hosted runners can differ from local behavio
 ### Success Criteria
 
 - [x] `THIRD_PARTY.md` names JUCE's tier and lists every direct dependency with its license.
-- [ ] The checker's tests pass, and it runs in CI and passes.
-- [ ] All F1 "Done when" criteria in §3 hold on a green CI run.
-
-**Status (2026-12-02):** the checker's 10 tests pass and it passes on the repo locally. The `third-party` CI job is committed but unverified, waiting with the rest of Phase 4's CI checks.
+- [ ] The checker's tests pass, and it passes on the repo. It also runs as a CI job (verification deferred, goals.md Decision 15).
+- [ ] All F1 "Done when" criteria in §3 hold when the checks run locally.
 
 ### Explicitly Deferred
 

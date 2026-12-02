@@ -101,6 +101,7 @@ The order puts the riskiest unknowns (getting time-aligned audio out of Live) ea
 - **Goal:** a repo that builds, tests and records licenses on every push.
 - **Touches:** all (skeletons only)
 - **Done when:** CI builds an empty pass-through probe as VST3 on Windows and VST3 + AU on macOS, pluginval passes on it, `uv run pytest` passes, the TS build passes, and `THIRD_PARTY.md` lists JUCE's license tier plus every Python and npm dependency with its license.
+- *Update, Dec 2, 2026:* CI verification is deferred. F1 ships the workflow (`.github/workflows/ci.yml`) and meets every criterion above by running the same checks locally. A green CI run waits for a later feature, and must happen before F12 at the latest.
 
 ### F2. Contracts v0
 
