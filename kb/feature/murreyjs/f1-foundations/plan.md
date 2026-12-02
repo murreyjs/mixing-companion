@@ -74,9 +74,9 @@ One phase per F1 deliverable. Phases 1–3 build each skeleton and its local bui
 
 ### Success Criteria
 
-- [ ] `npm run build`, `npm test`, `npm run lint` and `npm run check:es5` pass.
-- [ ] `tsc --strict` is on for both targets.
-- [ ] The Max 8 Node version is recorded with its source.
+- [x] `npm run build`, `npm test`, `npm run lint` and `npm run check:es5` pass.
+- [x] `tsc --strict` is on for both targets.
+- [x] The Max 8 Node version is recorded with its source.
 
 ### Explicitly Deferred
 

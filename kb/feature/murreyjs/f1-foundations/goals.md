@@ -67,6 +67,7 @@ The developer left these to the agent's discretion on 2026-12-01, except the lic
 11. **Catch2:** waits for F3, when the ring buffer gives it something to test. pluginval is F1's probe test.
 12. **License recording:** `THIRD_PARTY.md` is hand-written and lists every direct Python, npm and CMake dependency, runtime and dev. A `tools/` script, run in CI, fails when a direct dependency is missing from it. Transitive dependencies aren't listed.
 13. **GitHub remote:** `murreyjs/mixing-companion`, public, created with `gh` in Phase 4. The developer chose public on 2026-12-02.
+14. **TypeScript version:** pinned to 5.9.x. TypeScript 6.0 deprecates `target: ES5` and 7.0 removes it, and typescript-eslint supports only TypeScript below 6.1. Added 2026-12-02 in Phase 2. The way out, TypeScript for type checks only with Babel or SWC producing ES5, is weighed when ADR-007 is revisited before F7.
 
 ## Open Questions
 
