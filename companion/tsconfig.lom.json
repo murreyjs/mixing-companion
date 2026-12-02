@@ -1,0 +1,12 @@
+{
+  "//": "[js] in Max 8 runs ES5 only (ADR-007). Rollup bundles this into dist/lom/companion.js.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES5",
+    "lib": ["ES5"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "bundler"
+  },
+  "include": ["src/lom"]
+}

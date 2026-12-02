@@ -1,0 +1,124 @@
+# Builds and tests every component on every push and pull request (F1, docs/IMPLEMENTATION.md §3).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyzer:
+    name: analyzer (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: analyzer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: analyzer/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pyright
+      - run: uv run pytest
+
+  companion:
+    name: companion
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: companion
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: companion/.nvmrc
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run check:es5
+      - run: npm test
+
+  probe:
+    name: probe (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      FETCHCONTENT_BASE_DIR: ${{ github.workspace }}/.cache/fetchcontent
+      ARTEFACTS: probe/build/MCProbe_artefacts/Release
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: .cache/fetchcontent
+          key: fetchcontent-${{ runner.os }}-${{ hashFiles('probe/CMakeLists.txt') }}
+      - name: Configure
+        run: cmake -S probe -B probe/build -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_BASE_DIR="$FETCHCONTENT_BASE_DIR"
+      - name: Build
+        run: cmake --build probe/build --config Release --parallel
+      - name: Test (bit-exact pass-through)
+        run: ctest --test-dir probe/build -C Release --output-on-failure
+      - name: Check universal binaries
+        if: runner.os == 'macOS'
+        run: |
+          for bin in "$ARTEFACTS/VST3/MC Probe.vst3/Contents/MacOS/MC Probe" \
+                     "$ARTEFACTS/AU/MC Probe.component/Contents/MacOS/MC Probe"; do
+            lipo "$bin" -verify_arch arm64 x86_64
+          done
+      - name: pluginval (VST3)
+        run: |
+          pluginval="$(tools/fetch-pluginval.sh)"
+          "$pluginval" --strictness-level 5 --validate-in-process --skip-gui-tests \
+            "$ARTEFACTS/VST3/MC Probe.vst3"
+      - name: pluginval (AU)
+        if: runner.os == 'macOS'
+        run: |
+          components="$HOME/Library/Audio/Plug-Ins/Components"
+          mkdir -p "$components"
+          cp -R "$ARTEFACTS/AU/MC Probe.component" "$components/"
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Mcpb Mxcp
+          pluginval="$(tools/fetch-pluginval.sh)"
+          "$pluginval" --strictness-level 5 --validate-in-process --skip-gui-tests \
+            "$components/MC Probe.component"
+
+  format:
+    name: clang-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: tools/check-format.sh
+
+  third-party:
+    name: third-party licenses
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uvx ruff@0.17.6 check tools
+      - run: uvx ruff@0.17.6 format --check tools
+      - run: uvx --python 3.12 pytest@9.2.0 tools/tests
+      - run: uv run --no-project --python 3.12 tools/check_third_party.py

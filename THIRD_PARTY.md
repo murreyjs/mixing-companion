@@ -1,7 +1,38 @@
 # Third-party dependencies
 
-Every dependency, its license, and how it's used. Filled in as part of F1 (see `docs/IMPLEMENTATION.md` §3).
+Every direct dependency, its license, and how it's used (F1, `docs/IMPLEMENTATION.md` §3). Transitive dependencies aren't listed.
+
+`tools/check_third_party.py` runs in CI and fails when a direct dependency in `analyzer/pyproject.toml`, `companion/package.json` or `probe/CMakeLists.txt` has no row here, or a row's dependency is gone. A row belongs to a component when its Component cell starts with `analyzer`, `companion` or `probe`. Other rows are checked by hand.
+
+## JUCE license tier
+
+The probe uses JUCE 8 under the free **Starter** tier of the [JUCE 8 End User Licence Agreement](https://juce.com/legal/juce-8-licence/) (checked 2026-12-02; the EULA's latest changelog entry is 17 July 2025). This resolves `docs/IMPLEMENTATION.md` §6 open question 14 for v1, which is personal use only.
+
+- **Eligibility:** annual revenue or funding up to USD 20,000 over the previous 12 months, from all sources (clause 1.2.1).
+- **Notices:** no splash screen or "Made with JUCE" requirement. JUCE's copyright and trademark notices must stay intact (clause 2.9).
+- **Distribution:** Starter allows distributing products you own (clause 1.9), but the product can't be put under a copyleft license that would require disclosing JUCE source (clause 2.3). Distribution (F12) reopens this question.
+
+JUCE is also available under AGPLv3, which this project doesn't use.
+
+## Dependencies
 
 | Dependency | Component | License | How it's used |
 | --- | --- | --- | --- |
+| [JUCE](https://juce.com) | probe | JUCE 8 EULA, Starter tier (see above). Bundled modules carry their own permissive licenses (listed in JUCE's `LICENSE.md`). | Plug-in framework. Fetched by CMake `FetchContent`, pinned to 8.0.17-security by hash. Compiled into the probe. |
+| [pytest](https://pytest.org) | analyzer (dev) | MIT | Test runner. |
+| [pytest-cov](https://github.com/pytest-dev/pytest-cov) | analyzer (dev) | MIT | Coverage measurement and the 50% floor. |
+| [ruff](https://github.com/astral-sh/ruff) | analyzer (dev) | MIT | Lint and format. |
+| [pyright](https://github.com/microsoft/pyright) | analyzer (dev) | MIT | Static type checks (strict). |
+| [typescript](https://www.typescriptlang.org) | companion (dev) | Apache-2.0 | Compiler, pinned to 5.9 for the ES5 target (F1 Decision 14). |
+| [rollup](https://rollupjs.org) | companion (dev) | MIT | Bundles `src/lom/` into one ES5 script for `[js]`. |
+| [@rollup/plugin-typescript](https://github.com/rollup/plugins/tree/master/packages/typescript) | companion (dev) | MIT | TypeScript support for rollup. |
+| [tslib](https://github.com/microsoft/tslib) | companion (dev) | 0BSD | TypeScript helper runtime, required by the rollup plugin. |
+| [es-check](https://github.com/yowainwright/es-check) | companion (dev) | MIT | Checks the `[js]` bundle is ES5. |
+| [eslint](https://eslint.org) | companion (dev) | MIT | Linter. |
+| [@eslint/js](https://eslint.org) | companion (dev) | MIT | ESLint's recommended rules. |
+| [typescript-eslint](https://typescript-eslint.io) | companion (dev) | MIT | TypeScript rules for ESLint (strict, type-checked). |
+| [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node) | companion (dev) | MIT | Node 16 type definitions for `src/link/` and the tests. |
 | [LEAP](https://github.com/blunderstone/leap) | Repo-wide dev workflow (not shipped) | Apache-2.0. Copyright (c) 2026 Blunderstone LLC. LEAP™ is a Blunderstone LLC trademark. | Git submodule at `leap/`, tracking `main`. `tools/setup-leap.sh` links its agent skills into `.claude/commands/`. Its `kb/` templates shape `kb/`. |
+| [pluginval](https://github.com/Tracktion/pluginval) | CI test tool (not shipped) | GPL-3.0 | Plug-in validator, run as a separate program on the built probe. Downloaded by `tools/fetch-pluginval.sh`, pinned to v1.0.4 by hash. Not linked into or distributed with the probe. |
+| [clang-format](https://pypi.org/project/clang-format/) | Dev tool (not shipped) | Apache-2.0 | C++ format check, run through `uvx` by `tools/check-format.sh`, pinned to 23.1.5. |
+| [uv](https://github.com/astral-sh/uv) | Dev tool (not shipped) | Apache-2.0 or MIT | Python version, environment and package manager for `analyzer/` and the tools scripts. |
