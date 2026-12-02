@@ -155,7 +155,7 @@ First JUCE build in the repo. AU validation, universal builds and `FetchContent`
 
 ### Success Criteria
 
-- [ ] Root README notes CI and how to run the same checks locally.
+- [x] Root README notes CI and how to run the same checks locally.
 
 **Status (2026-12-02):** the repo is public and pushed, and `ci.yml` (`35373f8`) and the README section (`143d4a2`) are committed. CI verification was taken out of F1 (goals.md Decision 15).
 
@@ -196,8 +196,8 @@ Windows JUCE build and pluginval on hosted runners can differ from local behavio
 ### Success Criteria
 
 - [x] `THIRD_PARTY.md` names JUCE's tier and lists every direct dependency with its license.
-- [ ] The checker's tests pass, and it passes on the repo. It also runs as a CI job (verification deferred, goals.md Decision 15).
-- [ ] All F1 "Done when" criteria in §3 hold when the checks run locally.
+- [x] The checker's tests pass, and it passes on the repo. It also runs as a CI job (verification deferred, goals.md Decision 15).
+- [x] All F1 "Done when" criteria in §3 hold when the checks run locally.
 
 ### Explicitly Deferred
 

@@ -45,10 +45,10 @@ F1 gives the monorepo working skeletons for all three components (analyzer, comp
 
 ## Success Criteria
 
-- [ ] Every F1 "Done when" criterion in `docs/IMPLEMENTATION.md` §3 is met by running the same checks locally. A green CI run is deferred (Decision 15).
-- [ ] The three skeletons sit where `docs/IMPLEMENTATION.md` §2 places them.
-- [ ] The CI workflow checks that the compiled `[js]` output is ES5 (ADR-007), and the same check passes locally.
-- [ ] The Decisions below hold in the finished skeletons, or any change is recorded here.
+- [x] Every F1 "Done when" criterion in `docs/IMPLEMENTATION.md` §3 is met by running the same checks locally. A green CI run is deferred (Decision 15).
+- [x] The three skeletons sit where `docs/IMPLEMENTATION.md` §2 places them.
+- [x] The CI workflow checks that the compiled `[js]` output is ES5 (ADR-007), and the same check passes locally.
+- [x] The Decisions below hold in the finished skeletons, or any change is recorded here.
 
 ## Decisions
 
