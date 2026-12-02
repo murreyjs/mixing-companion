@@ -1,0 +1,30 @@
+{
+  "name": "mixcompanion-companion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Max for Live companion device for the AI Mixing Companion.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build:lom && npm run build:link",
+    "build:lom": "rollup -c",
+    "build:link": "tsc -p tsconfig.link.json",
+    "typecheck": "tsc -p tsconfig.lom.json --noEmit && tsc -p tsconfig.link.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "pretest": "tsc -p tsconfig.json",
+    "test": "node --test \"build/test/test/**/*.test.js\"",
+    "lint": "eslint .",
+    "check:es5": "es-check es5 \"dist/lom/*.js\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@rollup/plugin-typescript": "^12.3.1",
+    "@types/node": "^16.18.126",
+    "es-check": "^9.9.1",
+    "eslint": "^10.16.0",
+    "rollup": "^4.69.3",
+    "tslib": "^2.9.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

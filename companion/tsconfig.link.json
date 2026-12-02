@@ -1,0 +1,14 @@
+{
+  "//": "Node for Max in Max 8.5 (bundled with Live 11) runs Node 16.6. See README.md.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2021",
+    "lib": ["ES2021"],
+    "types": ["node"],
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "rootDir": "src/link",
+    "outDir": "dist/link"
+  },
+  "include": ["src/link"]
+}

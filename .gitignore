@@ -29,6 +29,7 @@ __pycache__/
 # Node / TypeScript (companion)
 node_modules/
 companion/dist/
+companion/build/
 *.tsbuildinfo
 
 # Local-only data (non-redistributable datasets, reference tracks)
