@@ -4,10 +4,13 @@ version = "0.1.0"
 description = "Analyzer and MCP service for the AI Mixing Companion."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+]
 
 [dependency-groups]
 dev = [
+    "jsonschema[format-nongpl]>=4.26.0",
     "pyright",
     "pytest",
     "pytest-cov",

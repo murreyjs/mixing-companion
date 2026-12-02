@@ -1,0 +1,149 @@
+{
+  "schema_version": "0.1.0",
+  "set": {
+    "tempo": 124.5,
+    "time_signature": { "numerator": 7, "denominator": 8 },
+    "loop": { "enabled": true, "start_beats": 32, "length_beats": 16 }
+  },
+  "tracks": [
+    {
+      "track_ref": { "lom_id": 21, "index": 0, "name": "Drums" },
+      "kind": "group",
+      "output_routing": { "type": "Master", "channel": "Track In" },
+      "mixer": {
+        "volume": { "name": "Track Volume", "value": 0.85, "display": "0.0 dB", "min": 0, "max": 1, "is_quantized": false },
+        "pan": { "name": "Track Panning", "value": 0, "display": "C", "min": -1, "max": 1, "is_quantized": false },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [
+        {
+          "return_track": { "lom_id": 40, "index": 0, "name": "A-Reverb" },
+          "level": { "name": "A-Reverb", "value": 0, "display": "-inf dB", "min": 0, "max": 1, "is_quantized": false }
+        }
+      ],
+      "devices": [
+        {
+          "class_name": "GlueCompressor",
+          "name": "Glue Compressor",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "parameters": [
+            { "name": "Device On", "value": 1, "display": "On", "min": 0, "max": 1, "is_quantized": true },
+            { "name": "Threshold", "value": -12.5, "display": "-12.5 dB", "min": -40, "max": 0, "is_quantized": false }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": { "lom_id": 22, "index": 1, "name": "Kick" },
+      "kind": "audio",
+      "group_parent": { "lom_id": 21, "index": 0, "name": "Drums" },
+      "output_routing": { "type": "Drums", "channel": "Track In" },
+      "mixer": {
+        "volume": { "name": "Track Volume", "value": 0.7, "display": "-4.1 dB", "min": 0, "max": 1, "is_quantized": false },
+        "pan": { "name": "Track Panning", "value": -0.1, "display": "5L", "min": -1, "max": 1, "is_quantized": false },
+        "mute": false,
+        "solo": true
+      },
+      "sends": [
+        {
+          "return_track": { "lom_id": 40, "index": 0, "name": "A-Reverb" },
+          "level": { "name": "A-Reverb", "value": 0.2, "display": "-24.0 dB", "min": 0, "max": 1, "is_quantized": false }
+        }
+      ],
+      "devices": [
+        {
+          "class_name": "PluginDevice",
+          "name": "Pro-Q 3",
+          "device_type": "vst3",
+          "chain_index": 0,
+          "parameters": [
+            { "name": "Band 1 Frequency", "value": 0.31, "display": "62.0 Hz", "min": 0, "max": 1, "is_quantized": false }
+          ]
+        },
+        {
+          "class_name": "PluginDevice",
+          "name": "MC Probe",
+          "device_type": "vst3",
+          "chain_index": 1,
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "track_ref": { "lom_id": 23, "index": 2, "name": "Bass" },
+      "kind": "midi",
+      "output_routing": { "type": "Master", "channel": "Track In" },
+      "mixer": {
+        "volume": { "name": "Track Volume", "value": 0.8, "display": "-1.9 dB", "min": 0, "max": 1, "is_quantized": false },
+        "pan": { "name": "Track Panning", "value": 0, "display": "C", "min": -1, "max": 1, "is_quantized": false },
+        "mute": true,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "AuPluginDevice",
+          "name": "Bass Synth",
+          "device_type": "au",
+          "chain_index": 0,
+          "parameters": [
+            { "name": "Mode", "value": 2, "display": "Saw", "min": 0, "max": 3, "is_quantized": true }
+          ]
+        },
+        {
+          "class_name": "MxDeviceAudioEffect",
+          "name": "Max Audio Effect",
+          "device_type": "max_for_live",
+          "chain_index": 1,
+          "parameters": []
+        }
+      ]
+    },
+    {
+      "track_ref": { "lom_id": 40, "index": 0, "name": "A-Reverb" },
+      "kind": "return",
+      "output_routing": { "type": "Master", "channel": "Track In" },
+      "mixer": {
+        "volume": { "name": "Track Volume", "value": 0.85, "display": "0.0 dB", "min": 0, "max": 1, "is_quantized": false },
+        "pan": { "name": "Track Panning", "value": 0, "display": "C", "min": -1, "max": 1, "is_quantized": false },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "Reverb",
+          "name": "Reverb",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "parameters": [
+            { "name": "Decay Time", "value": 2400, "display": "2.40 s", "min": 200, "max": 60000, "is_quantized": false }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": { "lom_id": 3, "index": 0, "name": "Master" },
+      "kind": "master",
+      "output_routing": { "type": "Ext. Out", "channel": "1/2" },
+      "mixer": {
+        "volume": { "name": "Master Volume", "value": 0.85, "display": "0.0 dB", "min": 0, "max": 1, "is_quantized": false },
+        "pan": { "name": "Master Pan", "value": 0, "display": "C", "min": -1, "max": 1, "is_quantized": false },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "MxDeviceAudioEffect",
+          "name": "Mixing Companion",
+          "device_type": "max_for_live",
+          "chain_index": 0,
+          "parameters": []
+        }
+      ]
+    }
+  ]
+}

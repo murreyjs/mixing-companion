@@ -19,6 +19,8 @@ JUCE is also available under AGPLv3, which this project doesn't use.
 | Dependency | Component | License | How it's used |
 | --- | --- | --- | --- |
 | [JUCE](https://juce.com) | probe | JUCE 8 EULA, Starter tier (see above). Bundled modules carry their own permissive licenses (listed in JUCE's `LICENSE.md`). | Plug-in framework. Fetched by CMake `FetchContent`, pinned to 8.0.17-security by hash. Compiled into the probe. |
+| [pydantic](https://docs.pydantic.dev) | analyzer | MIT | Runtime models generated from `schemas/` (F2). |
+| [jsonschema](https://github.com/python-jsonschema/jsonschema) | analyzer (dev) | MIT | Validates contract fixtures against the JSON Schemas (2020-12). The `format-nongpl` extra adds format checks (date-time, URI) with non-GPL libraries only. |
 | [pytest](https://pytest.org) | analyzer (dev) | MIT | Test runner. |
 | [pytest-cov](https://github.com/pytest-dev/pytest-cov) | analyzer (dev) | MIT | Coverage measurement and the 50% floor. |
 | [ruff](https://github.com/astral-sh/ruff) | analyzer (dev) | MIT | Lint and format. |
@@ -32,6 +34,8 @@ JUCE is also available under AGPLv3, which this project doesn't use.
 | [@eslint/js](https://eslint.org) | companion (dev) | MIT | ESLint's recommended rules. |
 | [typescript-eslint](https://typescript-eslint.io) | companion (dev) | MIT | TypeScript rules for ESLint (strict, type-checked). |
 | [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node) | companion (dev) | MIT | Node 16 type definitions for `src/link/` and the tests. |
+| [ajv](https://ajv.js.org) | companion (dev) | MIT | Validates contract fixtures against the JSON Schemas (2020-12) in the companion tests. |
+| [ajv-formats](https://github.com/ajv-validator/ajv-formats) | companion (dev) | MIT | Format checks (date-time, UUID) for Ajv. |
 | [LEAP](https://github.com/blunderstone/leap) | Repo-wide dev workflow (not shipped) | Apache-2.0. Copyright (c) 2026 Blunderstone LLC. LEAP™ is a Blunderstone LLC trademark. | Git submodule at `leap/`, tracking `main`. `tools/setup-leap.sh` links its agent skills into `.claude/commands/`. Its `kb/` templates shape `kb/`. |
 | [pluginval](https://github.com/Tracktion/pluginval) | CI test tool (not shipped) | GPL-3.0 | Plug-in validator, run as a separate program on the built probe. Downloaded by `tools/fetch-pluginval.sh`, pinned to v1.0.4 by hash. Not linked into or distributed with the probe. |
 | [clang-format](https://pypi.org/project/clang-format/) | Dev tool (not shipped) | Apache-2.0 | C++ format check, run through `uvx` by `tools/check-format.sh`, pinned to 23.1.5. |

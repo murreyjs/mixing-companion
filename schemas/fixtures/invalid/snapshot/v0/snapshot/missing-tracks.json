@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.1.0",
+  "set": {
+    "tempo": 120,
+    "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+    },
+    "loop": {
+      "enabled": false,
+      "start_beats": 0,
+      "length_beats": 16
+    }
+  }
+}
