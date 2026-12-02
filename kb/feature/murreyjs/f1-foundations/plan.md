@@ -37,9 +37,9 @@ One phase per F1 deliverable. Phases 1–3 build each skeleton and its local bui
 
 ### Success Criteria
 
-- [ ] `cd analyzer && uv run pytest` passes with coverage ≥ 50%.
-- [ ] ruff (lint and format) and pyright pass.
-- [ ] Analyzer build and test commands documented.
+- [x] `cd analyzer && uv run pytest` passes with coverage ≥ 50%.
+- [x] ruff (lint and format) and pyright pass.
+- [x] Analyzer build and test commands documented.
 
 ### Explicitly Deferred
 
