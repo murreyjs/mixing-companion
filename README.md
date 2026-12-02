@@ -20,12 +20,25 @@ Targets Ableton Live 11 Suite with its bundled Max 8 ([ADR-007](docs/ADR.md#adr-
 ## Setup
 
 ```sh
-git clone --recurse-submodules <repo-url>
+git clone --recurse-submodules https://github.com/murreyjs/mixing-companion.git
 tools/setup-leap.sh            # leap/ to latest main, LEAP skills, kb/
 tools/setup-leap.sh --pinned   # or: use the leap commit this repo records
 ```
 
 The script is safe to rerun. It links the [LEAP](https://github.com/blunderstone/leap) workflow skills (`/leap-start`, `/leap-dev`, ...) into `.claude/commands/` for Claude Code. LEAP's Markdown linter is optional: `uvx --from ./leap/check-md check-md kb/`.
+
+## Build, test and CI
+
+[GitHub Actions](.github/workflows/ci.yml) runs every check on each push and pull request:
+
+| Job | Runners | Checks |
+| --- | --- | --- |
+| analyzer | Ubuntu, macOS, Windows | ruff (lint and format), pyright, pytest with coverage |
+| companion | Ubuntu | typecheck, eslint, build, ES5 check on the `[js]` bundle, `node:test` |
+| probe | macOS, Windows | CMake build, bit-exact pass-through test, pluginval at strictness 5 (VST3; plus AU and universal-binary checks on macOS) |
+| clang-format | Ubuntu | `tools/check-format.sh` |
+
+To run the same checks locally, follow each component's README: [analyzer](analyzer/README.md), [companion](companion/README.md), [probe](probe/README.md). `tools/check-format.sh` needs only uv.
 
 ## Docs
 
