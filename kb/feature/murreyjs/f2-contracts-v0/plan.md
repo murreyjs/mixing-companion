@@ -43,11 +43,11 @@ Phase 1 builds the whole pipeline (schema loading, fixtures, Python and TS valid
 
 ### Success Criteria
 
-- [ ] Snapshot and `track_ref` schemas written, with valid and invalid fixtures.
-- [ ] Python and TS contract tests pass, including the pointer check and the pydantic round trip.
-- [ ] Codegen writes pydantic and TS types, and the drift check passes.
-- [ ] Generated TS compiles under the ES5 `[js]` target and `check:es5` passes.
-- [ ] `THIRD_PARTY.md` has rows for the new dependencies, and the checker passes.
+- [x] Snapshot and `track_ref` schemas written, with valid and invalid fixtures.
+- [x] Python and TS contract tests pass, including the pointer check and the pydantic round trip.
+- [x] Codegen writes pydantic and TS types, and the drift check passes.
+- [x] Generated TS compiles under the ES5 `[js]` target and `check:es5` passes.
+- [x] `THIRD_PARTY.md` has rows for the new dependencies, and the checker passes.
 
 ### Explicitly Deferred
 
