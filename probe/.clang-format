@@ -1,0 +1,22 @@
+# C++ style for the probe: JUCE-like (Allman braces, space before parentheses).
+BasedOnStyle: LLVM
+Standard: c++20
+ColumnLimit: 100
+IndentWidth: 4
+AccessModifierOffset: -4
+BreakBeforeBraces: Allman
+SpaceBeforeParens: NonEmptyParentheses
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlwaysBreakTemplateDeclarations: Yes
+BreakBeforeBinaryOperators: NonAssignment
+BreakConstructorInitializers: BeforeColon
+ConstructorInitializerIndentWidth: 4
+ContinuationIndentWidth: 4
+Cpp11BracedListStyle: false
+IncludeBlocks: Preserve
+NamespaceIndentation: None
+FixNamespaceComments: true
+PointerAlignment: Left
+SpaceAfterLogicalNot: true

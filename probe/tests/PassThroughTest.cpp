@@ -39,8 +39,9 @@ void fill (juce::AudioBuffer<float>& buffer, juce::Random& random)
 
     for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         for (int i = 0; i < buffer.getNumSamples(); ++i)
-            buffer.setSample (ch, i, i < numEdgeCases ? kEdgeCases[(i + ch) % numEdgeCases]
-                                                      : random.nextFloat() * 4.0f - 2.0f);
+            buffer.setSample (ch, i,
+                              i < numEdgeCases ? kEdgeCases[(i + ch) % numEdgeCases]
+                                               : random.nextFloat() * 4.0f - 2.0f);
 }
 
 bool bitExact (const juce::AudioBuffer<float>& a, const juce::AudioBuffer<float>& b)
@@ -68,8 +69,7 @@ int main()
     if (processor.getTotalNumInputChannels() != 2 || processor.getTotalNumOutputChannels() != 2)
     {
         std::printf ("FAIL: expected stereo in and out, got %d in and %d out\n",
-                     processor.getTotalNumInputChannels(),
-                     processor.getTotalNumOutputChannels());
+                     processor.getTotalNumInputChannels(), processor.getTotalNumOutputChannels());
         return 1;
     }
 
