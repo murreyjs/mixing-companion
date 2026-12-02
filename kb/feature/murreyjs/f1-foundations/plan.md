@@ -111,11 +111,11 @@ One phase per F1 deliverable. Phases 1–3 build each skeleton and its local bui
 
 ### Success Criteria
 
-- [ ] `cmake --build` produces VST3 and AU, both universal.
-- [ ] The bit-exact pass-through test passes under `ctest`.
-- [ ] pluginval at strictness 5 passes on VST3 and AU locally.
-- [ ] clang-format check passes.
-- [ ] Probe build and test commands documented.
+- [x] `cmake --build` produces VST3 and AU, both universal.
+- [x] The bit-exact pass-through test passes under `ctest`.
+- [x] pluginval at strictness 5 passes on VST3 and AU locally.
+- [x] clang-format check passes.
+- [x] Probe build and test commands documented.
 
 ### Explicitly Deferred
 
