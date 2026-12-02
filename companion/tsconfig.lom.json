@@ -8,5 +8,5 @@
     "module": "ESNext",
     "moduleResolution": "bundler"
   },
-  "include": ["src/lom"]
+  "include": ["src/lom", "src/contracts"]
 }
