@@ -39,3 +39,6 @@ companion/dist/
 .env
 .env.*
 !.env.example
+
+# LEAP skill links (created by tools/setup-leap.sh)
+/.claude/commands/leap-*.md

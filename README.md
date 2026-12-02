@@ -17,6 +17,16 @@ Targets Ableton Live 11 Suite with its bundled Max 8 ([ADR-007](docs/ADR.md#adr-
 | [`tests/`](tests/) | Cross-component tests: golden, faults, contracts, e2e, live, advice-eval | |
 | [`tools/`](tools/) | Codegen, fixture generators, license audit | |
 
+## Setup
+
+```sh
+git clone --recurse-submodules <repo-url>
+tools/setup-leap.sh            # leap/ to latest main, LEAP skills, kb/
+tools/setup-leap.sh --pinned   # or: use the leap commit this repo records
+```
+
+The script is safe to rerun. It links the [LEAP](https://github.com/blunderstone/leap) workflow skills (`/leap-start`, `/leap-dev`, ...) into `.claude/commands/` for Claude Code. LEAP's Markdown linter is optional: `uvx --from ./leap/check-md check-md kb/`.
+
 ## Docs
 
 - [Implementation Guide](docs/IMPLEMENTATION.md): the source of truth. It has the feature order (F1–F12), contracts and test strategy.

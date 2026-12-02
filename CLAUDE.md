@@ -24,3 +24,11 @@ The docs in `docs/` are canonical; edit them here. The Claude Docs originals are
 - `schemas/` is the single source of truth for contracts. Generate pydantic and TS types from it; don't hand-edit generated code.
 - Every measurement carries `status: placeholder` until the listening experiment validates it.
 - Golden audio is generated from a fixed seed. Don't commit third-party datasets (MUSDB18, MedleyDB, Mixing Secrets).
+
+## LEAP workflow
+
+This project adopts the **Literate (Extended-by-Agent) Programming (LEAP)** methodology. LEAP lives in `leap/` (git submodule; don't edit it). Run `tools/setup-leap.sh` after cloning.
+
+- Workspace skills (`leap-start`, `leap-dev`, `leap-pr`, `leap-handoff`, `leap-finish`, `leap-resume`): activate and follow them for managing feature lifecycles, TDD, and phase reviews.
+- Feature docs go in `kb/feature/<username>/<feature-name>/`. LEAP's own templates and guides (`template-*.md`, `best-practices-*.md`, `guide-*.md`) are in `leap/kb/`.
+- `docs/IMPLEMENTATION.md` stays the source of truth, and the hard rules above win over LEAP guidance. Project LEAP settings: `kb/leap-settings.md`.

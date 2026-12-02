@@ -81,6 +81,9 @@ mixing-companion/
 │   ├── live/                      # Live test sets (.als) + scripted smoke checklist
 │   └── advice-eval/               # LLM runs over fault-suite reports
 ├── tools/                         # codegen, fixture generators, license audit
+├── leap/                          # LEAP workflow tooling (git submodule; don't edit)
+├── kb/                            # LEAP workflow files: feature goals, plans, summaries
+├── .claude/commands/              # leap-* skill links, created by tools/setup-leap.sh (ignored)
 ├── README.md                      # project overview and component map
 ├── CLAUDE.md                      # rules for Claude Code in this repo
 ├── THIRD_PARTY.md                 # every dependency, its license, and how it's used
