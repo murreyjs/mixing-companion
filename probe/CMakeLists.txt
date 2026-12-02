@@ -1,0 +1,58 @@
+cmake_minimum_required(VERSION 3.22)
+
+# Universal binary so the probe also loads when Live runs under Rosetta (F1 Decision 5).
+set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
+set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS version")
+
+project(MixingCompanionProbe VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# JUCE 8, pinned by tag and hash (F1 Decision 3). Set FETCHCONTENT_BASE_DIR to cache it.
+include(FetchContent)
+FetchContent_Declare(
+    JUCE
+    URL https://github.com/juce-framework/JUCE/archive/refs/tags/8.0.17-security.tar.gz
+    URL_HASH SHA256=d37bab9f2330c50f42ba979575f6b55d5d3b23fa94221c2e57cac3abb69ac6d9
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(JUCE)
+
+# Identity must not change once a Live set uses the probe (F1 Decision 4).
+juce_add_plugin(MCProbe
+    PRODUCT_NAME "MC Probe"
+    COMPANY_NAME "Mixing Companion"
+    BUNDLE_ID com.mixingcompanion.probe
+    PLUGIN_MANUFACTURER_CODE Mxcp
+    PLUGIN_CODE Mcpb
+    FORMATS VST3 AU
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    VST3_CATEGORIES Fx Analyzer
+    AU_MAIN_TYPE kAudioUnitType_Effect)
+
+set(PROBE_SOURCES src/PluginProcessor.cpp)
+set(PROBE_DEFINITIONS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_sources(MCProbe PRIVATE ${PROBE_SOURCES})
+target_compile_definitions(MCProbe PUBLIC ${PROBE_DEFINITIONS})
+target_link_libraries(MCProbe
+    PRIVATE juce::juce_audio_processors
+    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags
+           juce::juce_recommended_warning_flags)
+
+# Tests: a console app that compiles the processor with its own copy of the JUCE modules.
+enable_testing()
+juce_add_console_app(ProbeTests PRODUCT_NAME "ProbeTests")
+target_sources(ProbeTests PRIVATE tests/PassThroughTest.cpp ${PROBE_SOURCES})
+target_include_directories(ProbeTests PRIVATE src)
+target_compile_definitions(ProbeTests PRIVATE ${PROBE_DEFINITIONS} JucePlugin_Name="MC Probe")
+target_link_libraries(ProbeTests
+    PRIVATE juce::juce_audio_processors
+    PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+add_test(NAME PassThroughIsBitExact COMMAND ProbeTests)
