@@ -177,10 +177,12 @@ Phase 1 builds the whole pipeline (schema loading, fixtures, Python and TS valid
 
 ### Success Criteria
 
-- [ ] PROTOCOL.md, the JSON message schemas, the generator and the fixtures written.
-- [ ] Python and C++ frame tests pass, round trips included.
-- [ ] Probe still builds and passes its existing tests; clang-format check passes.
-- [ ] `THIRD_PARTY.md` rows for Catch2 and nlohmann/json; checker passes.
+- [x] PROTOCOL.md, the JSON message schemas, the generator and the fixtures written.
+- [x] Python and C++ frame tests pass, round trips included.
+- [x] Probe still builds and passes its existing tests; clang-format check passes.
+- [x] `THIRD_PARTY.md` rows for Catch2 and nlohmann/json; checker passes.
+
+*Changes, 2026-12-03:* the audio header isn't padded. Counted from after the length prefix, samples already start at an 8-byte boundary (offset 48), and both codecs copy samples out instead of casting the buffer. The C++ contract test program targets macOS 10.15 for `std::filesystem`; the plug-in stays at 10.13.
 
 ### Explicitly Deferred
 
