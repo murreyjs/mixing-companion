@@ -173,6 +173,13 @@ def test_every_schema_has_valid_and_invalid_fixtures() -> None:
         assert key in invalid, f"{schema.path.name} has no invalid fixtures"
 
 
+def test_schema_titles_are_unique() -> None:
+    # Titles name the generated types, and the TS index exports them all from one module.
+    titles = [cast(str, _load_json(s.path)["title"]) for s in SCHEMA_FILES]
+    duplicates = sorted({t for t in titles if titles.count(t) > 1})
+    assert duplicates == []
+
+
 @pytest.mark.parametrize("schema", SCHEMA_FILES, ids=lambda s: s.path.name)
 def test_schema_is_well_formed(schema: SchemaFile) -> None:
     contents = _load_json(schema.path)

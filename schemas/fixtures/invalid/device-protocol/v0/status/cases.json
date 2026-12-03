@@ -1,0 +1,6 @@
+{
+  "text-too-long.json": {
+    "pointer": "/text",
+    "reason": "status text fits the device UI (80 characters)"
+  }
+}

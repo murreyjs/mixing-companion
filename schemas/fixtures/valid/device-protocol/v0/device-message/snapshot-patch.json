@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.1.0",
+  "type": "snapshot_patch",
+  "base_revision": 3,
+  "revision": 4,
+  "operations": [
+    {
+      "op": "replace",
+      "path": "/tracks/0/mixer/volume/value",
+      "value": 0.8
+    },
+    {
+      "op": "replace",
+      "path": "/tracks/0/mixer/volume/display",
+      "value": "-1.9 dB"
+    },
+    {
+      "op": "add",
+      "path": "/tracks/0/devices/-",
+      "value": {
+        "class_name": "Eq8",
+        "name": "EQ Eight",
+        "device_type": "builtin",
+        "chain_index": 0,
+        "parameters": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema_version": "0.1.0",
+  "type": "set_loop",
+  "correlation_id": "0b6f4f3e-8c1a-4c55-9d38-2f1e6f0a9b11",
+  "start_beats": 32,
+  "length_beats": 16
+}

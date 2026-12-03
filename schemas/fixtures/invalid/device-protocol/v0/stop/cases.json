@@ -1,0 +1,6 @@
+{
+  "wrong-type.json": {
+    "pointer": "/type",
+    "reason": "type is the const \"stop\""
+  }
+}

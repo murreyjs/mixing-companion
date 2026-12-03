@@ -1,0 +1,7 @@
+[
+  {
+    "op": "remove",
+    "path": "/tracks/0",
+    "value": 1
+  }
+]

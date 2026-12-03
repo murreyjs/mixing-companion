@@ -1,0 +1,18 @@
+{
+  "path-without-slash.json": {
+    "pointer": "/0/path",
+    "reason": "a non-empty JSON Pointer starts with /"
+  },
+  "remove-with-value.json": {
+    "pointer": "/0",
+    "reason": "remove takes no value"
+  },
+  "unknown-op.json": {
+    "pointer": "/0",
+    "reason": "only RFC 6902 operations are allowed"
+  },
+  "bad-escape.json": {
+    "pointer": "/0/path",
+    "reason": "~ is only valid as ~0 or ~1"
+  }
+}

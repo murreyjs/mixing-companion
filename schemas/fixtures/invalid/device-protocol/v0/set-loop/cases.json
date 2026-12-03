@@ -1,0 +1,10 @@
+{
+  "negative-start.json": {
+    "pointer": "/start_beats",
+    "reason": "loop start can't be before the arrangement start"
+  },
+  "missing-length.json": {
+    "pointer": "",
+    "reason": "length_beats is required"
+  }
+}

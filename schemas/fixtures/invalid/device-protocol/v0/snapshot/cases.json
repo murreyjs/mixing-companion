@@ -1,0 +1,10 @@
+{
+  "bad-inner-snapshot.json": {
+    "pointer": "/snapshot/set/tempo",
+    "reason": "the embedded snapshot must itself be valid"
+  },
+  "negative-revision.json": {
+    "pointer": "/revision",
+    "reason": "revision counts up from 0"
+  }
+}

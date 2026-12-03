@@ -1,0 +1,6 @@
+{
+  "missing-correlation-id.json": {
+    "pointer": "",
+    "reason": "commands carry a correlation_id"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "missing-correlation-id.json": {
+    "pointer": "",
+    "reason": "ack answers a request, so correlation_id is required"
+  },
+  "correlation-id-not-uuid.json": {
+    "pointer": "/correlation_id",
+    "reason": "correlation ids are UUIDs"
+  }
+}
