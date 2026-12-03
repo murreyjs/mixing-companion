@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,7 +16,7 @@ class StatusMessage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_version: str = Field(..., pattern="^0\\.\\d+\\.\\d+$")
+    schema_version: Annotated[str, Field(pattern="^0\\.\\d+\\.\\d+$")]
     """
     Semver of this contract. v0 accepts any 0.x.y.
     """
@@ -28,7 +28,7 @@ class StatusMessage(BaseModel):
     """
     Chosen by the service for each command; the device's ack or error echoes it.
     """
-    text: str = Field(..., max_length=80, min_length=1)
+    text: Annotated[str, Field(max_length=80, min_length=1)]
     """
     Short status line.
     """

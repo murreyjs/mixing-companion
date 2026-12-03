@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -15,7 +15,7 @@ class HelloMessage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_version: str = Field(..., pattern="^0\\.\\d+\\.\\d+$")
+    schema_version: Annotated[str, Field(pattern="^0\\.\\d+\\.\\d+$")]
     """
     Semver of this contract. v0 accepts any 0.x.y.
     """
@@ -23,7 +23,7 @@ class HelloMessage(BaseModel):
     """
     Message type.
     """
-    device_version: str = Field(..., pattern="^\\d+\\.\\d+\\.\\d+$")
+    device_version: Annotated[str, Field(pattern="^\\d+\\.\\d+\\.\\d+$")]
     """
     Companion device version (semver).
     """

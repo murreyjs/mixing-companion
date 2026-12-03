@@ -83,11 +83,7 @@
       "required": ["track_ref", "kind", "output_routing", "mixer", "sends", "devices"],
       "properties": {
         "track_ref": { "$ref": "track-ref.schema.json" },
-        "kind": {
-          "description": "Track type.",
-          "type": "string",
-          "enum": ["audio", "midi", "group", "return", "master"]
-        },
+        "kind": { "$ref": "#/$defs/TrackKind" },
         "group_parent": {
           "$ref": "track-ref.schema.json",
           "description": "The group track this track is in. Absent when it isn't grouped."
@@ -105,6 +101,11 @@
           "items": { "$ref": "#/$defs/Device" }
         }
       }
+    },
+    "TrackKind": {
+      "description": "Track type.",
+      "type": "string",
+      "enum": ["audio", "midi", "group", "return", "master"]
     },
     "OutputRouting": {
       "description": "Where the track's output goes, as Live displays it.",

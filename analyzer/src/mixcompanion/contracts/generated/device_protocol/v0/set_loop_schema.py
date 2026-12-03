@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,7 +16,7 @@ class SetLoopMessage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_version: str = Field(..., pattern="^0\\.\\d+\\.\\d+$")
+    schema_version: Annotated[str, Field(pattern="^0\\.\\d+\\.\\d+$")]
     """
     Semver of this contract. v0 accepts any 0.x.y.
     """
@@ -28,11 +28,11 @@ class SetLoopMessage(BaseModel):
     """
     Chosen by the service for each command; the device's ack or error echoes it.
     """
-    start_beats: float = Field(..., ge=0.0)
+    start_beats: Annotated[float, Field(ge=0.0)]
     """
     Loop start in beats.
     """
-    length_beats: float = Field(..., gt=0.0)
+    length_beats: Annotated[float, Field(gt=0.0)]
     """
     Loop length in beats.
     """

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,7 +18,7 @@ class SnapshotMessage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_version: str = Field(..., pattern="^0\\.\\d+\\.\\d+$")
+    schema_version: Annotated[str, Field(pattern="^0\\.\\d+\\.\\d+$")]
     """
     Semver of this contract. v0 accepts any 0.x.y.
     """
@@ -30,7 +30,7 @@ class SnapshotMessage(BaseModel):
     """
     Set when this answers request_snapshot; absent when the device sends it on its own.
     """
-    revision: int = Field(..., ge=0)
+    revision: Annotated[int, Field(ge=0)]
     """
     Snapshot revision. Each snapshot_patch moves it up by one.
     """

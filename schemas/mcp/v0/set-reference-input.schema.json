@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/set-reference-input.schema.json",
+  "title": "SetReferenceInput",
+  "description": "Input of the set_reference tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path"
+  ],
+  "properties": {
+    "path": {
+      "description": "Reference audio file path.",
+      "type": "string",
+      "minLength": 1
+    },
+    "section": {
+      "description": "Part of the file to use. Defaults to the whole file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_seconds",
+        "end_seconds"
+      ],
+      "properties": {
+        "start_seconds": {
+          "description": "Start in seconds.",
+          "type": "number",
+          "minimum": 0
+        },
+        "end_seconds": {
+          "description": "End in seconds.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  }
+}

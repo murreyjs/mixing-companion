@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/set-reference-output.schema.json",
+  "title": "SetReferenceOutput",
+  "description": "Output of the set_reference tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path",
+    "integrated_lufs",
+    "loudness_match_gain_db",
+    "crest_db",
+    "width",
+    "band_energies"
+  ],
+  "properties": {
+    "path": {
+      "description": "Reference file path.",
+      "type": "string",
+      "minLength": 1
+    },
+    "integrated_lufs": {
+      "description": "Integrated loudness in LUFS.",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "loudness_match_gain_db": {
+      "description": "Gain that matches the reference's loudness to the mix.",
+      "type": "number"
+    },
+    "crest_db": {
+      "description": "Crest factor in dB.",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "width": {
+      "description": "Stereo width, 0 to 1.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "band_energies": {
+      "description": "Energy per frequency band.",
+      "type": "array",
+      "items": {
+        "$ref": "../../mix-report/v0/mix-report.schema.json#/$defs/BandEnergy"
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import IntEnum, StrEnum
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -29,7 +30,7 @@ class TimeSignature(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    numerator: int = Field(..., ge=1, le=99)
+    numerator: Annotated[int, Field(ge=1, le=99)]
     """
     Beats per bar.
     """
@@ -51,17 +52,17 @@ class Loop(BaseModel):
     """
     Whether the loop switch is on.
     """
-    start_beats: float = Field(..., ge=0.0)
+    start_beats: Annotated[float, Field(ge=0.0)]
     """
     Loop start in beats from the start of the arrangement.
     """
-    length_beats: float = Field(..., gt=0.0)
+    length_beats: Annotated[float, Field(gt=0.0)]
     """
     Loop length in beats.
     """
 
 
-class Kind(StrEnum):
+class TrackKind(StrEnum):
     """
     Track type.
     """
@@ -145,7 +146,7 @@ class SetInfo(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    tempo: float = Field(..., gt=0.0)
+    tempo: Annotated[float, Field(gt=0.0)]
     """
     Tempo in BPM.
     """
@@ -205,7 +206,7 @@ class Device(BaseModel):
     """
     Built-in Live device, Max for Live device, or plug-in and its format.
     """
-    chain_index: int = Field(..., ge=0)
+    chain_index: Annotated[int, Field(ge=0)]
     """
     Position in the track's device chain, from 0.
     """
@@ -224,10 +225,7 @@ class Track(BaseModel):
         extra="forbid",
     )
     track_ref: track_ref_schema.TrackRef
-    kind: Kind
-    """
-    Track type.
-    """
+    kind: TrackKind
     group_parent: track_ref_schema.TrackRef | None = None
     """
     The group track this track is in. Absent when it isn't grouped.
@@ -252,7 +250,7 @@ class Snapshot(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_version: str = Field(..., pattern="^0\\.\\d+\\.\\d+$")
+    schema_version: Annotated[str, Field(pattern="^0\\.\\d+\\.\\d+$")]
     """
     Semver of this contract. v0 accepts any 0.x.y.
     """

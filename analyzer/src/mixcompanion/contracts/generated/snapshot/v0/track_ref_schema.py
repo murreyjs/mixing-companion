@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -17,7 +19,7 @@ class TrackRef(BaseModel):
     """
     The track's Live Object Model id in the current session.
     """
-    index: int = Field(..., ge=0)
+    index: Annotated[int, Field(ge=0)]
     """
     Position in its list: song.tracks for audio, MIDI and group tracks, song.return_tracks for returns, and 0 for the master track.
     """

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 
@@ -19,7 +19,7 @@ class AddOperation(BaseModel):
     """
     Operation.
     """
-    path: str = Field(..., pattern="^(/([^~/]|~[01])*)*$")
+    path: Annotated[str, Field(pattern="^(/([^~/]|~[01])*)*$")]
     """
     JSON Pointer (RFC 6901) into the snapshot.
     """
@@ -41,7 +41,7 @@ class RemoveOperation(BaseModel):
     """
     Operation.
     """
-    path: str = Field(..., pattern="^(/([^~/]|~[01])*)*$")
+    path: Annotated[str, Field(pattern="^(/([^~/]|~[01])*)*$")]
     """
     JSON Pointer (RFC 6901) into the snapshot.
     """
@@ -59,7 +59,7 @@ class ReplaceOperation(BaseModel):
     """
     Operation.
     """
-    path: str = Field(..., pattern="^(/([^~/]|~[01])*)*$")
+    path: Annotated[str, Field(pattern="^(/([^~/]|~[01])*)*$")]
     """
     JSON Pointer (RFC 6901) into the snapshot.
     """
@@ -81,11 +81,11 @@ class MoveOperation(BaseModel):
     """
     Operation.
     """
-    path: str = Field(..., pattern="^(/([^~/]|~[01])*)*$")
+    path: Annotated[str, Field(pattern="^(/([^~/]|~[01])*)*$")]
     """
     JSON Pointer (RFC 6901) into the snapshot.
     """
-    from_: str = Field(..., alias="from", pattern="^(/([^~/]|~[01])*)*$")
+    from_: Annotated[str, Field(alias="from", pattern="^(/([^~/]|~[01])*)*$")]
     """
     JSON Pointer (RFC 6901) to the source location.
     """
@@ -103,11 +103,11 @@ class CopyOperation(BaseModel):
     """
     Operation.
     """
-    path: str = Field(..., pattern="^(/([^~/]|~[01])*)*$")
+    path: Annotated[str, Field(pattern="^(/([^~/]|~[01])*)*$")]
     """
     JSON Pointer (RFC 6901) into the snapshot.
     """
-    from_: str = Field(..., alias="from", pattern="^(/([^~/]|~[01])*)*$")
+    from_: Annotated[str, Field(alias="from", pattern="^(/([^~/]|~[01])*)*$")]
     """
     JSON Pointer (RFC 6901) to the source location.
     """
@@ -125,7 +125,7 @@ class TestOperation(BaseModel):
     """
     Operation.
     """
-    path: str = Field(..., pattern="^(/([^~/]|~[01])*)*$")
+    path: Annotated[str, Field(pattern="^(/([^~/]|~[01])*)*$")]
     """
     JSON Pointer (RFC 6901) into the snapshot.
     """
@@ -145,14 +145,15 @@ class JsonPatchOperation(
         | TestOperation
     ]
 ):
-    root: (
+    root: Annotated[
         AddOperation
         | RemoveOperation
         | ReplaceOperation
         | MoveOperation
         | CopyOperation
-        | TestOperation
-    ) = Field(..., discriminator="op")
+        | TestOperation,
+        Field(discriminator="op"),
+    ]
     """
     One operation, selected by op.
     """
@@ -163,7 +164,7 @@ class JsonPatch(RootModel[list[JsonPatchOperation]]):
     An RFC 6902 JSON Patch: a list of operations applied in order.
     """
 
-    root: list[JsonPatchOperation] = Field(..., title="JsonPatch")
+    root: Annotated[list[JsonPatchOperation], Field(title="JsonPatch")]
     """
     An RFC 6902 JSON Patch: a list of operations applied in order.
     """

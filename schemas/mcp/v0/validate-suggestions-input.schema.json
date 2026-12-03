@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/validate-suggestions-input.schema.json",
+  "title": "ValidateSuggestionsInput",
+  "description": "Input of the validate_suggestions tool (ADR-002).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_id",
+    "suggestions"
+  ],
+  "properties": {
+    "report_id": {
+      "description": "A report id from an earlier listen, remeasure or analyze_files.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "suggestions": {
+      "description": "Suggestions to check, in the order they'll be shown.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Suggestion"
+      }
+    }
+  },
+  "$defs": {
+    "Suggestion": {
+      "description": "One suggested change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "finding_ids",
+        "track",
+        "device",
+        "change",
+        "rationale"
+      ],
+      "properties": {
+        "finding_ids": {
+          "description": "Findings the suggestion addresses.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^f[0-9]+$"
+          }
+        },
+        "track": {
+          "description": "Track name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "device": {
+          "description": "Device display name on that track.",
+          "type": "string",
+          "minLength": 1
+        },
+        "parameter": {
+          "description": "Parameter name, when the change is to one parameter.",
+          "type": "string",
+          "minLength": 1
+        },
+        "change": {
+          "description": "The change, in words and numbers.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "description": "Why, in terms of the cited findings.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

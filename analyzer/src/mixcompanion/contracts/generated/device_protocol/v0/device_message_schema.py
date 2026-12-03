@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from pydantic import Field, RootModel
 
 from . import (
@@ -26,15 +28,16 @@ class DeviceMessage(
         | error_schema.ErrorMessage
     ]
 ):
-    root: (
+    root: Annotated[
         hello_schema.HelloMessage
         | snapshot_schema.SnapshotMessage
         | snapshot_patch_schema.SnapshotPatchMessage
         | transport_state_schema.TransportStateMessage
         | probe_map_schema.ProbeMapMessage
         | ack_schema.AckMessage
-        | error_schema.ErrorMessage
-    ) = Field(..., discriminator="type", title="DeviceMessage")
+        | error_schema.ErrorMessage,
+        Field(discriminator="type", title="DeviceMessage"),
+    ]
     """
     Any message the device sends to the service.
     """

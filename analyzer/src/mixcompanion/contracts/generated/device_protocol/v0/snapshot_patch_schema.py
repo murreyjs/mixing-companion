@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,7 +17,7 @@ class SnapshotPatchMessage(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    schema_version: str = Field(..., pattern="^0\\.\\d+\\.\\d+$")
+    schema_version: Annotated[str, Field(pattern="^0\\.\\d+\\.\\d+$")]
     """
     Semver of this contract. v0 accepts any 0.x.y.
     """
@@ -25,11 +25,11 @@ class SnapshotPatchMessage(BaseModel):
     """
     Message type.
     """
-    base_revision: int = Field(..., ge=0)
+    base_revision: Annotated[int, Field(ge=0)]
     """
     Revision the patch applies to.
     """
-    revision: int = Field(..., ge=0)
+    revision: Annotated[int, Field(ge=0)]
     """
     Revision after the patch is applied.
     """

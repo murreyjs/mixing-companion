@@ -47,6 +47,7 @@ RUFF_NO_CACHE=true uv run --project analyzer --quiet datamodel-codegen \
   --target-python-version 3.12 \
   --disable-timestamp \
   --field-constraints \
+  --use-annotated \
   --use-standard-collections \
   --use-union-operator \
   --use-schema-description \

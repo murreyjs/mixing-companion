@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/listen-output.schema.json",
+  "title": "ListenOutput",
+  "description": "Output of the listen tool: a mix report.",
+  "$ref": "../../mix-report/v0/mix-report.schema.json"
+}

@@ -6,6 +6,11 @@
  */
 
 /**
+ * Track type.
+ */
+export type TrackKind = "audio" | "midi" | "group" | "return" | "master";
+
+/**
  * Read-only view of the Live set, built by the companion device through the Live API (docs/IMPLEMENTATION.md §4.3).
  */
 export interface Snapshot {
@@ -65,10 +70,7 @@ export interface Loop {
  */
 export interface Track {
   track_ref: TrackRef;
-  /**
-   * Track type.
-   */
-  kind: "audio" | "midi" | "group" | "return" | "master";
+  kind: TrackKind;
   group_parent?: TrackRef1;
   output_routing: OutputRouting;
   mixer: Mixer;
