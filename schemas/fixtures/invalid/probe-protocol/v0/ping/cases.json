@@ -1,0 +1,6 @@
+{
+  "negative-nonce.json": {
+    "pointer": "/nonce",
+    "reason": "nonce is a non-negative integer"
+  }
+}

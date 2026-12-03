@@ -1,0 +1,6 @@
+{
+  "missing-nonce.json": {
+    "pointer": "",
+    "reason": "pong echoes the ping's nonce"
+  }
+}

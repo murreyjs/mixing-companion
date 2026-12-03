@@ -1,0 +1,21 @@
+{
+  "description": "Negative song position during pre-roll.",
+  "frames": [
+    {
+      "type": "audio",
+      "sequence": 1,
+      "time_in_samples": -480,
+      "ppq_position": "bfd0000000000000",
+      "tempo": "405e000000000000",
+      "is_playing": true,
+      "frame_count": 2,
+      "channel_count": 2,
+      "samples": [
+        "00000000",
+        "80000000",
+        "3e000000",
+        "bd800000"
+      ]
+    }
+  ]
+}

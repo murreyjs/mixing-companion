@@ -1,0 +1,4 @@
+{
+  "description": "An audio frame too short for its 40-byte header.",
+  "error": "bad_length"
+}

@@ -22,6 +22,8 @@ JUCE is also available under AGPLv3, which this project doesn't use.
 | [pydantic](https://docs.pydantic.dev) | analyzer | MIT | Runtime models generated from `schemas/` (F2). |
 | [jsonschema](https://github.com/python-jsonschema/jsonschema) | analyzer (dev) | MIT | Validates contract fixtures against the JSON Schemas (2020-12). The `format-nongpl` extra adds format checks (date-time, URI) with non-GPL libraries only. |
 | [datamodel-code-generator](https://github.com/koxudaxi/datamodel-code-generator) | analyzer (dev) | MIT | Generates the pydantic models in `analyzer/src/mixcompanion/contracts/generated/` from `schemas/`, run by `tools/codegen.sh`. |
+| [Catch2](https://github.com/catchorg/Catch2) | probe (test) | BSL-1.0 | Test framework for the probe's contract tests (F2). Fetched by CMake `FetchContent`, pinned to v3.16.1 by hash. Not linked into the plug-in. |
+| [nlohmann_json](https://github.com/nlohmann/json) | probe (test) | MIT | Reads the frame fixtures' JSON sidecars in the contract tests (F2). Fetched by CMake `FetchContent`, pinned to v3.12.0 by hash. Not linked into the plug-in. |
 | [pytest](https://pytest.org) | analyzer (dev) | MIT | Test runner. |
 | [pytest-cov](https://github.com/pytest-dev/pytest-cov) | analyzer (dev) | MIT | Coverage measurement and the 50% floor. |
 | [ruff](https://github.com/astral-sh/ruff) | analyzer (dev) | MIT | Lint and format. |

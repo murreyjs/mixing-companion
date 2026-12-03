@@ -1,0 +1,4 @@
+{
+  "description": "A JSON frame with an empty body.",
+  "error": "bad_length"
+}

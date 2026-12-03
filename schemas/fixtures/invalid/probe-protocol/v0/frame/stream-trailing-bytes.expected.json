@@ -1,0 +1,4 @@
+{
+  "description": "A good frame followed by 2 stray bytes.",
+  "error": "truncated"
+}

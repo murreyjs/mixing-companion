@@ -1,0 +1,10 @@
+{
+  "unknown-mode.json": {
+    "pointer": "/mode",
+    "reason": "mode is raw or features"
+  },
+  "features-without-schema-id.json": {
+    "pointer": "",
+    "reason": "features mode names its feature schema"
+  }
+}

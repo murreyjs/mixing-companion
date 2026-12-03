@@ -76,10 +76,15 @@ def _schema_files() -> list[SchemaFile]:
     return files
 
 
+def _is_binary_dir(folder: Path) -> bool:
+    """Binary frame fixtures (.bin + .expected.json) are checked by test_probe_frames.py."""
+    return any(folder.glob("*.bin"))
+
+
 def _fixtures(kind: str) -> list[Fixture]:
     found: list[Fixture] = []
     for path in sorted((FIXTURES / kind).glob("*/*/*/*.json")):
-        if path.name == "cases.json":
+        if path.name == "cases.json" or _is_binary_dir(path.parent):
             continue
         schema_dir = path.parent
         found.append(
@@ -106,7 +111,9 @@ def _examples() -> list[Fixture]:
 
 
 def _invalid_dirs() -> list[Path]:
-    return sorted(p for p in (FIXTURES / "invalid").glob("*/*/*") if p.is_dir())
+    return sorted(
+        p for p in (FIXTURES / "invalid").glob("*/*/*") if p.is_dir() and not _is_binary_dir(p)
+    )
 
 
 @cache

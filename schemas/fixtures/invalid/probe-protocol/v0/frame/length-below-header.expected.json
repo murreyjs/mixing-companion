@@ -1,0 +1,4 @@
+{
+  "description": "length 4 is shorter than the common header.",
+  "error": "bad_length"
+}

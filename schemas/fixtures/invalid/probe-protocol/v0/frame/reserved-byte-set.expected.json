@@ -1,0 +1,4 @@
+{
+  "description": "The audio reserved byte is 1.",
+  "error": "reserved_bits_set"
+}

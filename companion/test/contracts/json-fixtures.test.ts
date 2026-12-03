@@ -47,9 +47,16 @@ function schemaFiles(): string[] {
   return files;
 }
 
-/** Folders schemas/fixtures/<kind>/<contract>/<version>/<schema-name>/. */
+/** Binary frame fixtures (.bin + .expected.json) are checked by the Python and C++ codec tests. */
+function isBinaryDir(dir: string): boolean {
+  return readdirSync(dir).some((name) => name.endsWith(".bin"));
+}
+
+/** Folders schemas/fixtures/<kind>/<contract>/<version>/<schema-name>/ holding JSON fixtures. */
 function fixtureDirs(kind: "valid" | "invalid"): string[] {
-  return subdirs(join(FIXTURES, kind)).flatMap((c) => subdirs(c).flatMap((v) => subdirs(v)));
+  return subdirs(join(FIXTURES, kind))
+    .flatMap((c) => subdirs(c).flatMap((v) => subdirs(v)))
+    .filter((dir) => !isBinaryDir(dir));
 }
 
 function fixtureFiles(dir: string): string[] {
