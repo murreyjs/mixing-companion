@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
+
 from mixcompanion.contracts.generated.probe_protocol.v0.analyzer_message_schema import (
     AnalyzerMessage,
 )
