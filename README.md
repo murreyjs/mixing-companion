@@ -53,4 +53,9 @@ If the docs conflict, Implementation Guide beats ADR, which beats PRD.
 
 ## Status
 
-Scaffolding only. Next up is **F1. Foundations**: CI builds an empty pass-through probe (VST3 on Windows, VST3 + AU on macOS) that passes pluginval, `uv run pytest` and the TS build pass, and `THIRD_PARTY.md` is filled in.
+No product behavior yet. Done so far:
+
+- **F1. Foundations:** build, lint and test paths for all three components, CI, and `THIRD_PARTY.md`.
+- **F2. Contracts v0:** versioned JSON Schemas for every contract, shared fixtures checked in Python, TypeScript and C++, generated types and the probe frame codecs ([docs/contracts](docs/contracts/README.md)).
+
+Next up is **F3. Probe raw-mode capture**: probes on several tracks in Live stream time-stamped audio to a receiver that writes aligned WAVs. The full feature order is in [IMPLEMENTATION.md §3](docs/IMPLEMENTATION.md#3-ordered-feature-list).
