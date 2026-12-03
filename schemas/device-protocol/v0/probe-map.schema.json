@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/probe-map.schema.json",
+  "title": "ProbeMapMessage",
+  "description": "Device to service. Which track each probe sits on, read from each probe's instance-id parameter (\u00a76 question 1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "probe_map"
+    },
+    "entries": {
+      "description": "One entry per probe found in the set.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One probe and its track.",
+        "additionalProperties": false,
+        "required": [
+          "probe_instance_id",
+          "track_ref"
+        ],
+        "properties": {
+          "probe_instance_id": {
+            "description": "The probe's instance UUID (\u00a74.2 handshake).",
+            "type": "string",
+            "format": "uuid"
+          },
+          "track_ref": {
+            "$ref": "../../snapshot/v0/track-ref.schema.json"
+          }
+        }
+      }
+    }
+  }
+}

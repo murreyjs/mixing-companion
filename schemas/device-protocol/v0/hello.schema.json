@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/hello.schema.json",
+  "title": "HelloMessage",
+  "description": "Device to service. First message after the WebSocket connects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "device_version",
+    "live_version",
+    "max_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "hello"
+    },
+    "device_version": {
+      "description": "Companion device version (semver).",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "live_version": {
+      "description": "Ableton Live version, as the Live API reports it.",
+      "type": "string"
+    },
+    "max_version": {
+      "description": "Max version running the device.",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/json-patch.schema.json",
+  "title": "JsonPatch",
+  "description": "An RFC 6902 JSON Patch: a list of operations applied in order.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/JsonPatchOperation"
+  },
+  "$defs": {
+    "JsonPatchOperation": {
+      "description": "One operation, selected by op.",
+      "type": "object",
+      "discriminator": {
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AddOperation"
+        },
+        {
+          "$ref": "#/$defs/RemoveOperation"
+        },
+        {
+          "$ref": "#/$defs/ReplaceOperation"
+        },
+        {
+          "$ref": "#/$defs/MoveOperation"
+        },
+        {
+          "$ref": "#/$defs/CopyOperation"
+        },
+        {
+          "$ref": "#/$defs/TestOperation"
+        }
+      ]
+    },
+    "AddOperation": {
+      "title": "AddOperation",
+      "description": "RFC 6902 add operation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "path",
+        "value"
+      ],
+      "properties": {
+        "op": {
+          "description": "Operation.",
+          "const": "add"
+        },
+        "path": {
+          "description": "JSON Pointer (RFC 6901) into the snapshot.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        },
+        "value": {
+          "description": "Any JSON value."
+        }
+      }
+    },
+    "RemoveOperation": {
+      "title": "RemoveOperation",
+      "description": "RFC 6902 remove operation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "path"
+      ],
+      "properties": {
+        "op": {
+          "description": "Operation.",
+          "const": "remove"
+        },
+        "path": {
+          "description": "JSON Pointer (RFC 6901) into the snapshot.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        }
+      }
+    },
+    "ReplaceOperation": {
+      "title": "ReplaceOperation",
+      "description": "RFC 6902 replace operation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "path",
+        "value"
+      ],
+      "properties": {
+        "op": {
+          "description": "Operation.",
+          "const": "replace"
+        },
+        "path": {
+          "description": "JSON Pointer (RFC 6901) into the snapshot.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        },
+        "value": {
+          "description": "Any JSON value."
+        }
+      }
+    },
+    "MoveOperation": {
+      "title": "MoveOperation",
+      "description": "RFC 6902 move operation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "path",
+        "from"
+      ],
+      "properties": {
+        "op": {
+          "description": "Operation.",
+          "const": "move"
+        },
+        "path": {
+          "description": "JSON Pointer (RFC 6901) into the snapshot.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        },
+        "from": {
+          "description": "JSON Pointer (RFC 6901) to the source location.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        }
+      }
+    },
+    "CopyOperation": {
+      "title": "CopyOperation",
+      "description": "RFC 6902 copy operation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "path",
+        "from"
+      ],
+      "properties": {
+        "op": {
+          "description": "Operation.",
+          "const": "copy"
+        },
+        "path": {
+          "description": "JSON Pointer (RFC 6901) into the snapshot.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        },
+        "from": {
+          "description": "JSON Pointer (RFC 6901) to the source location.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        }
+      }
+    },
+    "TestOperation": {
+      "title": "TestOperation",
+      "description": "RFC 6902 test operation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "path",
+        "value"
+      ],
+      "properties": {
+        "op": {
+          "description": "Operation.",
+          "const": "test"
+        },
+        "path": {
+          "description": "JSON Pointer (RFC 6901) into the snapshot.",
+          "type": "string",
+          "pattern": "^(/([^~/]|~[01])*)*$"
+        },
+        "value": {
+          "description": "Any JSON value."
+        }
+      }
+    }
+  }
+}

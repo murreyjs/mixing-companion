@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/set-loop.schema.json",
+  "title": "SetLoopMessage",
+  "description": "Service to device. Set the arrangement loop and switch it on.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "correlation_id",
+    "start_beats",
+    "length_beats"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "set_loop"
+    },
+    "correlation_id": {
+      "description": "Chosen by the service for each command; the device's ack or error echoes it.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "start_beats": {
+      "description": "Loop start in beats.",
+      "type": "number",
+      "minimum": 0
+    },
+    "length_beats": {
+      "description": "Loop length in beats.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

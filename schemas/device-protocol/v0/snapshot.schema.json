@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/snapshot.schema.json",
+  "title": "SnapshotMessage",
+  "description": "Device to service. A full session snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "revision",
+    "snapshot"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "snapshot"
+    },
+    "correlation_id": {
+      "description": "Set when this answers request_snapshot; absent when the device sends it on its own.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "revision": {
+      "description": "Snapshot revision. Each snapshot_patch moves it up by one.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "snapshot": {
+      "$ref": "../../snapshot/v0/snapshot.schema.json"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/service-message.schema.json",
+  "title": "ServiceMessage",
+  "description": "Any message the service sends to the device. These five are the only commands the device accepts; it never writes to the Live set (ADR-001, ADR-004).",
+  "type": "object",
+  "discriminator": {
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "request-snapshot.schema.json"
+    },
+    {
+      "$ref": "set-loop.schema.json"
+    },
+    {
+      "$ref": "play.schema.json"
+    },
+    {
+      "$ref": "stop.schema.json"
+    },
+    {
+      "$ref": "status.schema.json"
+    }
+  ]
+}

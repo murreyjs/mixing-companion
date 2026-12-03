@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/device-message.schema.json",
+  "title": "DeviceMessage",
+  "description": "Any message the device sends to the service.",
+  "type": "object",
+  "discriminator": {
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "hello.schema.json"
+    },
+    {
+      "$ref": "snapshot.schema.json"
+    },
+    {
+      "$ref": "snapshot-patch.schema.json"
+    },
+    {
+      "$ref": "transport-state.schema.json"
+    },
+    {
+      "$ref": "probe-map.schema.json"
+    },
+    {
+      "$ref": "ack.schema.json"
+    },
+    {
+      "$ref": "error.schema.json"
+    }
+  ]
+}
