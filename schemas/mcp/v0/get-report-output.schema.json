@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/get-report-output.schema.json",
+  "title": "GetReportOutput",
+  "description": "Output of the get_report tool: the report, with per-track detail when detail=full.",
+  "$ref": "../../mix-report/v0/mix-report.schema.json"
+}

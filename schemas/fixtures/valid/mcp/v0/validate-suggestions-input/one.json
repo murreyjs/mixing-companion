@@ -1,0 +1,14 @@
+{
+  "report_id": "5d0c1b8e-2f4a-4c3b-9e7d-1a2b3c4d5e6f",
+  "suggestions": [
+    {
+      "finding_ids": [
+        "f1"
+      ],
+      "track": "Bass",
+      "device": "Pro-Q 3",
+      "change": "Cut 3 dB at 80 Hz, Q 1.2",
+      "rationale": "Clears room for the kick in the band f1 flags."
+    }
+  ]
+}

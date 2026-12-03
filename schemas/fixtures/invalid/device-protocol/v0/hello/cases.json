@@ -1,0 +1,10 @@
+{
+  "misspelled-type.json": {
+    "pointer": "/type",
+    "reason": "type is the const \"hello\""
+  },
+  "missing-max-version.json": {
+    "pointer": "",
+    "reason": "max_version is required"
+  }
+}

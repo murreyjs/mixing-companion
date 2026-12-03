@@ -3,7 +3,7 @@ import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: ["dist/", "build/", "*.config.mjs"] },
+  { ignores: ["dist/", "build/", "*.config.mjs", "src/contracts/generated/"] },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

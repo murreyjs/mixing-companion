@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/snapshot-output.schema.json",
+  "title": "SnapshotOutput",
+  "description": "Output of the snapshot tool: a summary, or the full snapshot.",
+  "type": "object",
+  "discriminator": {
+    "propertyName": "detail"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SnapshotSummaryOutput"
+    },
+    {
+      "$ref": "#/$defs/FullSnapshotOutput"
+    }
+  ],
+  "$defs": {
+    "SnapshotSummaryOutput": {
+      "description": "Summary output.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detail",
+        "summary"
+      ],
+      "properties": {
+        "detail": {
+          "description": "Output detail.",
+          "const": "summary"
+        },
+        "summary": {
+          "$ref": "#/$defs/SessionSummary"
+        }
+      }
+    },
+    "FullSnapshotOutput": {
+      "description": "Full output.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detail",
+        "snapshot"
+      ],
+      "properties": {
+        "detail": {
+          "description": "Output detail.",
+          "const": "full"
+        },
+        "snapshot": {
+          "$ref": "../../snapshot/v0/snapshot.schema.json"
+        }
+      }
+    },
+    "SessionSummary": {
+      "description": "The set at a glance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tempo",
+        "time_signature",
+        "loop",
+        "tracks"
+      ],
+      "properties": {
+        "tempo": {
+          "description": "Tempo in BPM.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "time_signature": {
+          "$ref": "../../snapshot/v0/snapshot.schema.json#/$defs/TimeSignature"
+        },
+        "loop": {
+          "$ref": "../../snapshot/v0/snapshot.schema.json#/$defs/Loop"
+        },
+        "tracks": {
+          "description": "Every track.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackSummary"
+          }
+        }
+      }
+    },
+    "TrackSummary": {
+      "description": "A track and its device names.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "track_ref",
+        "kind",
+        "devices"
+      ],
+      "properties": {
+        "track_ref": {
+          "$ref": "../../snapshot/v0/track-ref.schema.json"
+        },
+        "kind": {
+          "$ref": "../../snapshot/v0/snapshot.schema.json#/$defs/TrackKind"
+        },
+        "devices": {
+          "description": "Device display names in chain order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

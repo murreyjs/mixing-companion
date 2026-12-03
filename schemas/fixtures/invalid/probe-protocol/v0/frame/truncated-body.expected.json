@@ -1,0 +1,4 @@
+{
+  "description": "The prefix announces more bytes than follow.",
+  "error": "truncated"
+}

@@ -1,0 +1,6 @@
+{
+  "schema_version": "0.1.0",
+  "type": "heartbeat",
+  "armed": false,
+  "dropped_frames": 0
+}

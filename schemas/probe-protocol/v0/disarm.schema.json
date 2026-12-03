@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/probe-protocol/v0/disarm.schema.json",
+  "title": "DisarmMessage",
+  "description": "Analyzer to probe, in a JSON frame (PROTOCOL.md). Stop streaming.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "disarm"
+    }
+  }
+}

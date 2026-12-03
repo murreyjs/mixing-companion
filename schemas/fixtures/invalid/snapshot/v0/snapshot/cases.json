@@ -1,0 +1,50 @@
+{
+  "missing-tracks.json": {
+    "pointer": "",
+    "reason": "tracks is required"
+  },
+  "tempo-as-string.json": {
+    "pointer": "/set/tempo",
+    "reason": "tempo must be a number"
+  },
+  "tempo-zero.json": {
+    "pointer": "/set/tempo",
+    "reason": "tempo must be positive"
+  },
+  "denominator-not-power-of-two.json": {
+    "pointer": "/set/time_signature/denominator",
+    "reason": "Live only allows denominators 1, 2, 4, 8 and 16"
+  },
+  "loop-length-zero.json": {
+    "pointer": "/set/loop/length_beats",
+    "reason": "a loop must have positive length"
+  },
+  "unknown-track-kind.json": {
+    "pointer": "/tracks/0/kind",
+    "reason": "kind is audio, midi, group, return or master"
+  },
+  "extra-root-property.json": {
+    "pointer": "",
+    "reason": "no extra properties in v0"
+  },
+  "schema-version-major-1.json": {
+    "pointer": "/schema_version",
+    "reason": "v0 schemas accept only 0.x.y"
+  },
+  "track-ref-missing-lom-id.json": {
+    "pointer": "/tracks/0/track_ref",
+    "reason": "track_ref needs its LOM id"
+  },
+  "mute-as-number.json": {
+    "pointer": "/tracks/0/mixer/mute",
+    "reason": "mute is a boolean"
+  },
+  "unknown-device-type.json": {
+    "pointer": "/tracks/0/devices/0/device_type",
+    "reason": "device_type is builtin, max_for_live, vst2, vst3 or au"
+  },
+  "parameter-missing-is-quantized.json": {
+    "pointer": "/tracks/0/devices/0/parameters/0",
+    "reason": "is_quantized is required"
+  }
+}

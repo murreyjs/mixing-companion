@@ -36,9 +36,12 @@ The script is safe to rerun. It links the [LEAP](https://github.com/blunderstone
 | analyzer | Ubuntu, macOS, Windows | ruff (lint and format), pyright, pytest with coverage |
 | companion | Ubuntu | typecheck, eslint, build, ES5 check on the `[js]` bundle, `node:test` |
 | probe | macOS, Windows | CMake build, bit-exact pass-through test, pluginval at strictness 5 (VST3; plus AU and universal-binary checks on macOS) |
+| contracts | Ubuntu | `tests/contracts/run.sh`: codegen and fixture drift, and every schema fixture in Python, TypeScript and C++ |
 | clang-format | Ubuntu | `tools/check-format.sh` |
 
 To run the same checks locally, follow each component's README: [analyzer](analyzer/README.md), [companion](companion/README.md), [probe](probe/README.md). `tools/check-format.sh` needs only uv.
+
+The contracts run is `tests/contracts/run.sh`. It needs uv, Node and CMake; [docs/contracts](docs/contracts/README.md) explains the schemas, fixtures and codegen.
 
 ## Docs
 

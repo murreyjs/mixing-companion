@@ -1,0 +1,7 @@
+{
+  "schema_version": "0.1.0",
+  "type": "heartbeat",
+  "armed": "yes",
+  "dropped_frames": 3,
+  "last_sequence": 41
+}

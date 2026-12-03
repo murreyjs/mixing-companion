@@ -1,0 +1,10 @@
+{
+  "negative-drops.json": {
+    "pointer": "/dropped_frames",
+    "reason": "drop counter counts up from 0"
+  },
+  "armed-as-string.json": {
+    "pointer": "/armed",
+    "reason": "armed is a boolean"
+  }
+}

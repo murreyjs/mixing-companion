@@ -1,0 +1,10 @@
+{
+  "command-from-device.json": {
+    "pointer": "",
+    "reason": "play goes service to device, never the other way"
+  },
+  "unknown-type.json": {
+    "pointer": "",
+    "reason": "unknown message types are rejected"
+  }
+}

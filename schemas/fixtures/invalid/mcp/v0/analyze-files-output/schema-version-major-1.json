@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "meta": {
+    "report_id": "0e7c9d1a-4b2f-4c8e-9a6d-3f5b7c9e1d2a",
+    "analyzer_version": "0.1.0",
+    "created_at": "2026-12-03T09:00:00Z",
+    "measure_versions": {
+      "loudness": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      }
+    },
+    "snapshot_hash": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+    "section": {
+      "start_beats": 0,
+      "end_beats": 16,
+      "start_seconds": 0,
+      "end_seconds": 8,
+      "tempo": 120,
+      "sample_rate": 48000
+    },
+    "capture": {
+      "mode": "offline",
+      "probes": []
+    }
+  },
+  "tracks": [
+    {
+      "track_ref": {
+        "lom_id": 3,
+        "index": 0,
+        "name": "Master"
+      },
+      "kind": "master",
+      "summary": {
+        "integrated_lufs": null,
+        "short_term_lufs_max": null,
+        "peak_dbfs": null,
+        "crest_db": null,
+        "width": null,
+        "correlation": null,
+        "transients": {
+          "count": 0,
+          "rate_per_second": 0
+        },
+        "band_energies": []
+      }
+    }
+  ],
+  "findings": []
+}

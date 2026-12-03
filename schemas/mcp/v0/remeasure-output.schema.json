@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/remeasure-output.schema.json",
+  "title": "RemeasureOutput",
+  "description": "Output of the remeasure tool: a mix report with deltas.",
+  "$ref": "../../mix-report/v0/mix-report.schema.json"
+}

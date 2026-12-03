@@ -1,0 +1,6 @@
+{
+  "probe-id-not-uuid.json": {
+    "pointer": "/entries/0/probe_instance_id",
+    "reason": "probe instance ids are UUIDs"
+  }
+}

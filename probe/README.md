@@ -13,11 +13,23 @@ Needs CMake 3.22+ and Xcode (macOS) or Visual Studio 2022 (Windows). Run from th
 ```sh
 cmake -S probe -B probe/build -DCMAKE_BUILD_TYPE=Release
 cmake --build probe/build --config Release
-ctest --test-dir probe/build -C Release --output-on-failure   # bit-exact pass-through test
+ctest --test-dir probe/build -C Release --output-on-failure   # pass-through and contract tests
 tools/check-format.sh                                          # clang-format check (--fix to apply)
 ```
 
 Built plug-ins land in `probe/build/MCProbe_artefacts/Release/{VST3,AU}/`.
+
+## Contract tests
+
+`tests/contracts/` holds Catch2 tests that decode every probe frame fixture with `src/Protocol.h` (see [docs/contracts](../docs/contracts/README.md)). They don't need JUCE. `-DPROBE_BUILD_PLUGIN=OFF` builds only these tests and skips the JUCE download, so they build quickly on any OS:
+
+```sh
+cmake -S probe -B build/contracts -DPROBE_BUILD_PLUGIN=OFF
+cmake --build build/contracts
+ctest --test-dir build/contracts --output-on-failure
+```
+
+The default (`ON`) builds the plug-in and runs these tests as well. `tests/contracts/run.sh` at the repo root runs this build together with the Python and TypeScript contract tests.
 
 ## Plug-in validation
 

@@ -1,0 +1,11 @@
+{
+  "schema_version": "0.1.0",
+  "type": "transport_state",
+  "is_playing": true,
+  "song_time_beats": 33.5,
+  "loop": {
+    "enabled": true,
+    "start_beats": 32,
+    "length_beats": 16
+  }
+}

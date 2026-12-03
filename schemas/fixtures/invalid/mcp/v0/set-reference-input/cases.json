@@ -1,0 +1,10 @@
+{
+  "empty-path.json": {
+    "pointer": "/path",
+    "reason": "path can't be empty"
+  },
+  "negative-start.json": {
+    "pointer": "/section/start_seconds",
+    "reason": "section starts at 0 or later"
+  }
+}

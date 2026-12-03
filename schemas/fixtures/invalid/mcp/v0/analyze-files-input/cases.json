@@ -1,0 +1,6 @@
+{
+  "no-paths.json": {
+    "pointer": "/paths",
+    "reason": "at least one file"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "unknown-code.json": {
+    "pointer": "/code",
+    "reason": "error codes are an enum"
+  }
+}

@@ -1,0 +1,1357 @@
+{
+  "schema_version": "0.1.0",
+  "meta": {
+    "report_id": "5d0c1b8e-2f4a-4c3b-9e7d-1a2b3c4d5e6f",
+    "analyzer_version": "0.1.0",
+    "created_at": "2026-12-03T10:15:00Z",
+    "measure_versions": {
+      "loudness": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "crest": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "band_energy": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "stereo": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "transients": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "masking": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "reference_delta": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      }
+    },
+    "snapshot_hash": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+    "section": {
+      "start_beats": 32,
+      "end_beats": 48,
+      "start_seconds": 15.484,
+      "end_seconds": 23.226,
+      "tempo": 124,
+      "sample_rate": 48000
+    },
+    "capture": {
+      "mode": "raw",
+      "probes": [
+        {
+          "probe_instance_id": "6f1c2a7e-3b9d-4e8f-a2c4-5d6e7f8a9b0c",
+          "track_ref": {
+            "lom_id": 22,
+            "index": 1,
+            "name": "Kick"
+          },
+          "dropped_frames": 0,
+          "sequence_gaps": 0
+        },
+        {
+          "probe_instance_id": "c0ffee00-1234-4abc-8def-0123456789ab",
+          "track_ref": {
+            "lom_id": 23,
+            "index": 2,
+            "name": "Bass"
+          },
+          "dropped_frames": 12,
+          "sequence_gaps": 1
+        },
+        {
+          "probe_instance_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+          "track_ref": {
+            "lom_id": 3,
+            "index": 0,
+            "name": "Master"
+          },
+          "dropped_frames": 0,
+          "sequence_gaps": 0
+        }
+      ]
+    },
+    "goal": "Punchier kick, and the low end feels muddy.",
+    "reference": {
+      "path": "references/reference-mix.wav",
+      "loudness_match_gain_db": -3.2
+    }
+  },
+  "tracks": [
+    {
+      "track_ref": {
+        "lom_id": 22,
+        "index": 1,
+        "name": "Kick"
+      },
+      "kind": "audio",
+      "probe_position": 1,
+      "summary": {
+        "integrated_lufs": -18.2,
+        "short_term_lufs_max": -14.1,
+        "peak_dbfs": -3.0,
+        "crest_db": 14.5,
+        "width": 0.0,
+        "correlation": 1.0,
+        "transients": {
+          "count": 16,
+          "rate_per_second": 2.07
+        },
+        "band_energies": [
+          {
+            "low_hz": 20,
+            "high_hz": 60,
+            "energy_db": -22.1
+          },
+          {
+            "low_hz": 60,
+            "high_hz": 250,
+            "energy_db": -19.4
+          },
+          {
+            "low_hz": 250,
+            "high_hz": 2000,
+            "energy_db": -31.0
+          },
+          {
+            "low_hz": 2000,
+            "high_hz": 6000,
+            "energy_db": -40.2
+          },
+          {
+            "low_hz": 6000,
+            "high_hz": 20000,
+            "energy_db": -48.9
+          }
+        ]
+      }
+    },
+    {
+      "track_ref": {
+        "lom_id": 23,
+        "index": 2,
+        "name": "Bass"
+      },
+      "kind": "midi",
+      "probe_position": 0,
+      "summary": {
+        "integrated_lufs": -16.0,
+        "short_term_lufs_max": -13.2,
+        "peak_dbfs": -6.1,
+        "crest_db": 9.8,
+        "width": 0.05,
+        "correlation": 0.99,
+        "transients": {
+          "count": 4,
+          "rate_per_second": 0.52
+        },
+        "band_energies": [
+          {
+            "low_hz": 20,
+            "high_hz": 60,
+            "energy_db": -24.3
+          },
+          {
+            "low_hz": 60,
+            "high_hz": 250,
+            "energy_db": -16.8
+          },
+          {
+            "low_hz": 250,
+            "high_hz": 2000,
+            "energy_db": -29.5
+          },
+          {
+            "low_hz": 2000,
+            "high_hz": 6000,
+            "energy_db": -45.0
+          },
+          {
+            "low_hz": 6000,
+            "high_hz": 20000,
+            "energy_db": -60.1
+          }
+        ]
+      }
+    },
+    {
+      "track_ref": {
+        "lom_id": 3,
+        "index": 0,
+        "name": "Master"
+      },
+      "kind": "master",
+      "probe_position": 1,
+      "summary": {
+        "integrated_lufs": -11.4,
+        "short_term_lufs_max": -8.9,
+        "peak_dbfs": -0.8,
+        "crest_db": 7.5,
+        "width": 0.42,
+        "correlation": 0.61,
+        "transients": {
+          "count": 24,
+          "rate_per_second": 3.1
+        },
+        "band_energies": [
+          {
+            "low_hz": 20,
+            "high_hz": 60,
+            "energy_db": -18.0
+          },
+          {
+            "low_hz": 60,
+            "high_hz": 250,
+            "energy_db": -12.5
+          },
+          {
+            "low_hz": 250,
+            "high_hz": 2000,
+            "energy_db": -16.2
+          },
+          {
+            "low_hz": 2000,
+            "high_hz": 6000,
+            "energy_db": -22.4
+          },
+          {
+            "low_hz": 6000,
+            "high_hz": 20000,
+            "energy_db": -30.8
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "f1",
+      "key": "crest:0",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f2",
+      "key": "crest:1",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f3",
+      "key": "crest:2",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f4",
+      "key": "crest:3",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f5",
+      "key": "crest:4",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f6",
+      "key": "crest:5",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f7",
+      "key": "crest:6",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f8",
+      "key": "crest:7",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f9",
+      "key": "crest:8",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f10",
+      "key": "crest:9",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f11",
+      "key": "crest:10",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f12",
+      "key": "crest:11",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f13",
+      "key": "crest:12",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f14",
+      "key": "crest:13",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f15",
+      "key": "crest:14",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f16",
+      "key": "crest:15",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f17",
+      "key": "crest:16",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f18",
+      "key": "crest:17",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f19",
+      "key": "crest:18",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f20",
+      "key": "crest:19",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f21",
+      "key": "crest:20",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f22",
+      "key": "crest:21",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f23",
+      "key": "crest:22",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f24",
+      "key": "crest:23",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f25",
+      "key": "crest:24",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f26",
+      "key": "crest:25",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f27",
+      "key": "crest:26",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f28",
+      "key": "crest:27",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f29",
+      "key": "crest:28",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f30",
+      "key": "crest:29",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f31",
+      "key": "crest:30",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f32",
+      "key": "crest:31",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f33",
+      "key": "crest:32",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f34",
+      "key": "crest:33",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f35",
+      "key": "crest:34",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f36",
+      "key": "crest:35",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f37",
+      "key": "crest:36",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f38",
+      "key": "crest:37",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f39",
+      "key": "crest:38",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f40",
+      "key": "crest:39",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f41",
+      "key": "crest:40",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f42",
+      "key": "crest:41",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f43",
+      "key": "crest:42",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f44",
+      "key": "crest:43",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f45",
+      "key": "crest:44",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f46",
+      "key": "crest:45",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f47",
+      "key": "crest:46",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f48",
+      "key": "crest:47",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f49",
+      "key": "crest:48",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f50",
+      "key": "crest:49",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f51",
+      "key": "crest:50",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    }
+  ]
+}

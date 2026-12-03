@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/transport-state.schema.json",
+  "title": "TransportStateMessage",
+  "description": "Device to service. Transport state, sent when it changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "is_playing",
+    "song_time_beats",
+    "loop"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "transport_state"
+    },
+    "is_playing": {
+      "description": "True while Live's transport is running.",
+      "type": "boolean"
+    },
+    "song_time_beats": {
+      "description": "Current song position in beats.",
+      "type": "number",
+      "minimum": 0
+    },
+    "loop": {
+      "$ref": "../../snapshot/v0/snapshot.schema.json#/$defs/Loop"
+    }
+  }
+}

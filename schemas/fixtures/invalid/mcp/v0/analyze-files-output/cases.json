@@ -1,0 +1,6 @@
+{
+  "schema-version-major-1.json": {
+    "pointer": "/schema_version",
+    "reason": "v0 schemas accept only 0.x.y"
+  }
+}

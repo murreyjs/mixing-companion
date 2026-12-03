@@ -1,0 +1,6 @@
+{
+  "full-without-snapshot.json": {
+    "pointer": "",
+    "reason": "full detail carries the snapshot"
+  }
+}

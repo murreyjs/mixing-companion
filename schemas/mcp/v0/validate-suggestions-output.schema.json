@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/validate-suggestions-output.schema.json",
+  "title": "ValidateSuggestionsOutput",
+  "description": "Output of the validate_suggestions tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_id",
+    "results"
+  ],
+  "properties": {
+    "report_id": {
+      "description": "The report the suggestions were checked against.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "results": {
+      "description": "One result per suggestion, in input order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SuggestionResult"
+      }
+    }
+  },
+  "$defs": {
+    "SuggestionResult": {
+      "description": "Verdict on one suggestion.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "status",
+        "reasons"
+      ],
+      "properties": {
+        "index": {
+          "description": "Position of the suggestion in the input.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "description": "accepted or rejected.",
+          "type": "string",
+          "enum": [
+            "accepted",
+            "rejected"
+          ]
+        },
+        "reasons": {
+          "description": "Why it was rejected. Empty when accepted.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RejectReason"
+          }
+        }
+      }
+    },
+    "RejectReason": {
+      "description": "One reason a suggestion was rejected.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "description": "Reason code.",
+          "type": "string",
+          "enum": [
+            "uncited",
+            "unknown_finding",
+            "unknown_track",
+            "wrong_track",
+            "device_not_found",
+            "parameter_not_found",
+            "out_of_range"
+          ]
+        },
+        "message": {
+          "description": "Human-readable detail.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

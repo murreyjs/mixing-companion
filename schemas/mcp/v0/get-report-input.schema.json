@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/get-report-input.schema.json",
+  "title": "GetReportInput",
+  "description": "Input of the get_report tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_id"
+  ],
+  "properties": {
+    "report_id": {
+      "description": "A report id from an earlier listen, remeasure or analyze_files.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "detail": {
+      "description": "summary (default) or full.",
+      "type": "string",
+      "enum": [
+        "summary",
+        "full"
+      ]
+    }
+  }
+}

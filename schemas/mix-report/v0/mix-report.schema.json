@@ -1,0 +1,701 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mix-report/v0/mix-report.schema.json",
+  "title": "MixReport",
+  "description": "What the analyzer measured, as the LLM reads it (docs/IMPLEMENTATION.md §4.1). Kept to a few KB: per-track detail only with get_report(detail=full).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "meta",
+    "tracks",
+    "findings"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "tracks": {
+      "description": "Measured tracks, the master track included.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Track"
+      }
+    },
+    "findings": {
+      "description": "Findings, most severe first. Capped to keep the report small (§4.1).",
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/Finding"
+      }
+    },
+    "deltas": {
+      "$ref": "#/$defs/Deltas"
+    }
+  },
+  "$defs": {
+    "Meta": {
+      "description": "Report metadata.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_id",
+        "analyzer_version",
+        "created_at",
+        "measure_versions",
+        "snapshot_hash",
+        "section",
+        "capture"
+      ],
+      "properties": {
+        "report_id": {
+          "description": "Report id. MCP tools take it to fetch, re-measure or validate against this report.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "analyzer_version": {
+          "description": "Analyzer version (semver).",
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "created_at": {
+          "description": "When the report was built: UTC to the second, ending in Z.",
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        },
+        "measure_versions": {
+          "description": "Version and validation status of every measurement used, by measurement name.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/MeasureVersion"
+          }
+        },
+        "snapshot_hash": {
+          "description": "SHA-256 of the session snapshot the report was measured against.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "section": {
+          "$ref": "#/$defs/Section"
+        },
+        "capture": {
+          "$ref": "#/$defs/Capture"
+        },
+        "goal": {
+          "description": "The user's goal, verbatim.",
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/$defs/Reference"
+        }
+      }
+    },
+    "MeasureVersion": {
+      "description": "A measurement's version and whether listening has validated it (CLAUDE.md: placeholder until then).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "status"
+      ],
+      "properties": {
+        "version": {
+          "description": "Measurement version (semver).",
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "status": {
+          "description": "placeholder until the listening experiment validates the measurement.",
+          "type": "string",
+          "enum": [
+            "placeholder",
+            "validated"
+          ]
+        }
+      }
+    },
+    "Section": {
+      "description": "The measured section of the arrangement.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_beats",
+        "end_beats",
+        "start_seconds",
+        "end_seconds",
+        "tempo",
+        "sample_rate"
+      ],
+      "properties": {
+        "start_beats": {
+          "description": "Start in beats.",
+          "type": "number",
+          "minimum": 0
+        },
+        "end_beats": {
+          "description": "End in beats.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "start_seconds": {
+          "description": "Start in seconds.",
+          "type": "number",
+          "minimum": 0
+        },
+        "end_seconds": {
+          "description": "End in seconds.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tempo": {
+          "description": "Tempo in BPM during the section.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sample_rate": {
+          "description": "Sample rate in Hz.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Capture": {
+      "description": "How the audio was captured.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "probes"
+      ],
+      "properties": {
+        "mode": {
+          "description": "raw: probe audio. features: probe feature frames (F11). offline: audio files (analyze_files).",
+          "type": "string",
+          "enum": [
+            "raw",
+            "features",
+            "offline"
+          ]
+        },
+        "probes": {
+          "description": "Health of each probe used. Empty in offline mode.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProbeHealth"
+          }
+        }
+      }
+    },
+    "ProbeHealth": {
+      "description": "Capture health for one probe (§4.2).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "probe_instance_id",
+        "track_ref",
+        "dropped_frames",
+        "sequence_gaps"
+      ],
+      "properties": {
+        "probe_instance_id": {
+          "description": "Probe instance UUID.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "track_ref": {
+          "$ref": "../../snapshot/v0/track-ref.schema.json"
+        },
+        "dropped_frames": {
+          "description": "Frames lost to ring buffer overflow.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "sequence_gaps": {
+          "description": "Gaps in frame sequence numbers.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Reference": {
+      "description": "The reference track, if one is set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "loudness_match_gain_db"
+      ],
+      "properties": {
+        "path": {
+          "description": "Reference file path.",
+          "type": "string",
+          "minLength": 1
+        },
+        "loudness_match_gain_db": {
+          "description": "Gain applied to the reference to match the mix's loudness before comparing.",
+          "type": "number"
+        }
+      }
+    },
+    "Track": {
+      "description": "Summary measures for one track. The mix bus is a track with kind master.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "track_ref",
+        "kind",
+        "summary"
+      ],
+      "properties": {
+        "track_ref": {
+          "$ref": "../../snapshot/v0/track-ref.schema.json"
+        },
+        "kind": {
+          "$ref": "../../snapshot/v0/snapshot.schema.json#/$defs/TrackKind"
+        },
+        "probe_position": {
+          "description": "Chain index of the probe on the track. Absent in offline mode.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "summary": {
+          "$ref": "#/$defs/TrackSummary"
+        },
+        "detail": {
+          "$ref": "#/$defs/TrackDetail"
+        }
+      }
+    },
+    "TrackSummary": {
+      "description": "Summary measures. Null where a measure has no value, such as loudness of silence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "integrated_lufs",
+        "short_term_lufs_max",
+        "peak_dbfs",
+        "crest_db",
+        "width",
+        "correlation",
+        "transients",
+        "band_energies"
+      ],
+      "properties": {
+        "integrated_lufs": {
+          "description": "Integrated loudness in LUFS.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "short_term_lufs_max": {
+          "description": "Highest short-term loudness in LUFS.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "peak_dbfs": {
+          "description": "Sample peak in dBFS.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "crest_db": {
+          "description": "Crest factor (peak to RMS) in dB.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "width": {
+          "description": "Stereo width: 0 is mono, 1 is fully wide.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "correlation": {
+          "description": "Left-right correlation, -1 to 1.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -1,
+          "maximum": 1
+        },
+        "transients": {
+          "$ref": "#/$defs/TransientStats"
+        },
+        "band_energies": {
+          "description": "Energy per frequency band.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BandEnergy"
+          }
+        }
+      }
+    },
+    "TransientStats": {
+      "description": "Transient detection summary.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "rate_per_second"
+      ],
+      "properties": {
+        "count": {
+          "description": "Transients detected in the section.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "rate_per_second": {
+          "description": "Transients per second.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Band": {
+      "description": "A frequency band.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "low_hz",
+        "high_hz"
+      ],
+      "properties": {
+        "low_hz": {
+          "description": "Lower edge in Hz.",
+          "type": "number",
+          "minimum": 0
+        },
+        "high_hz": {
+          "description": "Upper edge in Hz.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "BandEnergy": {
+      "description": "Energy in one frequency band.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "low_hz",
+        "high_hz",
+        "energy_db"
+      ],
+      "properties": {
+        "low_hz": {
+          "description": "Lower edge in Hz.",
+          "type": "number",
+          "minimum": 0
+        },
+        "high_hz": {
+          "description": "Upper edge in Hz.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "energy_db": {
+          "description": "Band energy in dB.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "TrackDetail": {
+      "description": "Per-track detail, included only by get_report with detail=full (§4.1 budget).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "short_term_lufs"
+      ],
+      "properties": {
+        "short_term_lufs": {
+          "$ref": "#/$defs/Series"
+        }
+      }
+    },
+    "Series": {
+      "description": "Values at a fixed hop through the section.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hop_seconds",
+        "values"
+      ],
+      "properties": {
+        "hop_seconds": {
+          "description": "Time between values.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "values": {
+          "description": "One value per hop. Null where there is no value.",
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "Finding": {
+      "description": "Something worth the LLM's attention. Suggestions cite findings by id (ADR-002).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "key",
+        "type",
+        "tracks",
+        "measure",
+        "value",
+        "compare_to",
+        "delta",
+        "unit",
+        "severity",
+        "measure_version"
+      ],
+      "properties": {
+        "id": {
+          "description": "Report-local id the LLM cites, such as f3.",
+          "type": "string",
+          "pattern": "^f[0-9]+$"
+        },
+        "key": {
+          "description": "Stable across re-measures, built from type, tracks and band. Deltas are keyed by it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "Finding type.",
+          "type": "string",
+          "enum": [
+            "loudness",
+            "crest",
+            "spectral_balance",
+            "transient",
+            "stereo",
+            "masking",
+            "reference_delta"
+          ]
+        },
+        "tracks": {
+          "description": "Tracks the finding is about.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "../../snapshot/v0/track-ref.schema.json"
+          }
+        },
+        "band_hz": {
+          "$ref": "#/$defs/Band"
+        },
+        "measure": {
+          "description": "Measurement name, as in meta.measure_versions.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "value": {
+          "description": "Measured value.",
+          "type": "number"
+        },
+        "compare_to": {
+          "$ref": "#/$defs/Comparison"
+        },
+        "delta": {
+          "description": "value minus compare_to.value.",
+          "type": "number"
+        },
+        "unit": {
+          "description": "Unit of value and delta, such as dB, LU or ratio.",
+          "type": "string"
+        },
+        "severity": {
+          "description": "How much it matters, 0 to 1. Used for ranking.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "measure_version": {
+          "description": "Version of the measurement that produced the finding.",
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        }
+      }
+    },
+    "Comparison": {
+      "description": "What the value is compared to.",
+      "type": "object",
+      "discriminator": {
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ReferenceComparison"
+        },
+        {
+          "$ref": "#/$defs/TargetComparison"
+        },
+        {
+          "$ref": "#/$defs/TrackComparison"
+        }
+      ]
+    },
+    "ReferenceComparison": {
+      "description": "Compared to the reference track.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Comparison kind.",
+          "const": "reference"
+        },
+        "value": {
+          "description": "The reference's value.",
+          "type": "number"
+        }
+      }
+    },
+    "TargetComparison": {
+      "description": "Compared to a target value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Comparison kind.",
+          "const": "target"
+        },
+        "value": {
+          "description": "The target value.",
+          "type": "number"
+        }
+      }
+    },
+    "TrackComparison": {
+      "description": "Compared to another track.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "track_ref",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Comparison kind.",
+          "const": "track"
+        },
+        "track_ref": {
+          "$ref": "../../snapshot/v0/track-ref.schema.json"
+        },
+        "value": {
+          "description": "The other track's value.",
+          "type": "number"
+        }
+      }
+    },
+    "Deltas": {
+      "description": "Changes since the previous report (re-measure only).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "previous_report_id",
+        "items"
+      ],
+      "properties": {
+        "previous_report_id": {
+          "description": "The report this one re-measures.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "items": {
+          "description": "One item per finding key in either report.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeltaItem"
+          }
+        }
+      }
+    },
+    "DeltaItem": {
+      "description": "How one finding changed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "before",
+        "after",
+        "change",
+        "outcome"
+      ],
+      "properties": {
+        "key": {
+          "description": "Finding key.",
+          "type": "string",
+          "minLength": 1
+        },
+        "before": {
+          "description": "Value in the previous report. Null for a new finding.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "after": {
+          "description": "Value in this report. Null for a resolved finding.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "change": {
+          "description": "after minus before. Null when either is null.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "outcome": {
+          "description": "What happened to the finding.",
+          "type": "string",
+          "enum": [
+            "resolved",
+            "improved",
+            "unchanged",
+            "worse",
+            "new"
+          ]
+        }
+      }
+    }
+  }
+}

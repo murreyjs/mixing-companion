@@ -1,0 +1,10 @@
+{
+  "bar-zero.json": {
+    "pointer": "/section/start_bar",
+    "reason": "bars count from 1"
+  },
+  "empty-track-list.json": {
+    "pointer": "/tracks",
+    "reason": "leave tracks out to mean all tracks"
+  }
+}

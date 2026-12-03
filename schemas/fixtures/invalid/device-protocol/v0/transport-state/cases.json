@@ -1,0 +1,6 @@
+{
+  "loop-length-zero.json": {
+    "pointer": "/loop/length_beats",
+    "reason": "loop uses the snapshot's Loop rules"
+  }
+}

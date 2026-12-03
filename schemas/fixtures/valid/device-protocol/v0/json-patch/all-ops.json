@@ -1,0 +1,46 @@
+[
+  {
+    "op": "add",
+    "path": "/tracks/-",
+    "value": {
+      "anything": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/2"
+  },
+  {
+    "op": "replace",
+    "path": "/set/tempo",
+    "value": 128
+  },
+  {
+    "op": "move",
+    "from": "/tracks/1",
+    "path": "/tracks/0"
+  },
+  {
+    "op": "copy",
+    "from": "/tracks/0/sends",
+    "path": "/tracks/1/sends"
+  },
+  {
+    "op": "test",
+    "path": "/tracks/0/track_ref/name",
+    "value": "Kick"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/0/track_ref/name",
+    "value": "a~1b and ~0"
+  },
+  {
+    "op": "add",
+    "path": "",
+    "value": null
+  }
+]

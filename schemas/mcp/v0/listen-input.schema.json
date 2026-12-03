@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/listen-input.schema.json",
+  "title": "ListenInput",
+  "description": "Input of the listen tool: capture a section, measure it, return a mix report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "section": {
+      "$ref": "#/$defs/SectionRequest"
+    },
+    "tracks": {
+      "description": "Track names to measure. Leave out to measure every probed track.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "goal": {
+      "description": "The user's goal, verbatim.",
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "SectionRequest": {
+      "description": "What to play. Defaults to the current loop.",
+      "type": "object",
+      "discriminator": {
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CurrentLoopSection"
+        },
+        {
+          "$ref": "#/$defs/BarsSection"
+        }
+      ]
+    },
+    "CurrentLoopSection": {
+      "description": "The loop as set in Live.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Section kind.",
+          "const": "current_loop"
+        }
+      }
+    },
+    "BarsSection": {
+      "description": "A bar range.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "start_bar",
+        "length_bars"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Section kind.",
+          "const": "bars"
+        },
+        "start_bar": {
+          "description": "First bar, from 1.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "length_bars": {
+          "description": "Number of bars.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

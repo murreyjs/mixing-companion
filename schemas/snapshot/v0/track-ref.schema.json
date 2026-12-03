@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/snapshot/v0/track-ref.schema.json",
+  "title": "TrackRef",
+  "description": "Identifies a track in the Live set. LOM ids don't survive reloading the set, so index and name are carried too (docs/IMPLEMENTATION.md §4.3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lom_id", "index", "name"],
+  "properties": {
+    "lom_id": {
+      "description": "The track's Live Object Model id in the current session.",
+      "type": "integer"
+    },
+    "index": {
+      "description": "Position in its list: song.tracks for audio, MIDI and group tracks, song.return_tracks for returns, and 0 for the master track.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "description": "Track name as shown in Live.",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "schema_version": "0.1.0",
+  "type": "hello",
+  "device_version": "0.1.0",
+  "live_version": "11.3.43",
+  "max_version": "8.5.8"
+}

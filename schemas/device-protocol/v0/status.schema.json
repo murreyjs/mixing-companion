@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/status.schema.json",
+  "title": "StatusMessage",
+  "description": "Service to device. Text for the device UI, such as \"listening\" or \"report ready\".",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "correlation_id",
+    "text"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "status"
+    },
+    "correlation_id": {
+      "description": "Chosen by the service for each command; the device's ack or error echoes it.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "text": {
+      "description": "Short status line.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    }
+  }
+}

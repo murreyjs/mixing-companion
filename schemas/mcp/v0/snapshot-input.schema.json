@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/snapshot-input.schema.json",
+  "title": "SnapshotInput",
+  "description": "Input of the snapshot tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "detail": {
+      "description": "summary (default) or full.",
+      "type": "string",
+      "enum": [
+        "summary",
+        "full"
+      ]
+    }
+  }
+}

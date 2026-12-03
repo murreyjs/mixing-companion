@@ -1,0 +1,45 @@
+{
+  "description": "Several frames back to back: audio, heartbeat, audio.",
+  "frames": [
+    {
+      "type": "audio",
+      "sequence": 40,
+      "time_in_samples": 1536000,
+      "ppq_position": "4060000000000000",
+      "tempo": "405e000000000000",
+      "is_playing": true,
+      "frame_count": 3,
+      "channel_count": 2,
+      "samples": [
+        "00000000",
+        "80000000",
+        "3e000000",
+        "bd800000",
+        "3e800000",
+        "be000000"
+      ]
+    },
+    {
+      "type": "json",
+      "payload": "{\"schema_version\":\"0.1.0\",\"type\":\"heartbeat\",\"armed\":true,\"dropped_frames\":3,\"last_sequence\":41}"
+    },
+    {
+      "type": "audio",
+      "sequence": 41,
+      "time_in_samples": 1536003,
+      "ppq_position": "4060000000000000",
+      "tempo": "405e000000000000",
+      "is_playing": true,
+      "frame_count": 3,
+      "channel_count": 2,
+      "samples": [
+        "3f800000",
+        "bf000000",
+        "3f900000",
+        "bf100000",
+        "3fa00000",
+        "bf200000"
+      ]
+    }
+  ]
+}

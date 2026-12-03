@@ -10,5 +10,5 @@
     "rootDir": "src/link",
     "outDir": "dist/link"
   },
-  "include": ["src/link"]
+  "include": ["src/link", "src/contracts"]
 }

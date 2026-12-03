@@ -1,0 +1,10 @@
+{
+  "heartbeat-to-probe.json": {
+    "pointer": "",
+    "reason": "heartbeat goes probe to analyzer only"
+  },
+  "unknown-type.json": {
+    "pointer": "",
+    "reason": "the probe has no commands beyond arm, disarm and ping"
+  }
+}

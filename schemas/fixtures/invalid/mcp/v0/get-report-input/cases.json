@@ -1,0 +1,6 @@
+{
+  "unknown-detail.json": {
+    "pointer": "/detail",
+    "reason": "detail is summary or full"
+  }
+}

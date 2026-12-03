@@ -104,6 +104,33 @@ jobs:
           "$pluginval" --strictness-level 5 --validate-in-process --skip-gui-tests \
             "$components/MC Probe.component"
 
+  contracts:
+    name: contracts
+    runs-on: ubuntu-latest
+    env:
+      FETCHCONTENT_BASE_DIR: ${{ github.workspace }}/.cache/fetchcontent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: analyzer/uv.lock
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: companion/.nvmrc
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+      - uses: actions/cache@v6
+        with:
+          path: .cache/fetchcontent
+          key: fetchcontent-contracts-${{ runner.os }}-${{ hashFiles('probe/CMakeLists.txt') }}
+      - run: uv sync --locked
+        working-directory: analyzer
+      - run: npm ci
+        working-directory: companion
+      - name: Contract run (drift checks, Python, TypeScript, C++)
+        run: tests/contracts/run.sh
+
   format:
     name: clang-format
     runs-on: ubuntu-latest

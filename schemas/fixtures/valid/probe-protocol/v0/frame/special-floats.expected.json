@@ -1,0 +1,25 @@
+{
+  "description": "Signed zero, denormal, infinities, NaN payloads and extremes copied bit for bit.",
+  "frames": [
+    {
+      "type": "audio",
+      "sequence": 2,
+      "time_in_samples": 1536000,
+      "ppq_position": "8000000000000000",
+      "tempo": "7ff8000000000001",
+      "is_playing": true,
+      "frame_count": 4,
+      "channel_count": 2,
+      "samples": [
+        "80000000",
+        "00000001",
+        "7f800000",
+        "ff800000",
+        "7fc00001",
+        "7f800001",
+        "7f7fffff",
+        "00800000"
+      ]
+    }
+  ]
+}

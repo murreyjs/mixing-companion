@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/mcp/v0/analyze-files-output.schema.json",
+  "title": "AnalyzeFilesOutput",
+  "description": "Output of the analyze_files tool: a mix report.",
+  "$ref": "../../mix-report/v0/mix-report.schema.json"
+}

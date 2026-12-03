@@ -1,0 +1,6 @@
+{
+  "negative-severity.json": {
+    "pointer": "/findings/0/severity",
+    "reason": "severity is 0 to 1"
+  }
+}

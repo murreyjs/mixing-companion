@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/error.schema.json",
+  "title": "ErrorMessage",
+  "description": "Device to service. A command or message failed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "correlation_id",
+    "code",
+    "message"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "error"
+    },
+    "correlation_id": {
+      "description": "The correlation_id of the command this answers.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "code": {
+      "description": "unknown_command: not in the allowed list. invalid_message: failed schema validation. live_api_error: the Live API call failed.",
+      "type": "string",
+      "enum": [
+        "unknown_command",
+        "invalid_message",
+        "live_api_error"
+      ]
+    },
+    "message": {
+      "description": "Human-readable detail.",
+      "type": "string"
+    }
+  }
+}

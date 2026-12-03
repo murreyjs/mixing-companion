@@ -1,0 +1,10 @@
+{
+  "missing-revision.json": {
+    "pointer": "",
+    "reason": "revision is required"
+  },
+  "unknown-op.json": {
+    "pointer": "/operations/0",
+    "reason": "only RFC 6902 operations are allowed"
+  }
+}

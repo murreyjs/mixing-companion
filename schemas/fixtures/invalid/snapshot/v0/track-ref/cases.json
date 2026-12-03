@@ -1,0 +1,4 @@
+{
+  "negative-index.json": { "pointer": "/index", "reason": "index is a position and can't be negative" },
+  "missing-lom-id.json": { "pointer": "", "reason": "lom_id is required" }
+}

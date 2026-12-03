@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/snapshot/v0/snapshot.schema.json",
+  "title": "Snapshot",
+  "description": "Read-only view of the Live set, built by the companion device through the Live API (docs/IMPLEMENTATION.md §4.3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "set", "tracks"],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "set": { "$ref": "#/$defs/SetInfo" },
+    "tracks": {
+      "description": "Every track in the set, including returns and the master track.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Track" }
+    }
+  },
+  "$defs": {
+    "SetInfo": {
+      "description": "Set-wide transport settings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tempo", "time_signature", "loop"],
+      "properties": {
+        "tempo": {
+          "description": "Tempo in BPM.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "time_signature": { "$ref": "#/$defs/TimeSignature" },
+        "loop": { "$ref": "#/$defs/Loop" }
+      }
+    },
+    "TimeSignature": {
+      "description": "The set's time signature.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["numerator", "denominator"],
+      "properties": {
+        "numerator": {
+          "description": "Beats per bar.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "denominator": {
+          "description": "Note value of one beat. Live allows 1, 2, 4, 8 and 16.",
+          "type": "integer",
+          "enum": [1, 2, 4, 8, 16]
+        }
+      }
+    },
+    "Loop": {
+      "description": "The arrangement loop.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "start_beats", "length_beats"],
+      "properties": {
+        "enabled": {
+          "description": "Whether the loop switch is on.",
+          "type": "boolean"
+        },
+        "start_beats": {
+          "description": "Loop start in beats from the start of the arrangement.",
+          "type": "number",
+          "minimum": 0
+        },
+        "length_beats": {
+          "description": "Loop length in beats.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "Track": {
+      "description": "One track and its mixer, sends and devices.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["track_ref", "kind", "output_routing", "mixer", "sends", "devices"],
+      "properties": {
+        "track_ref": { "$ref": "track-ref.schema.json" },
+        "kind": { "$ref": "#/$defs/TrackKind" },
+        "group_parent": {
+          "$ref": "track-ref.schema.json",
+          "description": "The group track this track is in. Absent when it isn't grouped."
+        },
+        "output_routing": { "$ref": "#/$defs/OutputRouting" },
+        "mixer": { "$ref": "#/$defs/Mixer" },
+        "sends": {
+          "description": "One entry per return track this track can send to. Empty for returns and the master track.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/Send" }
+        },
+        "devices": {
+          "description": "Devices on the track, in chain order. Racks appear as one device; their inner chains aren't listed in v0.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/Device" }
+        }
+      }
+    },
+    "TrackKind": {
+      "description": "Track type.",
+      "type": "string",
+      "enum": ["audio", "midi", "group", "return", "master"]
+    },
+    "OutputRouting": {
+      "description": "Where the track's output goes, as Live displays it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "channel"],
+      "properties": {
+        "type": {
+          "description": "Display name of the output routing type, such as \"Master\" or a group track's name.",
+          "type": "string"
+        },
+        "channel": {
+          "description": "Display name of the output routing channel, such as \"Track In\".",
+          "type": "string"
+        }
+      }
+    },
+    "Mixer": {
+      "description": "The track's mixer section.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["volume", "pan", "mute", "solo"],
+      "properties": {
+        "volume": { "$ref": "#/$defs/Parameter" },
+        "pan": { "$ref": "#/$defs/Parameter" },
+        "mute": {
+          "description": "True when the track is muted (track activator off).",
+          "type": "boolean"
+        },
+        "solo": {
+          "description": "True when the track is soloed.",
+          "type": "boolean"
+        }
+      }
+    },
+    "Send": {
+      "description": "A send from this track to a return track.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["return_track", "level"],
+      "properties": {
+        "return_track": { "$ref": "track-ref.schema.json" },
+        "level": { "$ref": "#/$defs/Parameter" }
+      }
+    },
+    "Device": {
+      "description": "A device in a track's chain.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class_name", "name", "device_type", "chain_index", "parameters"],
+      "properties": {
+        "class_name": {
+          "description": "LOM class_name, such as \"Compressor2\", \"PluginDevice\" or \"AuPluginDevice\".",
+          "type": "string"
+        },
+        "name": {
+          "description": "Display name of the device.",
+          "type": "string"
+        },
+        "device_type": {
+          "description": "Built-in Live device, Max for Live device, or plug-in and its format.",
+          "type": "string",
+          "enum": ["builtin", "max_for_live", "vst2", "vst3", "au"]
+        },
+        "chain_index": {
+          "description": "Position in the track's device chain, from 0.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "parameters": {
+          "description": "Parameters Live exposes for the device. Plug-ins expose only those configured in Live.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/Parameter" }
+        }
+      }
+    },
+    "Parameter": {
+      "description": "One device or mixer parameter as the Live API reports it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value", "display", "min", "max", "is_quantized"],
+      "properties": {
+        "name": {
+          "description": "Parameter name.",
+          "type": "string"
+        },
+        "value": {
+          "description": "Raw value, between min and max.",
+          "type": "number"
+        },
+        "display": {
+          "description": "Value as Live displays it, with units.",
+          "type": "string"
+        },
+        "min": {
+          "description": "Lowest raw value. Plug-in parameters are often 0 to 1 regardless of their real range (docs/IMPLEMENTATION.md §6 question 13).",
+          "type": "number"
+        },
+        "max": {
+          "description": "Highest raw value.",
+          "type": "number"
+        },
+        "is_quantized": {
+          "description": "True for stepped parameters (switches, mode lists).",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

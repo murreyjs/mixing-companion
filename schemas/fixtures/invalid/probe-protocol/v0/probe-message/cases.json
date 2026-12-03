@@ -1,0 +1,10 @@
+{
+  "arm-from-probe.json": {
+    "pointer": "",
+    "reason": "arm goes analyzer to probe only"
+  },
+  "unknown-type.json": {
+    "pointer": "",
+    "reason": "unknown message types are rejected"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": "0.1.0",
+  "type": "handshake",
+  "protocol_version": 1,
+  "probe_instance_id": "probe-1",
+  "plugin_version": "0.1.0",
+  "os": "macos",
+  "format": "vst3",
+  "host": "Ableton Live 11.3.43",
+  "sample_rate": 48000,
+  "channel_count": 2,
+  "max_block_size": 512,
+  "supported_modes": [
+    "raw"
+  ]
+}

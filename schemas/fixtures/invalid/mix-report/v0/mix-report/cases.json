@@ -1,0 +1,58 @@
+{
+  "severity-above-one.json": {
+    "pointer": "/findings/0/severity",
+    "reason": "severity is 0 to 1"
+  },
+  "unknown-finding-type.json": {
+    "pointer": "/findings/0/type",
+    "reason": "finding type is an enum (§4.1)"
+  },
+  "unknown-measure-status.json": {
+    "pointer": "/meta/measure_versions/loudness/status",
+    "reason": "status is placeholder or validated"
+  },
+  "bad-snapshot-hash.json": {
+    "pointer": "/meta/snapshot_hash",
+    "reason": "snapshot_hash is sha256: plus 64 hex digits"
+  },
+  "too-many-findings.json": {
+    "pointer": "/findings",
+    "reason": "the default report caps findings at 50 (§4.1 budget)"
+  },
+  "finding-id-pattern.json": {
+    "pointer": "/findings/0/id",
+    "reason": "finding ids look like f1, f2, …"
+  },
+  "finding-without-tracks.json": {
+    "pointer": "/findings/0/tracks",
+    "reason": "a finding names at least one track"
+  },
+  "track-comparison-without-track-ref.json": {
+    "pointer": "/findings/2/compare_to",
+    "reason": "a track comparison names the other track"
+  },
+  "unknown-delta-outcome.json": {
+    "pointer": "/deltas/items/0/outcome",
+    "reason": "outcome is resolved, improved, unchanged, worse or new"
+  },
+  "created-at-not-date-time.json": {
+    "pointer": "/meta/created_at",
+    "reason": "created_at is an RFC 3339 date-time"
+  },
+  "created-at-not-utc.json": {
+    "pointer": "/meta/created_at",
+    "reason": "created_at is UTC to the second, ending in Z"
+  },
+  "correlation-out-of-range.json": {
+    "pointer": "/tracks/0/summary/correlation",
+    "reason": "correlation is -1 to 1"
+  },
+  "unknown-capture-mode.json": {
+    "pointer": "/meta/capture/mode",
+    "reason": "capture mode is raw, features or offline"
+  },
+  "measure-name-pattern.json": {
+    "pointer": "/meta/measure_versions",
+    "reason": "measure names are snake_case"
+  }
+}

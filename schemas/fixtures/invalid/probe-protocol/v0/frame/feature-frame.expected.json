@@ -1,0 +1,4 @@
+{
+  "description": "Frame type 3 is reserved until F11.",
+  "error": "unknown_frame_type"
+}

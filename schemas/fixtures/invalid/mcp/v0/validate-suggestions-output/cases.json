@@ -1,0 +1,6 @@
+{
+  "unknown-reason-code.json": {
+    "pointer": "/results/1/reasons/0/code",
+    "reason": "reason codes are an enum"
+  }
+}

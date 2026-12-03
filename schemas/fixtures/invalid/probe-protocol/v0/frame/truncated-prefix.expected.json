@@ -1,0 +1,4 @@
+{
+  "description": "Only 3 bytes of the length prefix.",
+  "error": "truncated"
+}

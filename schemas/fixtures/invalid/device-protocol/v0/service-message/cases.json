@@ -1,0 +1,14 @@
+{
+  "set-parameter.json": {
+    "pointer": "",
+    "reason": "the product never writes to the Live set (ADR-001)"
+  },
+  "delete-track.json": {
+    "pointer": "",
+    "reason": "the product never writes to the Live set (ADR-001)"
+  },
+  "hello-to-device.json": {
+    "pointer": "",
+    "reason": "hello goes device to service only"
+  }
+}
