@@ -1,0 +1,10 @@
+{
+  "unknown-detail.json": {
+    "pointer": "/detail",
+    "reason": "detail is summary or full"
+  },
+  "extra-property.json": {
+    "pointer": "",
+    "reason": "no extra properties in v0"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "detail": "summary",
+  "summary": {
+    "tempo": 124,
+    "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+    },
+    "loop": {
+      "enabled": true,
+      "start_beats": 32,
+      "length_beats": 16
+    },
+    "tracks": [
+      {
+        "track_ref": {
+          "lom_id": 22,
+          "index": 1,
+          "name": "Kick"
+        },
+        "kind": "audio",
+        "devices": [
+          "Pro-Q 3",
+          "MC Probe"
+        ]
+      },
+      {
+        "track_ref": {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        },
+        "kind": "master",
+        "devices": [
+          "Mixing Companion"
+        ]
+      }
+    ]
+  }
+}

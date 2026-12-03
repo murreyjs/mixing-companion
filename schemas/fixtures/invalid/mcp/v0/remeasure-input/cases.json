@@ -1,0 +1,10 @@
+{
+  "missing-report-id.json": {
+    "pointer": "",
+    "reason": "report_id is required"
+  },
+  "report-id-not-uuid.json": {
+    "pointer": "/report_id",
+    "reason": "report ids are UUIDs"
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "schema_version": "0.1.0",
+  "meta": {
+    "report_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+    "analyzer_version": "0.1.0",
+    "created_at": "2026-12-03T10:22:41Z",
+    "measure_versions": {
+      "loudness": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "crest": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "band_energy": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "stereo": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "transients": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "masking": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      },
+      "reference_delta": {
+        "version": "0.1.0",
+        "status": "placeholder"
+      }
+    },
+    "snapshot_hash": "sha256:3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+    "section": {
+      "start_beats": 32,
+      "end_beats": 48,
+      "start_seconds": 15.484,
+      "end_seconds": 23.226,
+      "tempo": 124,
+      "sample_rate": 48000
+    },
+    "capture": {
+      "mode": "raw",
+      "probes": [
+        {
+          "probe_instance_id": "6f1c2a7e-3b9d-4e8f-a2c4-5d6e7f8a9b0c",
+          "track_ref": {
+            "lom_id": 22,
+            "index": 1,
+            "name": "Kick"
+          },
+          "dropped_frames": 0,
+          "sequence_gaps": 0
+        },
+        {
+          "probe_instance_id": "c0ffee00-1234-4abc-8def-0123456789ab",
+          "track_ref": {
+            "lom_id": 23,
+            "index": 2,
+            "name": "Bass"
+          },
+          "dropped_frames": 12,
+          "sequence_gaps": 1
+        },
+        {
+          "probe_instance_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+          "track_ref": {
+            "lom_id": 3,
+            "index": 0,
+            "name": "Master"
+          },
+          "dropped_frames": 0,
+          "sequence_gaps": 0
+        }
+      ]
+    },
+    "goal": "Punchier kick, and the low end feels muddy.",
+    "reference": {
+      "path": "references/reference-mix.wav",
+      "loudness_match_gain_db": -3.2
+    }
+  },
+  "tracks": [
+    {
+      "track_ref": {
+        "lom_id": 22,
+        "index": 1,
+        "name": "Kick"
+      },
+      "kind": "audio",
+      "probe_position": 1,
+      "summary": {
+        "integrated_lufs": -18.2,
+        "short_term_lufs_max": -14.1,
+        "peak_dbfs": -3.0,
+        "crest_db": 14.5,
+        "width": 0.0,
+        "correlation": 1.0,
+        "transients": {
+          "count": 16,
+          "rate_per_second": 2.07
+        },
+        "band_energies": [
+          {
+            "low_hz": 20,
+            "high_hz": 60,
+            "energy_db": -22.1
+          },
+          {
+            "low_hz": 60,
+            "high_hz": 250,
+            "energy_db": -19.4
+          },
+          {
+            "low_hz": 250,
+            "high_hz": 2000,
+            "energy_db": -31.0
+          },
+          {
+            "low_hz": 2000,
+            "high_hz": 6000,
+            "energy_db": -40.2
+          },
+          {
+            "low_hz": 6000,
+            "high_hz": 20000,
+            "energy_db": -48.9
+          }
+        ]
+      }
+    },
+    {
+      "track_ref": {
+        "lom_id": 23,
+        "index": 2,
+        "name": "Bass"
+      },
+      "kind": "midi",
+      "probe_position": 0,
+      "summary": {
+        "integrated_lufs": -16.0,
+        "short_term_lufs_max": -13.2,
+        "peak_dbfs": -6.1,
+        "crest_db": 9.8,
+        "width": 0.05,
+        "correlation": 0.99,
+        "transients": {
+          "count": 4,
+          "rate_per_second": 0.52
+        },
+        "band_energies": [
+          {
+            "low_hz": 20,
+            "high_hz": 60,
+            "energy_db": -24.3
+          },
+          {
+            "low_hz": 60,
+            "high_hz": 250,
+            "energy_db": -16.8
+          },
+          {
+            "low_hz": 250,
+            "high_hz": 2000,
+            "energy_db": -29.5
+          },
+          {
+            "low_hz": 2000,
+            "high_hz": 6000,
+            "energy_db": -45.0
+          },
+          {
+            "low_hz": 6000,
+            "high_hz": 20000,
+            "energy_db": -60.1
+          }
+        ]
+      }
+    },
+    {
+      "track_ref": {
+        "lom_id": 3,
+        "index": 0,
+        "name": "Master"
+      },
+      "kind": "master",
+      "probe_position": 1,
+      "summary": {
+        "integrated_lufs": -11.4,
+        "short_term_lufs_max": -8.9,
+        "peak_dbfs": -0.8,
+        "crest_db": 7.5,
+        "width": 0.42,
+        "correlation": 0.61,
+        "transients": {
+          "count": 24,
+          "rate_per_second": 3.1
+        },
+        "band_energies": [
+          {
+            "low_hz": 20,
+            "high_hz": 60,
+            "energy_db": -18.0
+          },
+          {
+            "low_hz": 60,
+            "high_hz": 250,
+            "energy_db": -12.5
+          },
+          {
+            "low_hz": 250,
+            "high_hz": 2000,
+            "energy_db": -16.2
+          },
+          {
+            "low_hz": 2000,
+            "high_hz": 6000,
+            "energy_db": -22.4
+          },
+          {
+            "low_hz": 6000,
+            "high_hz": 20000,
+            "energy_db": -30.8
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "f1",
+      "key": "masking:22+23:60-120",
+      "type": "masking",
+      "tracks": [
+        {
+          "lom_id": 22,
+          "index": 1,
+          "name": "Kick"
+        },
+        {
+          "lom_id": 23,
+          "index": 2,
+          "name": "Bass"
+        }
+      ],
+      "band_hz": {
+        "low_hz": 60,
+        "high_hz": 120
+      },
+      "measure": "band_overlap",
+      "value": 0.45,
+      "compare_to": {
+        "kind": "target",
+        "value": 0.4
+      },
+      "delta": 0.05,
+      "unit": "ratio",
+      "severity": 0.2,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f2",
+      "key": "crest:3",
+      "type": "crest",
+      "tracks": [
+        {
+          "lom_id": 3,
+          "index": 0,
+          "name": "Master"
+        }
+      ],
+      "measure": "crest_db",
+      "value": 7.5,
+      "compare_to": {
+        "kind": "reference",
+        "value": 11.0
+      },
+      "delta": -3.5,
+      "unit": "dB",
+      "severity": 0.55,
+      "measure_version": "0.1.0"
+    },
+    {
+      "id": "f3",
+      "key": "loudness:22:vs:23",
+      "type": "loudness",
+      "tracks": [
+        {
+          "lom_id": 22,
+          "index": 1,
+          "name": "Kick"
+        }
+      ],
+      "measure": "integrated_lufs",
+      "value": -18.2,
+      "compare_to": {
+        "kind": "track",
+        "track_ref": {
+          "lom_id": 23,
+          "index": 2,
+          "name": "Bass"
+        },
+        "value": -16.0
+      },
+      "delta": -2.2,
+      "unit": "LU",
+      "severity": 0.3,
+      "measure_version": "0.1.0"
+    }
+  ],
+  "deltas": {
+    "previous_report_id": "5d0c1b8e-2f4a-4c3b-9e7d-1a2b3c4d5e6f",
+    "items": [
+      {
+        "key": "masking:22+23:60-120",
+        "before": 0.72,
+        "after": 0.45,
+        "change": -0.27,
+        "outcome": "better"
+      },
+      {
+        "key": "crest:3",
+        "before": 7.5,
+        "after": 7.6,
+        "change": 0.1,
+        "outcome": "unchanged"
+      },
+      {
+        "key": "stereo:3",
+        "before": null,
+        "after": 0.3,
+        "change": null,
+        "outcome": "new"
+      },
+      {
+        "key": "transient:22",
+        "before": 0.6,
+        "after": null,
+        "change": null,
+        "outcome": "resolved"
+      },
+      {
+        "key": "loudness:22:vs:23",
+        "before": -2.2,
+        "after": -3.0,
+        "change": -0.8,
+        "outcome": "worse"
+      }
+    ]
+  }
+}

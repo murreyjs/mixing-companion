@@ -1,0 +1,14 @@
+{
+  "suggestion-without-finding-ids.json": {
+    "pointer": "/suggestions/0",
+    "reason": "every suggestion cites findings (ADR-002)"
+  },
+  "empty-finding-ids.json": {
+    "pointer": "/suggestions/0/finding_ids",
+    "reason": "every suggestion cites at least one finding (ADR-002)"
+  },
+  "no-suggestions.json": {
+    "pointer": "/suggestions",
+    "reason": "there must be something to validate"
+  }
+}

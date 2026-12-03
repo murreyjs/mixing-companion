@@ -1,5 +1,6 @@
 // Every JSON fixture in schemas/fixtures is checked against its schema with Ajv (F2).
-// Layout and the cases.json manifest are described in docs/contracts/README.md.
+// Layout and the cases.json manifest are described in docs/contracts/README.md. Documentation
+// examples in schemas/<contract>/<version>/examples/*.json are valid fixtures for <contract>.schema.json.
 
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -94,6 +95,27 @@ for (const dir of fixtureDirs("valid")) {
       assert.deepEqual(validate(schemaIdFor(dir), readJson(file)), []);
     });
   }
+}
+
+/** schemas/<contract>/<version>/examples/*.json, paired with the contract's main schema id. */
+function examples(): [string, string][] {
+  const found: [string, string][] = [];
+  for (const contract of subdirs(SCHEMAS)) {
+    for (const version of subdirs(contract)) {
+      const dir = join(version, "examples");
+      if (!existsSync(dir)) continue;
+      const name = basename(contract);
+      const id = `${ID_BASE}${name}/${basename(version)}/${name}.schema.json`;
+      for (const file of fixtureFiles(dir)) found.push([file, id]);
+    }
+  }
+  return found;
+}
+
+for (const [file, schemaId] of examples()) {
+  test(`example: ${relative(SCHEMAS, file)}`, () => {
+    assert.deepEqual(validate(schemaId, readJson(file)), []);
+  });
 }
 
 for (const dir of fixtureDirs("invalid")) {

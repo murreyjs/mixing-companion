@@ -1,0 +1,12 @@
+{
+  "section": {
+    "kind": "bars",
+    "start_bar": 9,
+    "length_bars": 4
+  },
+  "tracks": [
+    "Kick",
+    "Bass"
+  ],
+  "goal": "Punchier kick."
+}

@@ -2,9 +2,10 @@
 
 Layout (docs/contracts/README.md): schemas/fixtures/{valid,invalid}/<contract>/<version>/
 <schema-name>/<case>.json is checked against schemas/<contract>/<version>/<schema-name>.schema.json.
-Each invalid folder has a cases.json naming, per fixture, the JSON Pointer where the error is
-reported. jsonschema decides valid vs invalid; valid fixtures must also round-trip through the
-generated pydantic model.
+Documentation examples in schemas/<contract>/<version>/examples/*.json are valid fixtures for the
+contract's main schema, <contract>.schema.json. Each invalid folder has a cases.json naming, per
+fixture, the JSON Pointer where the error is reported. jsonschema decides valid vs invalid; valid
+fixtures must also round-trip through the generated pydantic model.
 """
 
 from __future__ import annotations
@@ -53,7 +54,7 @@ class Fixture:
         return f"{ID_BASE}{self.contract}/{self.version}/{self.schema_name}.schema.json"
 
     def __str__(self) -> str:
-        return str(self.path.relative_to(FIXTURES))
+        return str(self.path.relative_to(SCHEMAS))
 
 
 def _load_json(path: Path) -> Any:
@@ -90,6 +91,18 @@ def _fixtures(kind: str) -> list[Fixture]:
             )
         )
     return found
+
+
+def _examples() -> list[Fixture]:
+    return [
+        Fixture(
+            path=path,
+            contract=path.parent.parent.parent.name,
+            version=path.parent.parent.name,
+            schema_name=path.parent.parent.parent.name,
+        )
+        for path in sorted(SCHEMAS.glob("*/*/examples/*.json"))
+    ]
 
 
 def _invalid_dirs() -> list[Path]:
@@ -152,7 +165,7 @@ def _model(fixture: Fixture) -> type[BaseModel]:
 
 
 SCHEMA_FILES = _schema_files()
-VALID = _fixtures("valid")
+VALID = _fixtures("valid") + _examples()
 INVALID = _fixtures("invalid")
 
 
@@ -162,6 +175,11 @@ def test_fixture_folders_name_existing_schemas() -> None:
         assert (fixture.contract, fixture.version, fixture.schema_name) in known, (
             f"{fixture}: no schema {fixture.schema_id}"
         )
+
+
+def test_mix_report_has_documentation_examples() -> None:
+    names = {f.path.name for f in VALID if "examples" in f.path.parts}
+    assert {"report.json", "remeasure.json"} <= names
 
 
 def test_every_schema_has_valid_and_invalid_fixtures() -> None:
