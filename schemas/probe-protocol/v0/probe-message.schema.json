@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/probe-protocol/v0/probe-message.schema.json",
+  "title": "ProbeMessage",
+  "description": "Any JSON message a probe sends to the analyzer.",
+  "type": "object",
+  "discriminator": {
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "handshake.schema.json"
+    },
+    {
+      "$ref": "pong.schema.json"
+    },
+    {
+      "$ref": "heartbeat.schema.json"
+    }
+  ]
+}

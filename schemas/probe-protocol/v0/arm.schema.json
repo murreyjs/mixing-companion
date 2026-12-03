@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/probe-protocol/v0/arm.schema.json",
+  "title": "ArmMessage",
+  "description": "Analyzer to probe, in a JSON frame (PROTOCOL.md). Start streaming. Probes send audio or feature frames only while armed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "mode"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "arm"
+    },
+    "mode": {
+      "description": "raw: audio frames. features: feature frames (F11).",
+      "type": "string",
+      "enum": [
+        "raw",
+        "features"
+      ]
+    },
+    "feature_schema_id": {
+      "description": "Feature vector schema, required in features mode (F11).",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "if": {
+    "properties": {
+      "mode": {
+        "const": "features"
+      }
+    },
+    "required": [
+      "mode"
+    ]
+  },
+  "then": {
+    "properties": {
+      "feature_schema_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "feature_schema_id"
+    ]
+  }
+}

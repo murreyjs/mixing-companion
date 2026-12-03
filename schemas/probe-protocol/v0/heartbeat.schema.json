@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/probe-protocol/v0/heartbeat.schema.json",
+  "title": "HeartbeatMessage",
+  "description": "Probe to analyzer, in a JSON frame (PROTOCOL.md). Sent about once a second while connected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "armed",
+    "dropped_frames"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "heartbeat"
+    },
+    "armed": {
+      "description": "Whether the probe is streaming.",
+      "type": "boolean"
+    },
+    "dropped_frames": {
+      "description": "Frames lost to ring buffer overflow since the last arm.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "last_sequence": {
+      "description": "Sequence number of the last audio frame sent. Absent before the first one.",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

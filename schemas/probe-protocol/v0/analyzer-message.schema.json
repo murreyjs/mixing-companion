@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/probe-protocol/v0/analyzer-message.schema.json",
+  "title": "AnalyzerMessage",
+  "description": "Any JSON message the analyzer sends to a probe. The probe accepts nothing else.",
+  "type": "object",
+  "discriminator": {
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "arm.schema.json"
+    },
+    {
+      "$ref": "disarm.schema.json"
+    },
+    {
+      "$ref": "ping.schema.json"
+    }
+  ]
+}
