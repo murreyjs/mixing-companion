@@ -77,7 +77,8 @@ jobs:
       - name: Configure
         run: cmake -S probe -B probe/build -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_BASE_DIR="$FETCHCONTENT_BASE_DIR"
       - name: Build
-        run: cmake --build probe/build --config Release --parallel
+        # A bare --parallel is unbounded `make -j` on macOS, which thrashed the runner (2 h builds).
+        run: cmake --build probe/build --config Release --parallel 4
       - name: Test (bit-exact pass-through)
         run: ctest --test-dir probe/build -C Release --output-on-failure
       - name: Check universal binaries
