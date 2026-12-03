@@ -270,7 +270,7 @@ Use `exclude_unset=True` and keep schema defaults out of v0. Where a difference 
 
 ### Before Phase 4
 
-- nlohmann/json is a new test-only dependency that goals.md Decision 3 doesn't name. It is the simplest way for C++ tests to read the JSON sidecars. The alternative, a C++ dump tool whose output Python compares, avoids the dependency but splits the C++ check across two languages. Record whichever is used in goals.md Decision 3.
+- nlohmann/json is a new test-only dependency that goals.md Decision 3 doesn't name. It is the simplest way for C++ tests to read the JSON sidecars. The alternative, a C++ dump tool whose output Python compares, avoids the dependency but splits the C++ check across two languages. Record whichever is used in goals.md Decision 3. *Resolved 2026-12-03: nlohmann/json, test-only (goals.md Decision 3).*
 
 ## Notes
 
