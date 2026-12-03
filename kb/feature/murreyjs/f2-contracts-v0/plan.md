@@ -226,10 +226,10 @@ Phase 1 builds the whole pipeline (schema loading, fixtures, Python and TS valid
 
 ### Success Criteria
 
-- [ ] `tests/contracts/run.sh` passes and covers Python, TypeScript and C++.
-- [ ] CI job added (verification deferred, F1 Decision 15).
-- [ ] Docs written, and `check-md` passes on them.
-- [ ] Every goals.md Success Criterion holds when checked locally.
+- [x] `tests/contracts/run.sh` passes and covers Python, TypeScript and C++.
+- [x] CI job added (verification deferred, F1 Decision 15).
+- [x] Docs written, and `check-md` passes on them.
+- [x] Every goals.md Success Criterion holds when checked locally.
 
 ### Explicitly Deferred
 

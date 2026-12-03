@@ -70,11 +70,11 @@ Every later feature exchanges data across a contract: probe to analyzer (F3), an
 
 ## Success Criteria
 
-- [ ] `tests/contracts/run.sh` passes: every fixture in `schemas/fixtures/valid` validates and every one in `invalid` is rejected in Python and TypeScript, and Python and C++ decode every probe frame fixture as expected.
-- [ ] The four §4 contracts exist as schemas with the files listed in REQ-1 to REQ-5.
-- [ ] The codegen drift check passes, and generated TS compiles under the ES5 `[js]` target with `check:es5` still passing.
-- [ ] `python3 tools/check_third_party.py` passes with the new dependencies.
-- [ ] The Decisions below hold, or any change is recorded here.
+- [x] `tests/contracts/run.sh` passes: every fixture in `schemas/fixtures/valid` validates and every one in `invalid` is rejected in Python and TypeScript, and Python and C++ decode every probe frame fixture as expected.
+- [x] The four §4 contracts exist as schemas with the files listed in REQ-1 to REQ-5.
+- [x] The codegen drift check passes, and generated TS compiles under the ES5 `[js]` target with `check:es5` still passing.
+- [x] `python3 tools/check_third_party.py` passes with the new dependencies.
+- [x] The Decisions below hold, or any change is recorded here.
 
 ## Decisions
 
