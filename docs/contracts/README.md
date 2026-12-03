@@ -1,3 +1,102 @@
-# Contracts (prose)
+# Contracts
 
-Prose specs that sit beside the JSON schemas in [`/schemas`](../../schemas/). The schemas are the source of truth; these explain them (see [IMPLEMENTATION.md §4](../IMPLEMENTATION.md#4-contracts-to-pin-down-first)).
+Every message that crosses a component boundary is defined once, as a JSON Schema (2020-12) in [`/schemas`](../../schemas/). The probe's binary frames are defined in [PROTOCOL.md](../../schemas/probe-protocol/v0/PROTOCOL.md). The schemas are the source of truth: types in the analyzer and companion are generated from them, and fixtures shared by every language pin down what each one accepts. This page explains how the pieces fit together. What each contract must contain is in [IMPLEMENTATION.md §4](../IMPLEMENTATION.md#4-contracts-to-pin-down-first).
+
+## Index
+
+| Contract | Folder | Between | Top-level schemas |
+| --- | --- | --- | --- |
+| Mix report (§4.1) | [`mix-report/v0`](../../schemas/mix-report/v0/) | analyzer → LLM, report views | `mix-report`, plus [`examples/`](../../schemas/mix-report/v0/examples/) |
+| Snapshot (§4.3) | [`snapshot/v0`](../../schemas/snapshot/v0/) | device → service → LLM | `snapshot`, `track-ref` |
+| Device protocol (§4.3) | [`device-protocol/v0`](../../schemas/device-protocol/v0/) | device ↔ service over WebSocket | one schema per message; `device-message` and `service-message` accept any message in that direction |
+| Probe protocol (§4.2) | [`probe-protocol/v0`](../../schemas/probe-protocol/v0/) | probe ↔ analyzer over a local stream | [PROTOCOL.md](../../schemas/probe-protocol/v0/PROTOCOL.md) for framing and audio frames; one schema per JSON message; `probe-message` and `analyzer-message` accept any message in that direction |
+| MCP tools (§4.4) | [`mcp/v0`](../../schemas/mcp/v0/) | MCP server ↔ LLM client | `<tool>-input` and `<tool>-output` for each of the seven tools |
+
+Each schema's `$id` is `https://mixcompanion.invalid/schemas/<contract>/v0/<name>.schema.json`. The `.invalid` domain never resolves. Schemas reference each other with relative `$ref` (the mix report uses the snapshot's `track_ref`, for example), and every validator loads all schemas from disk, so nothing is fetched.
+
+The service → device direction holds only the commands IMPLEMENTATION.md §4.3 allows (play, stop, set loop, request snapshot and status). `service-message` rejects anything else, so the product can't send a write to the Live set (ADR-001, ADR-004).
+
+## Versioning
+
+- Top-level documents and messages carry `schema_version`, matching `^0\.\d+\.\d+$`. v0 starts at `0.1.0`.
+- Additive changes (a new optional field or enum value) bump the minor version. Anything else breaking goes in a new `v<n>/` folder.
+- Objects set `additionalProperties: false` in v0, so a typo fails early. As a result, an older reader rejects a newer minor version's fields. That's fine while every producer and consumer lives in this repo, and is revisited before F12.
+- The probe's binary frame has its own `version` byte, which changes only when the layout changes ([PROTOCOL.md § Versioning](../../schemas/probe-protocol/v0/PROTOCOL.md#versioning)).
+- Rules JSON Schema can't express, such as unique finding IDs or every cited `track_ref` existing in the snapshot, aren't in the schemas. The report builder (F5) and validator (F6) own them.
+
+## Fixtures
+
+All fixtures live under [`schemas/fixtures/`](../../schemas/fixtures/):
+
+```text
+schemas/fixtures/
+├── valid/<contract>/v0/<schema-name>/<case>.json      must validate
+└── invalid/<contract>/v0/<schema-name>/
+    ├── <case>.json                                   must be rejected
+    └── cases.json                                    where and why each case fails
+```
+
+The folder name says which schema a fixture is checked against: `valid/device-protocol/v0/play/ok.json` is checked against `schemas/device-protocol/v0/play.schema.json`. The documentation examples in `schemas/<contract>/v0/examples/` are checked as valid fixtures for that contract's main schema.
+
+Each schema has at least a minimal and a full valid fixture. Each invalid fixture breaks exactly one rule, and its `cases.json` entry gives the JSON Pointer where the error is reported:
+
+```json
+{
+  "missing-correlation-id.json": {
+    "pointer": "",
+    "reason": "commands carry a correlation_id"
+  }
+}
+```
+
+Python and TypeScript must each report an error at that pointer. This stops an invalid fixture from passing for the wrong reason.
+
+### Probe frame fixtures
+
+Binary frames are in `{valid,invalid}/probe-protocol/v0/frame/`. Each `<case>.bin` is a byte stream with a `<case>.expected.json` sidecar:
+
+- A valid sidecar lists every decoded frame. Floats are written as IEEE 754 bit patterns in hex (8 digits for `f32`, 16 for `f64`), so NaN payloads, signed zeros and denormals compare exactly.
+- An invalid sidecar gives the decode error code from [PROTOCOL.md § Decode errors](../../schemas/probe-protocol/v0/PROTOCOL.md#decode-errors).
+
+[`tools/gen_probe_fixtures.py`](../../tools/gen_probe_fixtures.py) writes them. It packs bytes itself, independent of the codecs it tests. Edit the script, not the `.bin` files, and rerun it:
+
+```sh
+python3 tools/gen_probe_fixtures.py           # rewrite the fixtures
+python3 tools/gen_probe_fixtures.py --check   # fail if the committed fixtures differ
+```
+
+## Generated code
+
+[`tools/codegen.sh`](../../tools/codegen.sh) generates types from every schema:
+
+| Language | Tool | Output |
+| --- | --- | --- |
+| Python | `datamodel-code-generator` | pydantic v2 models in `analyzer/src/mixcompanion/contracts/generated/` |
+| TypeScript | `json-schema-to-typescript` | type-only `.d.ts` files in `companion/src/contracts/generated/`, which add nothing to the ES5 `[js]` bundle |
+
+Don't hand-edit the output. After changing a schema, regenerate and commit the result:
+
+```sh
+tools/codegen.sh           # needs `uv sync` in analyzer/ and `npm ci` in companion/
+tools/codegen.sh --check   # fail if the committed code is stale
+```
+
+C++ only reads probe frames. Its codec is the hand-written, JUCE-free [`probe/src/Protocol.h`](../../probe/src/Protocol.h); the Python codec is `analyzer/src/mixcompanion/contracts/probe_frame.py`.
+
+## Running the contract tests
+
+One command runs everything and fails if any step fails:
+
+```sh
+tests/contracts/run.sh
+```
+
+| Step | What it checks |
+| --- | --- |
+| Codegen drift | `tools/codegen.sh --check` |
+| Frame fixture drift | `tools/gen_probe_fixtures.py --check` |
+| Python (`analyzer/tests/contracts/`) | `jsonschema` accepts every valid fixture and rejects every invalid one at its pointer; valid fixtures round-trip through the generated pydantic models; frames decode to their sidecars and re-encode to the same bytes |
+| TypeScript (`companion/test/contracts/`) | Ajv does the same valid and invalid checks; the generated types compile |
+| C++ (`probe/tests/contracts/`) | `Protocol.h` decodes every frame fixture to its sidecar and re-encodes it to the same bytes |
+
+It needs uv, Node with the companion's `node_modules` (`npm ci`), CMake 3.22+ and a C++20 compiler. The C++ step configures the probe with `-DPROBE_BUILD_PLUGIN=OFF`, which builds only the contract tests and doesn't fetch JUCE, into `build/contracts/`. Set `CONTRACTS_BUILD_DIR` to build somewhere else, and `FETCHCONTENT_BASE_DIR` to reuse a download cache. The `contracts` job in [CI](../../.github/workflows/ci.yml) runs the same script.
