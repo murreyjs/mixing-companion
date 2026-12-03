@@ -64,15 +64,15 @@ Phase 1 builds the whole pipeline (schema loading, fixtures, Python and TS valid
 
 ### Goals
 
-- One schema per §4.3 message in `schemas/device-protocol/v0/`, and `message.schema.json`, which accepts exactly one of them.
+- One schema per §4.3 message in `schemas/device-protocol/v0/`, and two direction unions: `device-message.schema.json` (device → service) and `service-message.schema.json` (service → device, the device's command allowlist). *Changed 2026-12-02 from a single `message.schema.json`, so the device validates incoming traffic against the five commands only.*
 
 ### Approach
 
 - Shared envelope fields: `type` (a `const` per message), `schema_version`, and `correlation_id` (a UUID string) on requests and on the `ack` or `error` that answers them.
 - Device → service: `hello`, `snapshot` (references the snapshot schema), `snapshot_patch` (an RFC 6902 operation list, schema written here), `transport_state`, `probe_map`, `ack`, `error`.
 - Service → device: `request_snapshot`, `set_loop`, `play`, `stop`, `status`. Nothing else validates, which keeps the CLAUDE.md hard rule.
-- `message.schema.json` is a `oneOf` over the message schemas. It also sets Ajv's `discriminator` on `type` so Ajv's errors stay readable; `jsonschema` ignores that keyword.
-- Invalid fixtures for the union schema include an unknown command such as `set_parameter`, which must be rejected.
+- Each union is a `oneOf` over its direction's message schemas. It also sets Ajv's `discriminator` on `type` so Ajv's errors stay readable; `jsonschema` ignores that keyword.
+- Invalid fixtures for `service-message` include an unknown command such as `set_parameter`, which must be rejected.
 
 ### Dependencies
 
@@ -85,8 +85,8 @@ Phase 1 builds the whole pipeline (schema loading, fixtures, Python and TS valid
 
 ### Success Criteria
 
-- [ ] All twelve message schemas and the union schema written, with fixtures.
-- [ ] Python and TS contract tests pass; codegen drift check passes.
+- [x] All twelve message schemas, `json-patch` and the two direction unions written, with fixtures.
+- [x] Python and TS contract tests pass; codegen drift check passes.
 
 ### Explicitly Deferred
 
