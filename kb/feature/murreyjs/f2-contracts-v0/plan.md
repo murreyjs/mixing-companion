@@ -99,7 +99,7 @@ Phase 1 builds the whole pipeline (schema loading, fixtures, Python and TS valid
 ### Goals
 
 - `schemas/mix-report/v0/mix-report.schema.json` covers §4.1.
-- `schemas/mcp/v0/` has `<tool>.input.schema.json` and `<tool>.output.schema.json` for all seven §4.4 tools.
+- `schemas/mcp/v0/` has `<tool>-input.schema.json` and `<tool>-output.schema.json` for all seven §4.4 tools (tool names in kebab case). *Changed 2026-12-03 from `<tool>.input`: a dot breaks the generated Python module path.*
 
 ### Approach
 
@@ -125,8 +125,8 @@ Phase 1 builds the whole pipeline (schema loading, fixtures, Python and TS valid
 
 ### Success Criteria
 
-- [ ] Mix report and fourteen MCP schemas written, with fixtures and the two examples.
-- [ ] Python and TS contract tests pass; codegen drift check passes.
+- [x] Mix report and fourteen MCP schemas written, with fixtures and the two examples.
+- [x] Python and TS contract tests pass; codegen drift check passes.
 
 ### Explicitly Deferred
 
