@@ -15,6 +15,28 @@ option(PROBE_BUILD_PLUGIN "Build the plug-in and its JUCE tests. OFF builds only
 include(FetchContent)
 enable_testing()
 
+# Test-only dependencies: Catch2 and nlohmann/json are never linked into the plug-in.
+FetchContent_Declare(
+    Catch2
+    URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.16.1.tar.gz
+    URL_HASH SHA256=d16bd1b8b2364918bd472cb216394acb93bde6784890df0d91bccfb3f28d777d
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_Declare(
+    nlohmann_json
+    URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+    URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(Catch2 nlohmann_json)
+
+# Strict warnings for the tests that build without JUCE.
+function(probe_strict_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /WX)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Werror)
+    endif()
+endfunction()
+
 if(PROBE_BUILD_PLUGIN)
     # JUCE 8, pinned by tag and hash (F1 Decision 3). Set FETCHCONTENT_BASE_DIR to cache it.
     FetchContent_Declare(
@@ -51,44 +73,49 @@ if(PROBE_BUILD_PLUGIN)
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags
                juce::juce_recommended_warning_flags)
 
-    # Tests: a console app that compiles the processor with its own copy of the JUCE modules.
+    # Processor tests: a Catch2 console app that compiles the processor with its own copy of
+    # the JUCE modules. AllocationCounter.cpp replaces the global operator new for this program
+    # only, to check that processBlock never allocates.
     juce_add_console_app(ProbeTests PRODUCT_NAME "ProbeTests")
-    target_sources(ProbeTests PRIVATE tests/PassThroughTest.cpp ${PROBE_SOURCES})
-    target_include_directories(ProbeTests PRIVATE src)
+    target_sources(ProbeTests PRIVATE
+        tests/AllocationCounter.cpp
+        tests/IdentityTest.cpp
+        tests/PassThroughTest.cpp
+        tests/ProcessorCaptureTest.cpp
+        ${PROBE_SOURCES})
+    target_include_directories(ProbeTests PRIVATE src tests)
     target_compile_definitions(ProbeTests PRIVATE ${PROBE_DEFINITIONS} JucePlugin_Name="MC Probe")
     target_link_libraries(ProbeTests
-        PRIVATE juce::juce_audio_processors
+        PRIVATE juce::juce_audio_processors Catch2::Catch2WithMain
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
-    add_test(NAME PassThroughIsBitExact COMMAND ProbeTests)
+    # The tests compare samples and stamps exactly, on purpose. Set per source so the flag
+    # comes after JUCE's -Wfloat-equal.
+    if(NOT MSVC)
+        set_source_files_properties(tests/IdentityTest.cpp tests/PassThroughTest.cpp
+            tests/ProcessorCaptureTest.cpp TARGET_DIRECTORY ProbeTests
+            PROPERTIES COMPILE_OPTIONS -Wno-float-equal)
+    endif()
+    add_test(NAME ProbeProcessor COMMAND ProbeTests)
 endif()
 
 # Contract tests (F2): Protocol.h against the shared probe frame fixtures. No JUCE, so they build
-# quickly and on any OS. Catch2 and nlohmann/json are test-only and never linked into the plug-in.
-FetchContent_Declare(
-    Catch2
-    URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.16.1.tar.gz
-    URL_HASH SHA256=d16bd1b8b2364918bd472cb216394acb93bde6784890df0d91bccfb3f28d777d
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-FetchContent_Declare(
-    nlohmann_json
-    URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
-    URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-FetchContent_MakeAvailable(Catch2 nlohmann_json)
-
+# quickly and on any OS.
 add_executable(ProbeContractTests tests/contracts/ProbeFrameTest.cpp)
 target_include_directories(ProbeContractTests PRIVATE src)
 target_link_libraries(ProbeContractTests PRIVATE Catch2::Catch2WithMain nlohmann_json::nlohmann_json)
 target_compile_definitions(ProbeContractTests
     PRIVATE MC_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../schemas/fixtures")
-if(MSVC)
-    target_compile_options(ProbeContractTests PRIVATE /W4 /WX)
-else()
-    target_compile_options(ProbeContractTests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Werror)
-endif()
+probe_strict_warnings(ProbeContractTests)
 if(APPLE)
     # std::filesystem needs macOS 10.15. Only this test program needs it; the plug-in stays at 10.13.
     target_compile_options(ProbeContractTests PRIVATE -mmacosx-version-min=10.15)
     target_link_options(ProbeContractTests PRIVATE -mmacosx-version-min=10.15)
 endif()
 add_test(NAME ProbeFrameContract COMMAND ProbeContractTests)
+
+# Core tests (F3): the JUCE-free capture code, such as the ring buffer.
+add_executable(ProbeCoreTests tests/core/CaptureRingTest.cpp)
+target_include_directories(ProbeCoreTests PRIVATE src)
+target_link_libraries(ProbeCoreTests PRIVATE Catch2::Catch2WithMain)
+probe_strict_warnings(ProbeCoreTests)
+add_test(NAME ProbeCore COMMAND ProbeCoreTests)

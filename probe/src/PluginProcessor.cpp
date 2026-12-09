@@ -50,5 +50,16 @@ void ProbeAudioProcessor::getStateInformation (juce::MemoryBlock&) {}
 
 void ProbeAudioProcessor::setStateInformation (const void*, int) {}
 
+// TDD RED stubs: replaced by the implementation in GREEN.
+void ProbeAudioProcessor::setArmed (bool) noexcept {}
+
+bool ProbeAudioProcessor::isArmed() const noexcept { return false; }
+
+mc::CaptureRing& ProbeAudioProcessor::captureRing() noexcept { return ring_; }
+
+juce::Uuid ProbeAudioProcessor::getInstanceId() const { return juce::Uuid::null(); }
+
+int ProbeAudioProcessor::probeTagFor (const juce::Uuid&) noexcept { return -1; }
+
 // Called by the plug-in wrappers to create the processor.
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new ProbeAudioProcessor(); }
