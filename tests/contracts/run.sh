@@ -19,6 +19,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILD_DIR="${CONTRACTS_BUILD_DIR:-$ROOT/build/contracts}"
 cd "$ROOT" || exit 1
 
+# A bare --parallel means unbounded `make -j` with the Makefile generator, so give it a number.
+JOBS="${CMAKE_BUILD_PARALLEL_LEVEL:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
+
 FAILED=()
 
 step() {
@@ -49,7 +52,7 @@ cpp_tests() {
     args+=("-DFETCHCONTENT_BASE_DIR=$FETCHCONTENT_BASE_DIR")
   fi
   cmake -S probe -B "$BUILD_DIR" "${args[@]}" \
-    && cmake --build "$BUILD_DIR" --config Release --parallel \
+    && cmake --build "$BUILD_DIR" --config Release --parallel "$JOBS" \
     && ctest --test-dir "$BUILD_DIR" -C Release --output-on-failure
 }
 
