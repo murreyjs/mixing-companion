@@ -3,7 +3,9 @@
 # Configures a single-architecture build in build/tidy for the compile database: the universal
 # macOS build passes two -arch flags, which clang-tidy can't analyse. Needs uv and CMake.
 #
-# Set FETCHCONTENT_BASE_DIR to reuse a JUCE/Catch2 download (for example probe/build/_deps).
+# Set FETCHCONTENT_BASE_DIR to reuse a JUCE/Catch2/nlohmann_json download (for example
+# probe/build/_deps). Only the <name>-src folders are reused: FetchContent also keeps its
+# <name>-build folders there, and sharing those with another build breaks that build.
 set -euo pipefail
 
 CLANG_TIDY_VERSION="23.1.6"
@@ -12,14 +14,22 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
 build_dir="${TIDY_BUILD_DIR:-build/tidy}"
+[[ "$build_dir" == /* ]] || build_dir="$repo_root/$build_dir"
 
-configure_args=(-S probe -B "$build_dir" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON)
+# Pin the FetchContent base to this build's own folder, which also resets a value an older
+# version of this script left in the cache.
+configure_args=(-S probe -B "$build_dir" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+  "-DFETCHCONTENT_BASE_DIR=$build_dir/_deps")
 if [[ "$(uname -s)" == "Darwin" ]]; then
   configure_args+=("-DCMAKE_OSX_ARCHITECTURES=$(uname -m)")
 fi
-if [[ -n "${FETCHCONTENT_BASE_DIR:-}" ]]; then
-  configure_args+=("-DFETCHCONTENT_BASE_DIR=$FETCHCONTENT_BASE_DIR")
-fi
+for dep in juce catch2 nlohmann_json; do
+  src="${FETCHCONTENT_BASE_DIR:-}/$dep-src"
+  if [[ -n "${FETCHCONTENT_BASE_DIR:-}" && -d "$src" ]]; then
+    upper="$(tr '[:lower:]' '[:upper:]' <<<"$dep")"
+    configure_args+=("-DFETCHCONTENT_SOURCE_DIR_$upper=$src")
+  fi
+done
 cmake "${configure_args[@]}" >/dev/null
 
 files=()
