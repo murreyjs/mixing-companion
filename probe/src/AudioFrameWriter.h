@@ -37,9 +37,35 @@ private:
     BlockStamp lastStamp_{};
 };
 
-// TDD RED stubs: replaced by the implementation in GREEN.
-inline void AudioFrameWriter::prepare (std::uint32_t, std::uint16_t) {}
-// NOLINTNEXTLINE(readability-convert-member-functions-to-static): RED stub
-inline std::span<const std::uint8_t> AudioFrameWriter::next (CaptureRing&) noexcept { return {}; }
+inline void AudioFrameWriter::prepare (std::uint32_t maxBlockFrames, std::uint16_t channels)
+{
+    samples_.assign (static_cast<std::size_t> (maxBlockFrames) * channels, 0.0f);
+    frame_.assign (protocol::audioFrameSize (maxBlockFrames, channels), 0);
+}
+
+inline std::span<const std::uint8_t> AudioFrameWriter::next (CaptureRing& ring) noexcept
+{
+    BlockStamp stamp;
+    if (! ring.tryPop (stamp, samples_.data(), samples_.size()))
+        return {};
+
+    protocol::AudioHeader header;
+    header.sequence = stamp.sequence;
+    header.timeInSamples = stamp.timeInSamples;
+    header.ppqPosition = stamp.ppqPosition;
+    header.tempo = stamp.tempo;
+    header.frameCount = stamp.frameCount;
+    header.channelCount = stamp.channelCount;
+    header.isPlaying = stamp.isPlaying;
+
+    // 0 only if the block can't be a frame (more than 32 channels); it's dropped.
+    const auto size =
+        protocol::encodeAudioFrame (header, samples_.data(), frame_.data(), frame_.size());
+    if (size == 0)
+        return {};
+
+    lastStamp_ = stamp;
+    return { frame_.data(), size };
+}
 
 } // namespace mc

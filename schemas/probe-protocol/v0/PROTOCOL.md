@@ -70,8 +70,13 @@ A decoder checks in this order and reports the first error it finds. The names a
 
 JSON messages carry `schema_version` (0.x.y) and a `type`:
 
-- **Probe → analyzer:** `handshake` (first frame after connecting), `pong`, `heartbeat`.
-- **Analyzer → probe:** `arm`, `disarm`, `ping`.
+- **Probe → analyzer:** `handshake` (first frame after connecting, and again whenever the probe's identity or stream format changes), `pong`, `heartbeat`.
+- **Analyzer → probe:** `arm`, `disarm`, `ping`, `reassign_id`.
+
+Added in 0.2.0 (F3, goals.md Decision 3):
+
+- `handshake.probe_tag`: the instance UUID's last 20 bits, which the probe also shows as its "Probe ID" parameter so the companion can match probes to tracks.
+- `reassign_id`: tells a probe to make a new instance UUID and tag and send a fresh handshake. The analyzer sends it to the second probe that connects with a UUID already in use, as happens when a probe is duplicated.
 
 The probe streams audio frames only while armed. `heartbeat` reports the drop counter (frames lost to ring buffer overflow since `arm`), which the analyzer surfaces in the report's `capture` meta along with sequence gaps.
 

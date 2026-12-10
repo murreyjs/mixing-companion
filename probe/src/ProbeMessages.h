@@ -63,7 +63,8 @@ struct Control
 
 /** Parses one analyzer → probe message (analyzer-message.schema.json). Returns nothing for
     anything the schema rejects: bad JSON, an unknown type, a missing or extra field, or a value
-    out of range. */
+    out of range. Two juce::JSON leniencies remain: text after the root object is ignored, and a
+    nonce beyond 64 bits wraps. */
 std::optional<Control> parseControl (const char* utf8, std::size_t size);
 
 } // namespace mc::messages

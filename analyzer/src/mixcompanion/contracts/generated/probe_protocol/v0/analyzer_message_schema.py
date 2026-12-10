@@ -6,16 +6,22 @@ from typing import Annotated
 
 from pydantic import Field, RootModel
 
-from . import arm_schema, disarm_schema, ping_schema
+from . import arm_schema, disarm_schema, ping_schema, reassign_id_schema
 
 
 class AnalyzerMessage(
     RootModel[
-        arm_schema.ArmMessage | disarm_schema.DisarmMessage | ping_schema.PingMessage
+        arm_schema.ArmMessage
+        | disarm_schema.DisarmMessage
+        | ping_schema.PingMessage
+        | reassign_id_schema.ReassignIdMessage
     ]
 ):
     root: Annotated[
-        arm_schema.ArmMessage | disarm_schema.DisarmMessage | ping_schema.PingMessage,
+        arm_schema.ArmMessage
+        | disarm_schema.DisarmMessage
+        | ping_schema.PingMessage
+        | reassign_id_schema.ReassignIdMessage,
         Field(discriminator="type", title="AnalyzerMessage"),
     ]
     """

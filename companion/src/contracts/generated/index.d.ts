@@ -37,5 +37,6 @@ export type { HeartbeatMessage } from "./probe-protocol/v0/heartbeat.schema";
 export type { PingMessage } from "./probe-protocol/v0/ping.schema";
 export type { PongMessage } from "./probe-protocol/v0/pong.schema";
 export type { ProbeMessage } from "./probe-protocol/v0/probe-message.schema";
+export type { ReassignIdMessage } from "./probe-protocol/v0/reassign-id.schema";
 export type { Snapshot } from "./snapshot/v0/snapshot.schema";
 export type { TrackRef } from "./snapshot/v0/track-ref.schema";

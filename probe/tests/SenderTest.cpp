@@ -13,6 +13,13 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <nlohmann/json.hpp>
 
+#if JUCE_WINDOWS
+#include <winsock2.h>
+#else
+#include <sys/socket.h>
+#include <sys/time.h>
+#endif
+
 #include <bit>
 #include <chrono>
 #include <memory>
@@ -100,17 +107,32 @@ struct Session
     }
 
     /** Runs one stereo block through processBlock, stamped at `time`. */
-    void processBlock (int frames, juce::int64 time, bool playing = true)
+    /** The stereo buffer block number `block` carries. */
+    static juce::AudioBuffer<float> makeBlock (int block, int frames)
     {
         juce::AudioBuffer<float> buffer (2, frames);
         for (int ch = 0; ch < 2; ++ch)
             for (int i = 0; i < frames; ++i)
-                buffer.setSample (ch, i, sampleValue (blocksProcessed, ch, i));
-        playHead.set (time, static_cast<double> (time) / 24000.0, 120.0, playing);
-        juce::MidiBuffer midi;
+                buffer.setSample (ch, i, sampleValue (block, ch, i));
+        return buffer;
+    }
+
+    /** Runs a prepared block through processBlock, stamped at `time`. Allocates nothing itself. */
+    void run (juce::AudioBuffer<float>& buffer, juce::int64 time)
+    {
+        playHead.set (time, static_cast<double> (time) / 24000.0, 120.0, true);
         processor->processBlock (buffer, midi);
         ++blocksProcessed;
     }
+
+    /** Builds and runs the next block. */
+    void processBlock (int frames, juce::int64 time)
+    {
+        auto buffer = makeBlock (blocksProcessed, frames);
+        run (buffer, time);
+    }
+
+    juce::MidiBuffer midi;
 };
 
 // Checks an audio frame against the block processBlock(frames, time) sent as block `block`.
@@ -187,16 +209,20 @@ TEST_CASE ("arm streams one bit-exact audio frame per block from sequence 0", "[
 
     const std::vector<int> sizes{ kMaxBlock, 1, 100, kMaxBlock, 37 };
     std::vector<juce::int64> times;
+    std::vector<juce::AudioBuffer<float>> buffers;
     juce::int64 time = 1000;
+    for (size_t n = 0; n < sizes.size(); ++n)
     {
-        mc::test::ScopedAllocationCount allocations;
-        for (const auto frames : sizes)
-        {
-            times.push_back (time);
-            session.processBlock (frames, time);
-            time += frames;
-        }
+        times.push_back (time);
+        buffers.push_back (Session::makeBlock (static_cast<int> (n) + 1, sizes[n]));
+        time += sizes[n];
+    }
+
+    {
         // The sender runs on its own thread; the audio thread still never allocates.
+        mc::test::ScopedAllocationCount allocations;
+        for (size_t n = 0; n < sizes.size(); ++n)
+            session.run (buffers[n], times[n]);
         CHECK (allocations.count() == 0);
     }
 
@@ -298,6 +324,41 @@ TEST_CASE ("when the analyzer goes away the probe disarms and reconnects", "[sen
     REQUIRE (again.has_value());
     REQUIRE (again->isJson ("handshake"));
     CHECK (again->message["probe_instance_id"] == first["probe_instance_id"]);
+}
+
+TEST_CASE ("the probe's socket can't raise SIGPIPE and can't block for ever", "[sender]")
+{
+    // On macOS a write to a socket the analyzer closed raises SIGPIPE, which would kill the host.
+    // The race is too narrow to hit reliably from outside, so the options are checked directly.
+    juce::ScopedJuceInitialiser_GUI juceInit;
+    LoopbackServer server;
+    REQUIRE (server.isListening());
+
+    juce::StreamingSocket socket;
+    REQUIRE (socket.connect ("127.0.0.1", server.port(), 1000));
+    mc::configureSocket (socket);
+    const auto handle = socket.getRawSocketHandle();
+
+#if JUCE_WINDOWS
+    DWORD timeout = 0;
+    int length = sizeof (timeout);
+    REQUIRE (getsockopt (static_cast<SOCKET> (handle), SOL_SOCKET, SO_SNDTIMEO,
+                         reinterpret_cast<char*> (&timeout), &length) // NOLINT
+             == 0);
+    CHECK (static_cast<int> (timeout) == mc::kSendTimeoutMs);
+#else
+    timeval timeout{};
+    socklen_t length = sizeof (timeout);
+    REQUIRE (getsockopt (handle, SOL_SOCKET, SO_SNDTIMEO, &timeout, &length) == 0);
+    CHECK (timeout.tv_sec * 1000 + timeout.tv_usec / 1000 == mc::kSendTimeoutMs);
+#endif
+
+#if JUCE_MAC
+    int noSigPipe = 0;
+    length = sizeof (noSigPipe);
+    REQUIRE (getsockopt (handle, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe, &length) == 0);
+    CHECK (noSigPipe != 0);
+#endif
 }
 
 TEST_CASE ("an invalid frame from the analyzer drops the connection", "[sender]")

@@ -205,9 +205,10 @@ inline bool CaptureRing::tryPop (BlockStamp& stamp, float* interleaved,
     return true;
 }
 
-// TDD RED stub: replaced by the implementation in GREEN.
-// NOLINTNEXTLINE(readability-convert-member-functions-to-static): RED stub
-inline bool CaptureRing::isEmpty() const noexcept { return false; }
+inline bool CaptureRing::isEmpty() const noexcept
+{
+    return head_.load (std::memory_order_acquire) == tail_.load (std::memory_order_acquire);
+}
 
 inline std::uint64_t CaptureRing::dropCount() const noexcept
 {

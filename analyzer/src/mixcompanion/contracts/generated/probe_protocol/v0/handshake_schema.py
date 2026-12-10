@@ -88,3 +88,7 @@ class HandshakeMessage(BaseModel):
     """
     Capture modes the probe supports.
     """
+    probe_tag: Annotated[int | None, Field(ge=0, le=1048575)] = None
+    """
+    The UUID's last 20 bits, as the probe's Probe ID parameter shows it (added in 0.2.0). The companion reads the parameter through the Live API to match probes to tracks.
+    """

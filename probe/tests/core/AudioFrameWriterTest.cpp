@@ -24,6 +24,12 @@ struct Block
     std::vector<std::vector<float>> channels;
     std::vector<const float*> pointers;
 
+    Block (const Block&) = delete;
+    Block& operator= (const Block&) = delete;
+    Block (Block&&) = default;
+    Block& operator= (Block&&) = default;
+    ~Block() = default;
+
     Block (std::uint64_t sequence, std::uint32_t frames)
     {
         stamp.sequence = sequence;
@@ -93,7 +99,12 @@ TEST_CASE ("each ring block becomes one audio frame that decodes back to it", "[
     mc::AudioFrameWriter writer;
     writer.prepare (kMaxBlock, kChannels);
 
-    const std::vector<Block> blocks{ Block (0, kMaxBlock), Block (1, 1), Block (2, 100) };
+    // Built in place: `pointers` points into `channels`, so a Block must not be copied.
+    std::vector<Block> blocks;
+    blocks.reserve (3);
+    blocks.emplace_back (0, kMaxBlock);
+    blocks.emplace_back (1, 1);
+    blocks.emplace_back (2, 100);
     for (const auto& block : blocks)
         REQUIRE (ring.tryPush (block.stamp, block.pointers.data()));
 

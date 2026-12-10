@@ -63,7 +63,7 @@ if(PROBE_BUILD_PLUGIN)
         VST3_CATEGORIES Fx Analyzer
         AU_MAIN_TYPE kAudioUnitType_Effect)
 
-    set(PROBE_SOURCES src/PluginProcessor.cpp src/ProbeMessages.cpp)
+    set(PROBE_SOURCES src/PluginProcessor.cpp src/ProbeMessages.cpp src/Sender.cpp)
     set(PROBE_DEFINITIONS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 
     target_sources(MCProbe PRIVATE ${PROBE_SOURCES})
