@@ -73,9 +73,9 @@ The spec is F3 in `docs/IMPLEMENTATION.md` §3. The choices are the Decisions in
 
 ### Success Criteria
 
-- [ ] Ring, allocation, pass-through and identity tests pass.
-- [ ] The probe builds on macOS (VST3 and AU) and passes pluginval at strictness 5 locally.
-- [ ] clang-tidy runs clean on `probe/src` and the tests.
+- [x] Ring, allocation, pass-through and identity tests pass.
+- [x] The probe builds on macOS (VST3 and AU) and passes pluginval at strictness 5 locally.
+- [x] clang-tidy runs clean on `probe/src` and the tests.
 
 ### Explicitly Deferred
 
