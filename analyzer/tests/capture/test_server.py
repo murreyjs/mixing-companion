@@ -182,7 +182,9 @@ def test_arm_and_disarm_reach_every_connected_probe() -> None:
 
         await server.disarm_all()
         for probe in probes:
-            assert (await probe.receive()).type == "disarm"
+            message = await probe.receive()
+            assert message is not None
+            assert message.type == "disarm"
             assert not server.probes[probe.probe_id].armed
 
     run(scenario)

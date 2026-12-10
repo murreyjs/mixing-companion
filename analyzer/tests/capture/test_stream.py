@@ -39,6 +39,11 @@ def _reader(data: bytes, *, eof: bool = True) -> asyncio.StreamReader:
     return reader
 
 
+async def _read_one(data: bytes) -> object:
+    """Reads one frame from ``data``. The reader is built inside the running event loop."""
+    return await read_frame(_reader(data))
+
+
 async def _read_all(reader: asyncio.StreamReader) -> list[object]:
     frames: list[object] = []
     while (frame := await read_frame(reader)) is not None:
@@ -54,14 +59,14 @@ def test_reads_frames_in_order_then_none_at_clean_eof() -> None:
 
 
 def test_empty_stream_is_clean_eof() -> None:
-    assert asyncio.run(read_frame(_reader(b""))) is None
+    assert asyncio.run(_read_one(b"")) is None
 
 
 @pytest.mark.parametrize("cut", [2, 4, 20])
 def test_eof_inside_a_frame_is_truncated(cut: int) -> None:
     data = encode_frame(AUDIO)[:cut]
     with pytest.raises(FrameError) as error:
-        asyncio.run(read_frame(_reader(data)))
+        asyncio.run(_read_one(data))
     assert error.value.code == "truncated"
 
 
@@ -81,7 +86,7 @@ def test_frame_errors_after_the_prefix_come_from_the_codec() -> None:
     data = bytearray(encode_frame(JSON))
     data[4:8] = b"XXXX"
     with pytest.raises(FrameError) as error:
-        asyncio.run(read_frame(_reader(bytes(data))))
+        asyncio.run(_read_one(bytes(data)))
     assert error.value.code == "bad_magic"
 
 

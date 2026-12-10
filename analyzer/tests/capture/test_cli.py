@@ -7,14 +7,15 @@ import json
 import tomllib
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
 
+import numpy as np
 import pytest
-import soundfile as sf
 from fake_probe import FakeProbe, Segment, song_signal
+from numpy.typing import NDArray
 
 from mixcompanion.capture.cli import capture, main, parse_args
 from mixcompanion.capture.server import DEFAULT_PORT, CaptureServer
+from mixcompanion.capture.wav import read_float32
 from mixcompanion.capture.writer import SIDECAR_NAME
 
 RATE = 8000.0
@@ -47,8 +48,8 @@ def _run(
     return asyncio.run(main())
 
 
-def _read(path: Path) -> Any:
-    data, rate = sf.read(str(path), dtype="float32", always_2d=True)
+def _read(path: Path) -> NDArray[np.float32]:
+    data, rate = read_float32(path)
     assert rate == int(RATE)
     return data
 
@@ -57,7 +58,7 @@ def test_loop_capture_writes_one_full_pass_bit_exact(tmp_path: Path) -> None:
     a = FakeProbe(0, sample_rate=RATE, channel_count=2, probe_tag=1)
     b = FakeProbe(0, sample_rate=RATE, channel_count=1, probe_tag=2)
     stopped = Segment(0, 0, is_playing=False)
-    scripts = [
+    scripts: list[tuple[list[Segment], list[Segment] | None]] = [
         ([stopped, Segment(5000, LOOP)], [Segment(0, LOOP, sizes=(128, 512, 64))]),
         ([stopped, Segment(7000, LOOP, sizes=(256,))], [Segment(0, LOOP, sizes=(37, 400))]),
     ]
@@ -99,10 +100,11 @@ def test_seconds_capture_with_a_latency_offset(tmp_path: Path) -> None:
 
     sidecar = json.loads(sidecar_path.read_text())
     assert sidecar["mode"] == "span"
-    assert (sidecar["start_sample"], sidecar["length"]) == (2500, int(RATE))
+    # The late probe starts at host time 2500, which is song position 2500 - 64.
+    assert (sidecar["start_sample"], sidecar["length"]) == (2436, int(RATE))
     entries = {p["probe_instance_id"]: p for p in sidecar["probes"]}
     assert entries[late.probe_id]["latency_offset"] == 64
-    expected = song_signal(2500, int(RATE), 2).tobytes()
+    expected = song_signal(2436, int(RATE), 2).tobytes()
     assert _read(tmp_path / entries[a.probe_id]["file"]).tobytes() == expected
     assert _read(tmp_path / entries[late.probe_id]["file"]).tobytes() == expected
 

@@ -7,11 +7,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import soundfile as sf
 from fake_probe import song_signal
 
 from mixcompanion.capture.align import AlignedProbe, Alignment, Gap
 from mixcompanion.capture.session import SequenceGap
+from mixcompanion.capture.wav import read_float32, subtype
 from mixcompanion.capture.writer import SIDECAR_NAME, ProbeStats, write_capture
 
 A = "6f9619ff-8b86-4011-b42d-00c04fc964ff"
@@ -59,11 +59,10 @@ def test_writes_one_float32_wav_per_probe_bit_exact(tmp_path: Path) -> None:
     write_capture(tmp_path / "out", alignment, mode="loop", stats=_stats())
     for probe_id, probe in alignment.probes.items():
         path = tmp_path / "out" / f"{probe_id}.wav"
-        info = sf.info(str(path))
-        assert info.subtype == "FLOAT"
-        assert info.samplerate == 48000
-        assert info.channels == probe.audio.shape[1]
-        data, _ = sf.read(str(path), dtype="float32", always_2d=True)
+        assert subtype(path) == "FLOAT"
+        data, rate = read_float32(path)
+        assert rate == 48000
+        assert data.shape == probe.audio.shape
         assert data.tobytes() == probe.audio.tobytes()
 
 

@@ -10,6 +10,9 @@ dependencies = [
     "soundfile>=0.14.0",
 ]
 
+[project.scripts]
+mixcompanion-capture = "mixcompanion.capture.cli:main"
+
 [dependency-groups]
 dev = [
     "datamodel-code-generator>=0.107.0",
