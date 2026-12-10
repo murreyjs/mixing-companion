@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -53,9 +54,11 @@ struct Block
 bool stampsEqual (const mc::BlockStamp& a, const mc::BlockStamp& b)
 {
     return a.sequence == b.sequence && a.timeInSamples == b.timeInSamples
-           && std::memcmp (&a.ppqPosition, &b.ppqPosition, sizeof (double)) == 0
-           && std::memcmp (&a.tempo, &b.tempo, sizeof (double)) == 0 && a.frameCount == b.frameCount
-           && a.channelCount == b.channelCount && a.isPlaying == b.isPlaying;
+           && std::bit_cast<std::uint64_t> (a.ppqPosition)
+                  == std::bit_cast<std::uint64_t> (b.ppqPosition)
+           && std::bit_cast<std::uint64_t> (a.tempo) == std::bit_cast<std::uint64_t> (b.tempo)
+           && a.frameCount == b.frameCount && a.channelCount == b.channelCount
+           && a.isPlaying == b.isPlaying;
 }
 
 // Checks a popped block against the block Block(sequence, ...) would have pushed.
@@ -66,7 +69,7 @@ bool contentsMatch (const mc::BlockStamp& stamp, const std::vector<float>& inter
         {
             const auto expected = Block::expectedSample (stamp.sequence, ch, i);
             const auto actual = interleaved[static_cast<std::size_t> (i) * stamp.channelCount + ch];
-            if (std::memcmp (&expected, &actual, sizeof (float)) != 0)
+            if (std::bit_cast<std::uint32_t> (expected) != std::bit_cast<std::uint32_t> (actual))
                 return false;
         }
     return true;
@@ -152,7 +155,9 @@ TEST_CASE ("samples are copied bit for bit, including special values", "[ring]")
     mc::BlockStamp out;
     std::array<float, 8> buffer{};
     REQUIRE (ring.tryPop (out, buffer.data(), buffer.size()));
-    CHECK (std::memcmp (buffer.data(), special.data(), sizeof (special)) == 0);
+    for (std::size_t i = 0; i < special.size(); ++i)
+        CHECK (std::bit_cast<std::uint32_t> (buffer[i])
+               == std::bit_cast<std::uint32_t> (special[i]));
 }
 
 TEST_CASE ("the ring holds at least two seconds at the maximum block size", "[ring]")
@@ -215,7 +220,7 @@ TEST_CASE ("blocks wrap around the end of the buffer intact", "[ring]")
             const auto frames = static_cast<std::uint32_t> (1 + (sequence * 7) % 61);
             Block block (sequence, frames, 2);
             REQUIRE (ring.tryPush (block.stamp, block.pointers.data()));
-            bytesMoved += frames * 2 * sizeof (float);
+            bytesMoved += static_cast<std::size_t> (frames) * 2 * sizeof (float);
         }
         for (int k = 0; k < 3; ++k)
         {

@@ -11,9 +11,12 @@ class ProbeAudioProcessor final : public juce::AudioProcessor
 {
 public:
     /** Largest probe tag: the tag is the instance UUID's last 20 bits (goals.md Decision 3). */
-    static constexpr int kProbeTagMax = (1 << 20) - 1;
+    static constexpr int kProbeTagMax = 0xfffff;
 
     ProbeAudioProcessor();
+    ~ProbeAudioProcessor() override = default;
+    ProbeAudioProcessor (ProbeAudioProcessor&&) = delete;
+    ProbeAudioProcessor& operator= (ProbeAudioProcessor&&) = delete;
 
     /** Starts or stops capture. Arming restarts the sequence at 0 and resets the drop
         counter. Any thread. */
@@ -56,6 +59,15 @@ public:
 
 private:
     mc::CaptureRing ring_;
+
+    // Arming state, shared between the audio thread and whoever arms (the sender, from F3
+    // Phase 2). resetPending_ asks the audio thread to restart the sequence at its next block.
+    std::atomic<bool> armed_{ false };
+    std::atomic<bool> resetPending_{ false };
+    std::uint64_t sequence_ = 0; // audio thread only
+
+    juce::Uuid instanceId_;
+    juce::AudioParameterInt* probeId_ = nullptr; // owned by the processor
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ProbeAudioProcessor)
 };

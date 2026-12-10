@@ -1,0 +1,6 @@
+---
+# AllocationCounter.cpp replaces the global operator new, and clang-tidy reports libc++'s
+# reserved parameter names in <new> as inconsistent with ours. Off for the tests only.
+InheritParentConfig: true
+Checks: '-readability-inconsistent-declaration-parameter-name'
+...

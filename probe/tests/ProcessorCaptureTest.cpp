@@ -30,10 +30,11 @@ std::vector<Popped> drain (ProbeAudioProcessor& processor)
 
     while (ring.tryPop (stamp, buffer.data(), buffer.size()))
         blocks.push_back (
-            { stamp, std::vector<float> (buffer.begin(),
-                                         buffer.begin()
-                                             + static_cast<std::ptrdiff_t> (
-                                                 stamp.frameCount * stamp.channelCount)) });
+            { stamp,
+              std::vector<float> (buffer.begin(),
+                                  buffer.begin()
+                                      + static_cast<std::ptrdiff_t> (stamp.frameCount)
+                                            * static_cast<std::ptrdiff_t> (stamp.channelCount)) });
     return blocks;
 }
 

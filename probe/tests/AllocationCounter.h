@@ -17,9 +17,15 @@ public:
 
     ScopedAllocationCount (const ScopedAllocationCount&) = delete;
     ScopedAllocationCount& operator= (const ScopedAllocationCount&) = delete;
+    ScopedAllocationCount (ScopedAllocationCount&&) = delete;
+    ScopedAllocationCount& operator= (ScopedAllocationCount&&) = delete;
 
     /** Allocations this thread made since construction. */
     std::size_t count() const;
+
+private:
+    std::size_t start_;
+    bool wasCounting_;
 };
 
 } // namespace mc::test

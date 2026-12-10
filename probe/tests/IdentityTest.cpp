@@ -13,9 +13,11 @@ namespace
 juce::AudioParameterInt* findProbeIdParameter (ProbeAudioProcessor& processor)
 {
     for (auto* parameter : processor.getParameters())
-        if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*> (parameter))
-            if (withId->paramID == "probe_id")
-                return dynamic_cast<juce::AudioParameterInt*> (parameter);
+    {
+        auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*> (parameter);
+        if (withId != nullptr && withId->paramID == "probe_id")
+            return dynamic_cast<juce::AudioParameterInt*> (parameter);
+    }
     return nullptr;
 }
 } // namespace
@@ -28,7 +30,7 @@ TEST_CASE ("the probe tag is the last 20 bits of the UUID", "[identity]")
            == 0);
     CHECK (ProbeAudioProcessor::probeTagFor (juce::Uuid ("12345678-9abc-def0-1234-56789abfffff"))
            == ProbeAudioProcessor::kProbeTagMax);
-    CHECK (ProbeAudioProcessor::kProbeTagMax == (1 << 20) - 1);
+    CHECK (ProbeAudioProcessor::kProbeTagMax == 0xfffff);
 }
 
 TEST_CASE ("each new probe has its own non-null instance ID", "[identity]")

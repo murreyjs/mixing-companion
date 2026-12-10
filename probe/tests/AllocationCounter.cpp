@@ -3,6 +3,10 @@
 #include <cstdlib>
 #include <new>
 
+// This file replaces the global allocation functions, so it must use malloc and free, and its
+// per-thread counters must be mutable globals.
+// NOLINTBEGIN(cppcoreguidelines-no-malloc, cppcoreguidelines-avoid-non-const-global-variables)
+
 namespace
 {
 thread_local bool counting = false;
@@ -27,7 +31,7 @@ void* allocateAligned (std::size_t size, std::align_val_t alignment)
     const auto align = static_cast<std::size_t> (alignment);
     const auto rounded = ((size == 0 ? 1 : size) + align - 1) / align * align;
 
-#if defined(_MSC_VER)
+#ifdef _MSC_VER
     if (void* p = _aligned_malloc (rounded, align))
         return p;
 #else
@@ -42,7 +46,7 @@ void* allocateAligned (std::size_t size, std::align_val_t alignment)
 
 void freeAligned (void* p) noexcept
 {
-#if defined(_MSC_VER)
+#ifdef _MSC_VER
     _aligned_free (p);
 #else
     std::free (p);
@@ -52,15 +56,14 @@ void freeAligned (void* p) noexcept
 
 namespace mc::test
 {
-ScopedAllocationCount::ScopedAllocationCount()
+ScopedAllocationCount::ScopedAllocationCount() : start_ (allocations), wasCounting_ (counting)
 {
-    allocations = 0;
     counting = true;
 }
 
-ScopedAllocationCount::~ScopedAllocationCount() { counting = false; }
+ScopedAllocationCount::~ScopedAllocationCount() { counting = wasCounting_; }
 
-std::size_t ScopedAllocationCount::count() const { return allocations; }
+std::size_t ScopedAllocationCount::count() const { return allocations - start_; }
 } // namespace mc::test
 
 // Replacements for the global allocation functions. The array and nothrow forms forward here
@@ -99,3 +102,5 @@ void operator delete (void* p, std::align_val_t) noexcept { freeAligned (p); }
 void operator delete[] (void* p, std::align_val_t) noexcept { freeAligned (p); }
 void operator delete (void* p, std::size_t, std::align_val_t) noexcept { freeAligned (p); }
 void operator delete[] (void* p, std::size_t, std::align_val_t) noexcept { freeAligned (p); }
+
+// NOLINTEND(cppcoreguidelines-no-malloc, cppcoreguidelines-avoid-non-const-global-variables)
