@@ -2,25 +2,12 @@
 // state, and a read-only "Probe ID" parameter holding the UUID's last 20 bits.
 
 #include "PluginProcessor.h"
+#include "TestHelpers.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <cmath>
-
-namespace
-{
-juce::AudioParameterInt* findProbeIdParameter (ProbeAudioProcessor& processor)
-{
-    for (auto* parameter : processor.getParameters())
-    {
-        auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*> (parameter);
-        if (withId != nullptr && withId->paramID == "probe_id")
-            return dynamic_cast<juce::AudioParameterInt*> (parameter);
-    }
-    return nullptr;
-}
-} // namespace
 
 TEST_CASE ("the probe tag is the last 20 bits of the UUID", "[identity]")
 {
@@ -49,7 +36,7 @@ TEST_CASE ("the Probe ID parameter is read-only in spirit and holds the tag", "[
     juce::ScopedJuceInitialiser_GUI juceInit;
     ProbeAudioProcessor processor;
 
-    auto* parameter = findProbeIdParameter (processor);
+    auto* parameter = mc::test::probeIdParameter (processor);
     REQUIRE (parameter != nullptr);
     CHECK (parameter->getName (32) == "Probe ID");
     CHECK_FALSE (parameter->isAutomatable());
@@ -62,7 +49,7 @@ TEST_CASE ("every 20-bit tag survives the parameter's normalised float value", "
 {
     juce::ScopedJuceInitialiser_GUI juceInit;
     ProbeAudioProcessor processor;
-    auto* parameter = findProbeIdParameter (processor);
+    auto* parameter = mc::test::probeIdParameter (processor);
     REQUIRE (parameter != nullptr);
 
     // Live reads plug-in parameters as normalised floats. Check the decode a reader would do.
@@ -91,7 +78,7 @@ TEST_CASE ("the instance ID survives saving and restoring the plug-in state", "[
     restored.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
 
     CHECK (restored.getInstanceId() == original.getInstanceId());
-    auto* parameter = findProbeIdParameter (restored);
+    auto* parameter = mc::test::probeIdParameter (restored);
     REQUIRE (parameter != nullptr);
     CHECK (parameter->get() == ProbeAudioProcessor::probeTagFor (original.getInstanceId()));
 }

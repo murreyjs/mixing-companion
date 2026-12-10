@@ -55,6 +55,10 @@ public:
         frameCount × channelCount. */
     bool tryPop (BlockStamp& stamp, float* interleaved, std::size_t capacitySamples) noexcept;
 
+    /** True when no block is waiting to be popped. Any thread; from a thread other than the
+        consumer, the answer can be stale by the time it returns. */
+    bool isEmpty() const noexcept;
+
     /** Blocks dropped since prepare() or resetDropCount(). Any thread. */
     std::uint64_t dropCount() const noexcept;
 
@@ -200,6 +204,10 @@ inline bool CaptureRing::tryPop (BlockStamp& stamp, float* interleaved,
                  std::memory_order_release);
     return true;
 }
+
+// TDD RED stub: replaced by the implementation in GREEN.
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): RED stub
+inline bool CaptureRing::isEmpty() const noexcept { return false; }
 
 inline std::uint64_t CaptureRing::dropCount() const noexcept
 {

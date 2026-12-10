@@ -63,7 +63,7 @@ if(PROBE_BUILD_PLUGIN)
         VST3_CATEGORIES Fx Analyzer
         AU_MAIN_TYPE kAudioUnitType_Effect)
 
-    set(PROBE_SOURCES src/PluginProcessor.cpp)
+    set(PROBE_SOURCES src/PluginProcessor.cpp src/ProbeMessages.cpp)
     set(PROBE_DEFINITIONS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 
     target_sources(MCProbe PRIVATE ${PROBE_SOURCES})
@@ -80,22 +80,30 @@ if(PROBE_BUILD_PLUGIN)
     target_sources(ProbeTests PRIVATE
         tests/AllocationCounter.cpp
         tests/IdentityTest.cpp
+        tests/MessagesTest.cpp
         tests/PassThroughTest.cpp
         tests/ProcessorCaptureTest.cpp
+        tests/SenderTest.cpp
         ${PROBE_SOURCES})
     target_include_directories(ProbeTests PRIVATE src tests)
-    target_compile_definitions(ProbeTests PRIVATE ${PROBE_DEFINITIONS} JucePlugin_Name="MC Probe")
+    target_compile_definitions(ProbeTests PRIVATE ${PROBE_DEFINITIONS} JucePlugin_Name="MC Probe"
+        JucePlugin_VersionString="${PROJECT_VERSION}"
+        MC_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../schemas/fixtures")
     target_link_libraries(ProbeTests
-        PRIVATE juce::juce_audio_processors Catch2::Catch2WithMain
+        PRIVATE juce::juce_audio_processors Catch2::Catch2WithMain nlohmann_json::nlohmann_json
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
     # The tests compare samples and stamps exactly, on purpose. Set per source so the flag
     # comes after JUCE's -Wfloat-equal.
     if(NOT MSVC)
         set_source_files_properties(tests/IdentityTest.cpp tests/PassThroughTest.cpp
-            tests/ProcessorCaptureTest.cpp TARGET_DIRECTORY ProbeTests
+            tests/MessagesTest.cpp tests/ProcessorCaptureTest.cpp tests/SenderTest.cpp
+            TARGET_DIRECTORY ProbeTests
             PROPERTIES COMPILE_OPTIONS -Wno-float-equal)
     endif()
+    # MC_PROBE_PORT=0 keeps the sender from connecting, so a running analyzer can't take part.
+    # The sender tests set their own port.
     add_test(NAME ProbeProcessor COMMAND ProbeTests)
+    set_tests_properties(ProbeProcessor PROPERTIES ENVIRONMENT MC_PROBE_PORT=0)
 endif()
 
 # Contract tests (F2): Protocol.h against the shared probe frame fixtures. No JUCE, so they build
@@ -114,7 +122,7 @@ endif()
 add_test(NAME ProbeFrameContract COMMAND ProbeContractTests)
 
 # Core tests (F3): the JUCE-free capture code, such as the ring buffer.
-add_executable(ProbeCoreTests tests/core/CaptureRingTest.cpp)
+add_executable(ProbeCoreTests tests/core/AudioFrameWriterTest.cpp tests/core/CaptureRingTest.cpp)
 target_include_directories(ProbeCoreTests PRIVATE src)
 target_link_libraries(ProbeCoreTests PRIVATE Catch2::Catch2WithMain)
 probe_strict_warnings(ProbeCoreTests)

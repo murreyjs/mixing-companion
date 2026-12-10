@@ -112,6 +112,33 @@ TEST_CASE ("an empty ring pops nothing", "[ring]")
     auto buffer = popBuffer (ring);
 
     CHECK_FALSE (ring.tryPop (out, buffer.data(), buffer.size()));
+    CHECK (ring.isEmpty());
+}
+
+TEST_CASE ("isEmpty tracks pushes and pops", "[ring]")
+{
+    mc::CaptureRing ring;
+    CHECK (ring.isEmpty());
+
+    ring.prepare (kRate, 64, 2);
+    CHECK (ring.isEmpty());
+
+    Block first (0, 64, 2);
+    Block second (1, 32, 2);
+    REQUIRE (ring.tryPush (first.stamp, first.pointers.data()));
+    REQUIRE (ring.tryPush (second.stamp, second.pointers.data()));
+    CHECK_FALSE (ring.isEmpty());
+
+    mc::BlockStamp out;
+    auto buffer = popBuffer (ring);
+    REQUIRE (ring.tryPop (out, buffer.data(), buffer.size()));
+    CHECK_FALSE (ring.isEmpty());
+    REQUIRE (ring.tryPop (out, buffer.data(), buffer.size()));
+    CHECK (ring.isEmpty());
+
+    REQUIRE (ring.tryPush (first.stamp, first.pointers.data()));
+    ring.prepare (kRate, 64, 2);
+    CHECK (ring.isEmpty());
 }
 
 TEST_CASE ("push then pop returns the stamp and interleaved samples", "[ring]")

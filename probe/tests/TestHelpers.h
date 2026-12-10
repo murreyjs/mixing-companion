@@ -44,4 +44,16 @@ inline bool bitExact (const juce::AudioBuffer<float>& a, const juce::AudioBuffer
     return true;
 }
 
+/** The processor's "Probe ID" parameter, or nullptr if it has none. */
+inline juce::AudioParameterInt* probeIdParameter (juce::AudioProcessor& processor)
+{
+    for (auto* parameter : processor.getParameters())
+    {
+        auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*> (parameter);
+        if (withId != nullptr && withId->paramID == "probe_id")
+            return dynamic_cast<juce::AudioParameterInt*> (parameter);
+    }
+    return nullptr;
+}
+
 } // namespace mc::test
