@@ -23,6 +23,9 @@ from mixcompanion.capture.session import ProbeSession
 from mixcompanion.capture.writer import write_capture
 
 PROG = "mixcompanion-capture"
+DESCRIPTION = (
+    "Record every connected probe to aligned WAVs: one loop pass, or --seconds N with the loop off."
+)
 DEFAULT_SETTLE = 2.0
 DEFAULT_TIMEOUT = 600.0
 LOOP_WRAPS = 2  # first wrap starts the complete pass, the second ends it
@@ -116,7 +119,7 @@ def _offset(text: str) -> tuple[str, int]:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog=PROG, description=(__doc__ or "").split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog=PROG, description=DESCRIPTION)
     parser.add_argument("--out", type=Path, required=True, help="directory for WAVs and sidecar")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="TCP port on 127.0.0.1")
     parser.add_argument("--probes", type=int, help="wait for this many probes (default: settle)")
