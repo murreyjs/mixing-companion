@@ -129,9 +129,9 @@ The spec is F3 in `docs/IMPLEMENTATION.md` §3. The choices are the Decisions in
 
 ### Success Criteria
 
-- [ ] Contract additions pass `tests/contracts/run.sh` and the drift check.
-- [ ] Sender unit and loopback socket tests pass.
-- [ ] Pass-through and allocation tests still pass with the sender running.
+- [x] Contract additions pass `tests/contracts/run.sh` and the drift check.
+- [x] Sender unit and loopback socket tests pass.
+- [x] Pass-through and allocation tests still pass with the sender running.
 
 ### Explicitly Deferred
 
