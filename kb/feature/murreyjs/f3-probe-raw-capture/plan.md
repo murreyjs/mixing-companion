@@ -203,9 +203,9 @@ The spec is F3 in `docs/IMPLEMENTATION.md` §3. The choices are the Decisions in
 
 ### Success Criteria
 
-- [ ] Receiver, aligner, writer and CLI tests pass, with coverage at or above the Level 1 baseline (the analyzer stays near its current 98%).
-- [ ] `measure_alignment.py` tests pass.
-- [ ] ruff, pyright and `check_third_party.py` pass.
+- [x] Receiver, aligner, writer and CLI tests pass, with coverage at or above the Level 1 baseline (the analyzer stays near its current 98%).
+- [x] `measure_alignment.py` tests pass.
+- [x] ruff, pyright and `check_third_party.py` pass.
 
 ### Explicitly Deferred
 
