@@ -54,6 +54,18 @@ def sine(rng: np.random.Generator, frames: int, *, freq: float, peak_db: float) 
     return _db(peak_db) * np.sin(2 * np.pi * freq * _time(frames))
 
 
+def square(rng: np.random.Generator, frames: int, *, freq: float, peak_db: float) -> np.ndarray:
+    """A square wave at `peak_db` dBFS: +peak for the first half of each period, -peak for the
+    second. `freq` must divide the sample rate into an even number of samples."""
+    del rng
+    period = SAMPLE_RATE / freq
+    half = round(period / 2)
+    if half * 2 != period:
+        raise ValueError(f"{freq} Hz doesn't give an even period at {SAMPLE_RATE} Hz")
+    level = _db(peak_db)
+    return np.where((np.arange(frames) // half) % 2 == 0, level, -level)
+
+
 def white_noise(rng: np.random.Generator, frames: int, *, rms_db: float) -> np.ndarray:
     """Gaussian white noise scaled to an RMS of exactly `rms_db` dBFS."""
     return _to_rms(rng.standard_normal(frames), rms_db)
@@ -186,6 +198,7 @@ class Case:
 CASES: tuple[Case, ...] = (
     Case("sine_1k_0dbfs", 1, 2.0, mono(partial(sine, freq=1000.0, peak_db=0.0))),
     Case("sine_1k_m20dbfs", 2, 2.0, mono(partial(sine, freq=1000.0, peak_db=-20.0))),
+    Case("square_1k_0dbfs", 12, 1.0, mono(partial(square, freq=1000.0, peak_db=0.0))),
     Case("white_noise_m20dbfs", 3, 2.0, mono(partial(white_noise, rms_db=-20.0))),
     Case("pink_noise_stereo_m20dbfs", 4, 3.0, independent(partial(pink_noise, rms_db=-20.0))),
     Case("silence", 5, 1.0, mono(silence)),
