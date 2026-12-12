@@ -155,6 +155,24 @@ def test_playing_progress_and_wraps_are_tracked() -> None:
     assert session.wraps == 1
 
 
+def test_a_tempo_increase_is_not_counted_as_a_wrap() -> None:
+    # Live 11 reports time_in_samples from the beat position at the current tempo, so a tempo
+    # increase moves it backwards while the beat position keeps going forwards.
+    session = _session()
+    frames = 100
+    session.on_frame(audio_frame(0, 48000, song_signal(0, frames, 2), tempo=90.0, ppq=1.5))
+    session.on_frame(audio_frame(1, 36100, song_signal(100, frames, 2), tempo=120.0, ppq=1.504))
+    assert session.wraps == 0
+    session.on_frame(audio_frame(2, 0, song_signal(200, frames, 2), tempo=120.0, ppq=0.0))
+    assert session.wraps == 1
+
+
+def test_blocks_carry_the_beat_position() -> None:
+    session = _session()
+    session.on_frame(audio_frame(0, 4800, song_signal(0, 64, 2), ppq=0.25))
+    assert session.blocks[0].ppq_position == 0.25
+
+
 def test_a_new_handshake_replaces_the_identity() -> None:
     session = _session()
     other = "0b8f5e8c-2f4e-4c55-9a4f-3f0d0e6b9a11"

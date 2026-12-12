@@ -77,12 +77,16 @@ def audio_frame(
     *,
     is_playing: bool = True,
     tempo: float = 120.0,
+    ppq: float | None = None,
 ) -> AudioFrame:
-    """An audio frame carrying ``samples`` (frames x channels)."""
+    """An audio frame carrying ``samples`` (frames x channels).
+
+    ``ppq`` defaults to the position at 120 BPM and 48 kHz.
+    """
     return AudioFrame(
         sequence=sequence,
         time_in_samples=time_in_samples,
-        ppq_position=time_in_samples / 24000.0,
+        ppq_position=time_in_samples / 24000.0 if ppq is None else ppq,
         tempo=tempo,
         is_playing=is_playing,
         channel_count=samples.shape[1],

@@ -1,7 +1,7 @@
 """Placing probe blocks on song position (F3 Phase 3, capture/align.py; goals REQ-7, REQ-8).
 
 The aligner is pure: blocks in, arrays out. These tests use an 8 kHz rate so a 1 s capture is
-8000 samples.
+8000 samples. Unless a test says otherwise, the beat position is the song position at 120 BPM.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from mixcompanion.capture.align import AlignmentError, Block, Gap, ProbeCapture,
 
 RATE = 8000.0
 LOOP = 12000
+SAMPLES_PER_BEAT = 4000  # 120 BPM at 8 kHz
 
 
 def blocks(
@@ -39,6 +40,7 @@ def blocks(
             Block(
                 sequence=0,
                 time_in_samples=position,
+                ppq_position=position / SAMPLES_PER_BEAT,
                 is_playing=playing,
                 tempo=tempo,
                 samples=song_signal(position, size, channels, delay),
@@ -54,6 +56,7 @@ def stopped(at: int, count: int = 4, channels: int = 2) -> list[Block]:
         Block(
             sequence=0,
             time_in_samples=at,
+            ppq_position=at / SAMPLES_PER_BEAT,
             is_playing=False,
             tempo=120.0,
             samples=song_signal(at, 128, channels),
@@ -69,6 +72,7 @@ def capture(*runs: list[Block], rate: float = RATE, channels: int = 2) -> ProbeC
         Block(
             sequence=index,
             time_in_samples=block.time_in_samples,
+            ppq_position=block.ppq_position,
             is_playing=block.is_playing,
             tempo=block.tempo,
             samples=block.samples,
@@ -76,6 +80,42 @@ def capture(*runs: list[Block], rate: float = RATE, channels: int = 2) -> ProbeC
         for index, block in enumerate(ordered)
     ]
     return ProbeCapture(sample_rate=rate, channel_count=channels, blocks=numbered)
+
+
+def lose(probe: ProbeCapture, *times: int) -> ProbeCapture:
+    """The capture without the blocks at ``times``, as if they were lost: sequence numbers skip."""
+    kept = [block for block in probe.blocks if block.time_in_samples not in times]
+    return ProbeCapture(probe.sample_rate, probe.channel_count, kept)
+
+
+def live_ramp(
+    start_tempo: float, end_tempo: float, steps: int, blocks_per_step: int, size: int = 128
+) -> tuple[list[Block], int]:
+    """A pass from the loop start as Live 11 reports it under tempo automation.
+
+    Live derives time_in_samples from the beat position at the current tempo, so it jumps at
+    every tempo step, while the audio and the beat position run on without a break. Returns the
+    blocks and the number of samples they really hold.
+    """
+    result: list[Block] = []
+    real = 0
+    ppq = 0.0
+    for step in range(steps):
+        tempo = start_tempo + (end_tempo - start_tempo) * step / (steps - 1)
+        for _ in range(blocks_per_step):
+            result.append(
+                Block(
+                    sequence=0,
+                    time_in_samples=round(ppq * RATE * 60 / tempo),
+                    ppq_position=ppq,
+                    is_playing=True,
+                    tempo=tempo,
+                    samples=song_signal(real, size, 2),
+                )
+            )
+            real += size
+            ppq += size * tempo / (60 * RATE)
+    return result, real
 
 
 def _error(captures: dict[str, ProbeCapture], **kwargs: object) -> str:
@@ -106,8 +146,7 @@ def test_staggered_starts_keep_only_the_common_range() -> None:
 
 def test_gaps_are_filled_with_silence_and_reported() -> None:
     full = blocks(0, LOOP)
-    holed = [b for b in full if b.time_in_samples not in (4096, 4224)]
-    result = align({"a": capture(full), "b": capture(holed)}, mode="span")
+    result = align({"a": capture(full), "b": lose(capture(full), 4096, 4224)}, mode="span")
     b = result.probes["b"]
     assert b.gaps == [Gap(start=4096, length=256)]
     assert not b.audio[4096:4352].any()
@@ -118,8 +157,8 @@ def test_gaps_are_filled_with_silence_and_reported() -> None:
 
 
 def test_gaps_outside_the_common_range_are_not_reported() -> None:
-    holed = [b for b in blocks(0, LOOP) if b.time_in_samples != 1024]
-    result = align({"a": capture(blocks(2000, LOOP)), "b": capture(holed)}, mode="span")
+    holed = lose(capture(blocks(0, LOOP)), 1024)
+    result = align({"a": capture(blocks(2000, LOOP)), "b": holed}, mode="span")
     assert result.start == 2000
     assert result.probes["b"].gaps == []
 
@@ -165,6 +204,32 @@ def test_stopped_blocks_are_left_out() -> None:
     assert (result.start, result.length) == (2000, LOOP - 2000)
     assert result.probes["a"].gaps == []
     assert np.array_equal(result.probes["a"].audio, song_signal(2000, LOOP - 2000, 2))
+
+
+def test_playback_resumed_elsewhere_leaves_a_gap() -> None:
+    result = align({"a": capture(blocks(0, 4000), stopped(4000), blocks(6000, LOOP))}, mode="span")
+    assert (result.start, result.length) == (0, LOOP)
+    assert result.probes["a"].gaps == [Gap(start=4000, length=2000)]
+    assert np.array_equal(result.probes["a"].audio[6000:], song_signal(6000, LOOP - 6000, 2))
+
+
+def test_tempo_steps_do_not_open_gaps() -> None:
+    ramp, total = live_ramp(120.0, 90.0, steps=8, blocks_per_step=10)
+    result = align({"a": capture(ramp)}, mode="span")
+    assert (result.start, result.length) == (0, total)
+    assert result.probes["a"].gaps == []
+    assert np.array_equal(result.probes["a"].audio, song_signal(0, total, 2))
+    assert (result.probes["a"].tempo_min, result.probes["a"].tempo_max) == (90.0, 120.0)
+
+
+def test_a_tempo_increase_inside_a_loop_pass_is_not_a_wrap() -> None:
+    ramp, total = live_ramp(90.0, 120.0, steps=8, blocks_per_step=10)
+    before = blocks(40000, 40256)  # the end of the pass the probe was armed in
+    after = blocks(0, 256)  # the next wrap
+    result = align({"a": capture(before, ramp, after)}, mode="loop")
+    assert (result.start, result.length) == (0, total)
+    assert result.probes["a"].gaps == []
+    assert np.array_equal(result.probes["a"].audio, song_signal(0, total, 2))
 
 
 def test_block_size_changes_mid_stream_are_exact() -> None:
