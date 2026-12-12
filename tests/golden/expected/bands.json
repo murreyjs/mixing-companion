@@ -1,0 +1,14 @@
+{
+  "cases": {
+    "tones_63_1k_8k_m12dbfs": {
+      "63": {"value": -15.0515, "tolerance": 0.5, "source": "analytic"},
+      "1000": {"value": -15.0515, "tolerance": 0.5, "source": "analytic"},
+      "8000": {"value": -15.0515, "tolerance": 0.5, "source": "analytic"}
+    },
+    "silence": {
+      "20": {"value": null, "tolerance": 0, "source": "analytic"},
+      "1000": {"value": null, "tolerance": 0, "source": "analytic"},
+      "20000": {"value": null, "tolerance": 0, "source": "analytic"}
+    }
+  }
+}

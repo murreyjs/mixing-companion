@@ -54,6 +54,15 @@ def sine(rng: np.random.Generator, frames: int, *, freq: float, peak_db: float) 
     return _db(peak_db) * np.sin(2 * np.pi * freq * _time(frames))
 
 
+def tones(
+    rng: np.random.Generator, frames: int, *, freqs: tuple[float, ...], peak_db: float
+) -> np.ndarray:
+    """A sum of sines, each starting at phase 0 with peak amplitude `peak_db` dBFS."""
+    del rng
+    t = _time(frames)
+    return _db(peak_db) * np.sum([np.sin(2 * np.pi * f * t) for f in freqs], axis=0)
+
+
 def square(rng: np.random.Generator, frames: int, *, freq: float, peak_db: float) -> np.ndarray:
     """A square wave at `peak_db` dBFS: +peak for the first half of each period, -peak for the
     second. `freq` must divide the sample rate into an even number of samples."""
@@ -203,6 +212,12 @@ CASES: tuple[Case, ...] = (
         13,
         3.0,
         dual_mono(partial(sine, freq=1000.0, peak_db=-23.0)),
+    ),
+    Case(
+        "tones_63_1k_8k_m12dbfs",
+        14,
+        2.0,
+        mono(partial(tones, freqs=(63.0, 1000.0, 8000.0), peak_db=-12.0)),
     ),
     Case("square_1k_0dbfs", 12, 1.0, mono(partial(square, freq=1000.0, peak_db=0.0))),
     Case("white_noise_m20dbfs", 3, 2.0, mono(partial(white_noise, rms_db=-20.0))),
