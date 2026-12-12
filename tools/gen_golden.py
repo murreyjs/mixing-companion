@@ -198,6 +198,12 @@ class Case:
 CASES: tuple[Case, ...] = (
     Case("sine_1k_0dbfs", 1, 2.0, mono(partial(sine, freq=1000.0, peak_db=0.0))),
     Case("sine_1k_m20dbfs", 2, 2.0, mono(partial(sine, freq=1000.0, peak_db=-20.0))),
+    Case(
+        "sine_1k_m23dbfs_stereo",
+        13,
+        3.0,
+        dual_mono(partial(sine, freq=1000.0, peak_db=-23.0)),
+    ),
     Case("square_1k_0dbfs", 12, 1.0, mono(partial(square, freq=1000.0, peak_db=0.0))),
     Case("white_noise_m20dbfs", 3, 2.0, mono(partial(white_noise, rms_db=-20.0))),
     Case("pink_noise_stereo_m20dbfs", 4, 3.0, independent(partial(pink_noise, rms_db=-20.0))),

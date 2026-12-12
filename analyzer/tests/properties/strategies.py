@@ -20,10 +20,13 @@ MAX_GAIN_DB = 20 * np.log10(1 / MAX_PEAK)  # +6.02 dB
 
 
 @st.composite
-def stereo_signals(draw: st.DrawFn) -> Audio:
-    """A stereo noise and sine mixture with a peak between -40 and -6 dBFS."""
+def stereo_signals(
+    draw: st.DrawFn, min_seconds: float = MIN_SECONDS, max_seconds: float = MAX_SECONDS
+) -> Audio:
+    """A stereo noise and sine mixture with a peak between -40 and -6 dBFS, lasting between
+    `min_seconds` and `max_seconds`."""
     seed = draw(st.integers(min_value=0, max_value=2**32 - 1))
-    seconds = draw(st.floats(min_value=MIN_SECONDS, max_value=MAX_SECONDS))
+    seconds = draw(st.floats(min_value=min_seconds, max_value=max_seconds))
     peak_db = draw(st.floats(min_value=-40.0, max_value=-6.03))
     noise_share = draw(st.floats(min_value=0.0, max_value=1.0))
     side_share = draw(st.floats(min_value=0.0, max_value=1.0))

@@ -1,0 +1,16 @@
+{
+  "cases": {
+    "sine_1k_m23dbfs_stereo": {
+      "integrated_lufs": {"value": -23.0, "tolerance": 0.1, "source": "analytic"},
+      "short_term_lufs_max": {"value": -23.0, "tolerance": 0.1, "source": "analytic"}
+    },
+    "sine_1k_m20dbfs": {
+      "integrated_lufs": {"value": -23.0103, "tolerance": 0.1, "source": "analytic"},
+      "short_term_lufs_max": {"value": null, "tolerance": 0, "source": "analytic"}
+    },
+    "silence": {
+      "integrated_lufs": {"value": null, "tolerance": 0, "source": "analytic"},
+      "short_term_lufs_max": {"value": null, "tolerance": 0, "source": "analytic"}
+    }
+  }
+}
