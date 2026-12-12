@@ -38,7 +38,7 @@ def stereo_sine(segments: list[tuple[float, float]], rate: int = RATE) -> Audio:
 
 def response_db(sos: NDArray[np.float64], rate: int) -> NDArray[np.float64]:
     _, h = sosfreqz(sos, worN=CHECK_HZ, fs=rate)  # pyright: ignore[reportUnknownVariableType]
-    return 20 * np.log10(np.abs(np.asarray(h)))
+    return 20 * np.log10(np.abs(np.asarray(h, dtype=np.complex128)))  # pyright: ignore[reportUnknownArgumentType]
 
 
 def test_loudness_is_named_versioned_and_registered_after_crest() -> None:
