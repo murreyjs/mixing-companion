@@ -45,7 +45,7 @@ The F3 alignment runs use a small Live 11 set. It isn't committed. Rebuild it as
 
 3. **Set Live up.** Turn on Options > Delay Compensation. Set the tempo to 120 BPM, and loop bars 1–5 (4 bars, 8 s at 120 BPM).
 4. **Add the two plain tracks.** Make audio tracks A and B. Put the clip on both at bar 1 with Warp off, and set monitoring to Off. Put an MC Probe last in each chain.
-5. **Add the latency track.** Make track C the same way, and put Glue Compressor before its probe. Set Lookahead to 3 ms, Threshold to 0 dB, Makeup to 0 dB and Dry/Wet to 100%.
+5. **Add the latency track.** Make track C the same way, and put Compressor before its probe. Expand the device to reach Lookahead and set it to 10 ms. Set Threshold to 0 dB, Makeup to 0 dB and Dry/Wet to 100%.
 6. **Note which probe is which.** Each probe's Probe ID parameter shows its tag. `capture.json` lists the same `probe_tag` for each WAV.
 
 To capture and measure, run from `analyzer/`:

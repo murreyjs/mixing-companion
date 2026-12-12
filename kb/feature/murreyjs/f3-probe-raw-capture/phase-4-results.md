@@ -13,7 +13,7 @@
 - **Audio interface and driver:** _to record_.
 - **Test set:** built from the steps in `probe/README.md` (Click test set).
 - **Delay Compensation:** on.
-- **Probe tags:** track A `_`, track B `_`, track C (Glue Compressor, Lookahead 3 ms) `_`.
+- **Probe tags:** track A `_`, track B `_`, track C (Compressor, Lookahead 10 ms) `_`.
 
 Each run follows the same steps:
 
@@ -39,7 +39,7 @@ The A–C and B–C columns are the latency track against the plain tracks.
 
 ## Latency Compensation (Decision 5)
 
-- **Expected device latency:** 3 ms Lookahead, about 144 samples at 48 kHz. Live's device title bar or the track delay shows the exact value: _to record_.
+- **Expected device latency:** 10 ms Lookahead, about 480 samples at 48 kHz. The exact value: _to record_.
 - **Measured offset of C:** _to record_.
 - **Finding:** _to record_. Either Live compensates (offset 0 within tolerance), or the offset equals the device latency.
 - **Offset source:** _to record_. If Live doesn't compensate, record whether the LOM exposes device latency, as checked with a throwaway `live.object` patch, and rerun with `--offset`.
