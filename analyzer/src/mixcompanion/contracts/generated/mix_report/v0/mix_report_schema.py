@@ -123,6 +123,10 @@ class TransientStats(BaseModel):
     """
     Transients per second.
     """
+    strength_db: float | None = None
+    """
+    Median attack-to-sustain ratio in dB (docs/measurements.md). Null when no transient was detected. Added in 0.2.0.
+    """
 
 
 class Band(BaseModel):
