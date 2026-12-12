@@ -70,7 +70,14 @@ bool contentsMatch (const mc::BlockStamp& stamp, const std::vector<float>& inter
             const auto expected = Block::expectedSample (stamp.sequence, ch, i);
             const auto actual = interleaved[static_cast<std::size_t> (i) * stamp.channelCount + ch];
             if (std::bit_cast<std::uint32_t> (expected) != std::bit_cast<std::uint32_t> (actual))
+            {
+                // Says where, in case a mismatch only shows up on one CI runner.
+                UNSCOPED_INFO ("block " << stamp.sequence << " frame " << i << " channel " << ch
+                                        << ": expected bits "
+                                        << std::bit_cast<std::uint32_t> (expected) << ", got "
+                                        << std::bit_cast<std::uint32_t> (actual));
                 return false;
+            }
         }
     return true;
 }

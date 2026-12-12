@@ -64,7 +64,8 @@ if(PROBE_BUILD_PLUGIN)
         AU_MAIN_TYPE kAudioUnitType_Effect)
 
     set(PROBE_SOURCES src/PluginProcessor.cpp src/ProbeMessages.cpp src/Sender.cpp)
-    set(PROBE_DEFINITIONS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+    # NOMINMAX: Sender.cpp includes <winsock2.h>, whose min and max macros break std::min.
+    set(PROBE_DEFINITIONS JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 NOMINMAX)
 
     target_sources(MCProbe PRIVATE ${PROBE_SOURCES})
     target_compile_definitions(MCProbe PUBLIC ${PROBE_DEFINITIONS})

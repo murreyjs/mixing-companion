@@ -13,6 +13,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <nlohmann/json.hpp>
 
+#include <atomic>
+
 #if JUCE_WINDOWS
 #include <winsock2.h>
 #else
@@ -460,11 +462,28 @@ TEST_CASE ("a host write to Probe ID is put back", "[sender]")
     REQUIRE (parameter != nullptr);
     const auto tag = ProbeAudioProcessor::probeTagFor (processor.getInstanceId());
 
+    // The sender may put the tag back before this thread can read the write back, so a
+    // listener records that the write happened.
+    struct WriteSeen final : juce::AudioProcessorParameter::Listener
+    {
+        float target = 0.0f;
+        std::atomic<bool> seen{ false };
+        void parameterValueChanged (int, float value) override
+        {
+            if (juce::exactlyEqual (value, target))
+                seen.store (true);
+        }
+        void parameterGestureChanged (int, bool) override {}
+    } listener;
+
     const auto wrong = tag == 0 ? 1 : 0;
-    parameter->setValueNotifyingHost (parameter->convertTo0to1 (static_cast<float> (wrong)));
-    REQUIRE (parameter->get() == wrong);
+    listener.target = parameter->convertTo0to1 (static_cast<float> (wrong));
+    parameter->addListener (&listener);
+    parameter->setValueNotifyingHost (listener.target);
+    CHECK (listener.seen.load());
 
     CHECK (waitFor ([&] { return parameter->get() == tag; }, 1500));
+    parameter->removeListener (&listener);
 }
 
 TEST_CASE ("the probe shuts down promptly whatever the sender is doing", "[sender]")

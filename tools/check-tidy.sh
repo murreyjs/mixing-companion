@@ -41,6 +41,10 @@ clang_tidy=(uvx -q --from "clang-tidy==$CLANG_TIDY_VERSION" clang-tidy --extra-a
 if [[ "$(uname -s)" == "Darwin" ]]; then
   # The PyPI clang-tidy isn't Apple's, so it doesn't find the SDK's C++ headers on its own.
   clang_tidy+=("--extra-arg=-isysroot$(xcrun --show-sdk-path)")
+  # Newer SDKs (Xcode 26) mark libc++ extensions such as char_traits<unsigned char>, which
+  # nlohmann/json uses, deprecated in a way upstream clang reports and Apple clang doesn't.
+  # This hides libc++'s own deprecations only; the real builds still compile with warnings on.
+  clang_tidy+=("--extra-arg=-D_LIBCPP_DISABLE_DEPRECATION_WARNINGS")
 fi
 
 "${clang_tidy[@]}" -p "$build_dir" --quiet "${files[@]}"
