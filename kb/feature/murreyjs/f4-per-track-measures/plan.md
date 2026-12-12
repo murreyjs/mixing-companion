@@ -143,9 +143,9 @@ LOW.
 
 ### Success Criteria
 
-- [ ] Loudness goldens and the EBU 3341 cases pass within 0.1 LU.
-- [ ] Integrated loudness matches pyloudnorm within 0.05 LU at three sample rates.
-- [ ] Loudness property tests pass.
+- [x] Loudness goldens and the EBU 3341 cases pass within 0.1 LU.
+- [x] Integrated loudness matches pyloudnorm within 0.05 LU at three sample rates.
+- [x] Loudness property tests pass.
 
 ### Explicitly Deferred
 
