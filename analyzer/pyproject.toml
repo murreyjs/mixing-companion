@@ -29,6 +29,8 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Lets tests import shared helpers as tests.golden.harness and tests.properties.strategies.
+pythonpath = ["."]
 addopts = [
     "--import-mode=importlib",
     "--cov=mixcompanion",
@@ -48,6 +50,10 @@ extend-exclude = ["src/mixcompanion/contracts/generated"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+# Fixed, so the import order doesn't depend on which modules exist yet.
+known-first-party = ["mixcompanion", "tests"]
 
 [tool.pyright]
 include = ["src", "tests"]

@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.1.0",
+  "schema_version": "0.2.0",
   "meta": {
     "report_id": "5d0c1b8e-2f4a-4c3b-9e7d-1a2b3c4d5e6f",
     "analyzer_version": "0.1.0",
@@ -102,7 +102,8 @@
         "correlation": 1.0,
         "transients": {
           "count": 16,
-          "rate_per_second": 2.07
+          "rate_per_second": 2.07,
+          "strength_db": 4.1
         },
         "band_energies": [
           {
@@ -150,7 +151,8 @@
         "correlation": 0.99,
         "transients": {
           "count": 4,
-          "rate_per_second": 0.52
+          "rate_per_second": 0.52,
+          "strength_db": 2.3
         },
         "band_energies": [
           {
@@ -198,7 +200,8 @@
         "correlation": 0.61,
         "transients": {
           "count": 24,
-          "rate_per_second": 3.1
+          "rate_per_second": 3.1,
+          "strength_db": 6.8
         },
         "band_energies": [
           {

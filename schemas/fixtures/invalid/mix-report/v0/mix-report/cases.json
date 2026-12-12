@@ -54,5 +54,9 @@
   "measure-name-pattern.json": {
     "pointer": "/meta/measure_versions",
     "reason": "measure names are snake_case"
+  },
+  "strength-db-not-number.json": {
+    "pointer": "/tracks/0/summary/transients/strength_db",
+    "reason": "strength_db is a number or null"
   }
 }
