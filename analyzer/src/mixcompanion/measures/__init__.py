@@ -18,9 +18,10 @@ from mixcompanion.measures.bands import BAND_ENERGIES
 from mixcompanion.measures.base import Measurement
 from mixcompanion.measures.crest import CREST
 from mixcompanion.measures.loudness import LOUDNESS
+from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
 
-REGISTRY: tuple[Measurement[Any], ...] = (CREST, LOUDNESS, BAND_ENERGIES, TRANSIENTS)
+REGISTRY: tuple[Measurement[Any], ...] = (CREST, LOUDNESS, BAND_ENERGIES, TRANSIENTS, STEREO)
 
 
 def measure_versions(
