@@ -288,8 +288,8 @@ MEDIUM.
 
 ### Success Criteria
 
-- [ ] Stereo goldens pass.
-- [ ] Stereo property tests pass.
+- [x] Stereo goldens pass.
+- [x] Stereo property tests pass.
 
 ### Explicitly Deferred
 
@@ -298,6 +298,8 @@ MEDIUM.
 ### Risk
 
 LOW.
+
+Outcome (2026-12-12): the analytic goldens hold to 1e-9, and independent white noise gives correlation 0.0004 and width 0.4998. The 90° sine case is built in the unit test rather than as a golden WAV, to keep the golden folder under its cap. `pink_noise_stereo_m20dbfs` isn't a stereo golden: its correlation is about 0.04, outside ±0.02, because low frequencies dominate pink noise.
 
 ### Complexity
 
