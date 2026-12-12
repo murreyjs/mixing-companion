@@ -76,6 +76,11 @@ if(PROBE_BUILD_PLUGIN)
     # Processor tests: a Catch2 console app that compiles the processor with its own copy of
     # the JUCE modules. AllocationCounter.cpp replaces the global operator new for this program
     # only, to check that processBlock never allocates.
+    # The harness host's script and play head (F3 Phase 5), shared by the harness and its tests.
+    set(HARNESS_SOURCES harness/HarnessScript.cpp harness/ScriptedPlayHead.cpp)
+    set(HOSTED_DEFINITIONS ${PROBE_DEFINITIONS} JucePlugin_Name="MC Probe"
+        JucePlugin_VersionString="${PROJECT_VERSION}")
+
     juce_add_console_app(ProbeTests PRODUCT_NAME "ProbeTests")
     target_sources(ProbeTests PRIVATE
         tests/AllocationCounter.cpp
@@ -84,11 +89,14 @@ if(PROBE_BUILD_PLUGIN)
         tests/PassThroughTest.cpp
         tests/ProcessorCaptureTest.cpp
         tests/SenderTest.cpp
-        ${PROBE_SOURCES})
-    target_include_directories(ProbeTests PRIVATE src tests)
-    target_compile_definitions(ProbeTests PRIVATE ${PROBE_DEFINITIONS} JucePlugin_Name="MC Probe"
-        JucePlugin_VersionString="${PROJECT_VERSION}"
-        MC_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../schemas/fixtures")
+        tests/harness/HarnessScriptTest.cpp
+        tests/harness/ScriptedPlayHeadTest.cpp
+        ${PROBE_SOURCES}
+        ${HARNESS_SOURCES})
+    target_include_directories(ProbeTests PRIVATE src tests harness)
+    target_compile_definitions(ProbeTests PRIVATE ${HOSTED_DEFINITIONS}
+        MC_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../schemas/fixtures"
+        MC_E2E_SCRIPTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../tests/e2e/scripts")
     target_link_libraries(ProbeTests
         PRIVATE juce::juce_audio_processors Catch2::Catch2WithMain nlohmann_json::nlohmann_json
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
@@ -97,6 +105,7 @@ if(PROBE_BUILD_PLUGIN)
     if(NOT MSVC)
         set_source_files_properties(tests/IdentityTest.cpp tests/PassThroughTest.cpp
             tests/MessagesTest.cpp tests/ProcessorCaptureTest.cpp tests/SenderTest.cpp
+            tests/harness/HarnessScriptTest.cpp tests/harness/ScriptedPlayHeadTest.cpp
             TARGET_DIRECTORY ProbeTests
             PROPERTIES COMPILE_OPTIONS -Wno-float-equal)
     endif()
@@ -104,6 +113,16 @@ if(PROBE_BUILD_PLUGIN)
     # The sender tests set their own port.
     add_test(NAME ProbeProcessor COMMAND ProbeTests)
     set_tests_properties(ProbeProcessor PROPERTIES ENVIRONMENT MC_PROBE_PORT=0)
+
+    # Harness host (F3 Phase 5, goals.md Decision 10): hosts the processor directly, with a
+    # scripted play head, and streams to a real analyzer. tests/e2e/capture.sh drives it.
+    juce_add_console_app(ProbeHarness PRODUCT_NAME "ProbeHarness")
+    target_sources(ProbeHarness PRIVATE harness/Main.cpp ${PROBE_SOURCES} ${HARNESS_SOURCES})
+    target_include_directories(ProbeHarness PRIVATE src harness)
+    target_compile_definitions(ProbeHarness PRIVATE ${HOSTED_DEFINITIONS})
+    target_link_libraries(ProbeHarness
+        PRIVATE juce::juce_audio_processors juce::juce_audio_formats
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 endif()
 
 # Contract tests (F2): Protocol.h against the shared probe frame fixtures. No JUCE, so they build
