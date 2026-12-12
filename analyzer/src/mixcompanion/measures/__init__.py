@@ -15,8 +15,9 @@ from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import (
     Status,
 )
 from mixcompanion.measures.base import Measurement
+from mixcompanion.measures.crest import CREST
 
-REGISTRY: tuple[Measurement[Any], ...] = ()
+REGISTRY: tuple[Measurement[Any], ...] = (CREST,)
 
 
 def measure_versions(

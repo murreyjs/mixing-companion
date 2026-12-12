@@ -59,7 +59,9 @@ def test_digital_silence_of_any_length_gives_none(frames: int, channels: int) ->
 @settings(max_examples=50, deadline=None)
 @given(
     samples=st.lists(
-        st.floats(min_value=-1.0, max_value=1.0, allow_nan=False),
+        # 32-bit floats, as in any real file: float64 values below about 1e-154 square to 0 and
+        # count as silence (see the crest module docstring).
+        st.floats(min_value=-1.0, max_value=1.0, allow_nan=False, width=32),
         min_size=1,
         max_size=8,
     ).filter(lambda xs: any(x != 0.0 for x in xs))
