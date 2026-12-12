@@ -38,7 +38,12 @@ if [[ ! -x "$binary" ]]; then
     rm -f "$zip"; exit 1
   fi
 
-  unzip -q -o "$zip" -d "$dest"
+  if command -v unzip > /dev/null; then
+    unzip -q -o "$zip" -d "$dest"
+  else
+    # Newer Windows runners' Git Bash has no unzip; Windows' own tar.exe (bsdtar) reads zips.
+    "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$zip")" -C "$(cygpath -w "$dest")"
+  fi
   rm -f "$zip"
 fi
 

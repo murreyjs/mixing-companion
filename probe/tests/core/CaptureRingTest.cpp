@@ -44,10 +44,13 @@ struct Block
         }
     }
 
+    // A whole number below 2^24 converts to float exactly, so the producer and the checker
+    // get the same bits from any compiler. (A float sum can round differently where it's
+    // inlined: GCC 15 on CI was 1 ULP off.) Tests use at most 2 channels and 2048 frames.
     static float expectedSample (std::uint64_t sequence, std::uint16_t ch, std::uint32_t i)
     {
-        return static_cast<float> (sequence % 100000) + static_cast<float> (ch) * 0.5f
-               + static_cast<float> (i) * 1.0e-3f;
+        const auto whole = ((sequence % 2048U) << 12U) | (std::uint64_t{ ch } << 11U) | (i % 2048U);
+        return static_cast<float> (whole);
     }
 };
 
