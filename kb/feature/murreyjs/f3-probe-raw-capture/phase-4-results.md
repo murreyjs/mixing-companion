@@ -34,7 +34,9 @@ A positive offset means probe B is late against probe A. The tolerance is ±1 sa
 | r3 | 48 kHz | 1024 | steady 120 BPM, `--offset C=480` | +0.0 | +0.0 | +0.0 | 0/0/0 | PASS |
 | r4 | 44.1 kHz | 256 | steady 120 BPM, no offset | +0.0 | +441.0 | +441.0 | 0/0/0 | A–B PASS; C late by 441 (10 ms at 44.1 kHz) |
 | r5 | 48 kHz | 256 | tempo automation inside the loop (120 to 90 BPM), `--offset C=480` | +0.0 | +0.0 | +0.0 | 0/32/0 | Alignment PASS; capture broken by play-head jumps (see Observations) |
-| r6 | 48 kHz | 256 then 512 | buffer size changed with Live running, then captured again | | | | | |
+| r5 rerun | 48 kHz | 256 | after the fix (`195bce9`): 120 down to 90 BPM, then flat; `--offset C=480` | +0.0 | +0.0 | +0.0 | 0/0/0 | PASS. Pass 475,450 samples; clicks exactly 24,000 apart in every WAV |
+| r5b | 48 kHz | 256 | after the fix: 120 down to 90 BPM at bar 3, back up to 120 at bar 5; `--offset C=480` | +0.0 | +0.0 | +0.0 | 0/0/0 | PASS. Pass 441,909 samples before trimming (about 441,900 expected); clicks exactly 24,000 apart |
+| r6 | 48 kHz | 256 then 512 | r6a at 256 with Live playing; buffer changed to 512 without stopping; r6b captured; `--offset C=480` | +0.0, +0.0 | +0.0, +0.0 | +0.0, +0.0 | 0/0/0 both | PASS. Probes kept their UUIDs across the change |
 
 The A–C and B–C columns are the latency track against the plain tracks.
 
@@ -79,6 +81,7 @@ If Live hides the parameter, try the Decision 3 fallbacks in order: the paramete
   - Every probe gets the same values, so probes still line up with each other. But the aligner reads each jump as a gap and fills it with silence: r5 had 32 gaps and 36,070 inserted samples per probe.
   - At a steady tempo, the sample position advances exactly by the block size, so r1–r4 aren't affected.
   - **Consequence:** Decision 7's "sample positions don't depend on tempo" doesn't hold in Live 11. The aligner can't treat `time_in_samples` as a continuous timeline when the tempo changes.
+  - **Fix:** Decision 7 was updated on 2026-12-11. The aligner now places blocks end to end and finds wraps from `ppq_position` (TDD: `bdb2501` RED, `195bce9` GREEN). The r5 rerun and r5b, which ramps the tempo up as well as down, have no gaps and keep every click exactly 0.5 s apart.
 
 ## Decision
 
