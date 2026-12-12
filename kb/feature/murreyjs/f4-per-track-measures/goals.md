@@ -55,7 +55,7 @@ F4 is the first time the analyzer measures audio. Every later feature builds on 
 
 - Deterministic: the same files and arguments give the same report, apart from `report_id` and `created_at`.
 - Each measurement module documents its definition (windows, filters, constants and units) in its docstring, and these docstrings are what F11 ports.
-- Speed: analyzing a 16-track, 30-second, 48 kHz stereo set takes under 10 seconds on the developer's Mac. This isn't a gate (ADR-005: iteration speed matters more), but a regression above that is recorded.
+- Speed: analyzing a 16-track, 30-second, 48 kHz stereo set takes under 10 seconds on the developer's Mac. This isn't a gate (ADR-005: iteration speed matters more), but a regression above that is recorded. Recorded in Phase 4 (2026-12-12): band energies alone take about 1.07 s per 30-second stereo track, about 17 s for 16 tracks. Running the low bands at a reduced sample rate is the likely fix, left for later.
 - Every new dependency has a `THIRD_PARTY.md` row. librosa isn't added (Decision 8).
 - pyright strict and ruff pass on all new code.
 
@@ -72,7 +72,7 @@ F4 is the first time the analyzer measures audio. Every later feature builds on 
   - gain: a gain of g dB moves every dB value (loudness, peak, RMS, band energies) by exactly g, within float tolerance, and leaves crest, correlation, width, transient count and transient strength unchanged. Loudness is checked above the absolute gate.
   - polarity: flipping one channel flips the sign of correlation
   - channel swap: swapping L and R leaves every measurement unchanged
-  - time shift: leading silence doesn't change peak, correlation or band energies of a stationary signal beyond tolerance. Crest isn't in this list: whole-file RMS drops when silence is added, so crest rises (Decision 4).
+  - time shift: leading silence doesn't change peak or correlation of a stationary signal beyond tolerance. Crest isn't in this list: whole-file RMS drops when silence is added, so crest rises (Decision 4). Band energies are whole-file means too, so leading silence lowers every band by exactly `10·log10(new length / old length)`, and the property test checks that instead (changed in Phase 4, approved 2026-12-12).
   - silence and very short files give `null` (or zero counts), never an exception or a NaN
 - The CLI's output validates against `schemas/mix-report/v0/mix-report.schema.json` with `jsonschema` (Draft 2020-12, format checking on), using the F2 contract test registry.
 

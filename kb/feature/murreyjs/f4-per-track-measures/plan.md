@@ -191,9 +191,9 @@ MEDIUM.
 
 ### Success Criteria
 
-- [ ] Band goldens pass within the stated tolerances.
-- [ ] Band property tests pass.
-- [ ] `BANDS` is importable and documented as the shared layout.
+- [x] Band goldens pass within the stated tolerances.
+- [x] Band property tests pass.
+- [x] `BANDS` is importable and documented as the shared layout.
 
 ### Explicitly Deferred
 
