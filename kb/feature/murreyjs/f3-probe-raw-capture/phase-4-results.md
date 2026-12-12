@@ -2,15 +2,15 @@
 
 **Author:** Joseph Murrey<br>
 **Date Started:** 2026-12-10<br>
-**Status:** in-progress
+**Status:** completed, awaiting review
 
 ---
 
 ## Setup
 
 - **Host:** Live 11 Suite on macOS, with its bundled Max 8.
-- **Live version:** _to record_.
-- **Audio interface and driver:** _to record_.
+- **Live version:** 11.3.43.
+- **Audio interface and driver:** MacBook Pro Speakers (Core Audio), switched between 48 and 44.1 kHz in Live's preferences.
 - **Test set:** built from the steps in `probe/README.md` (Click test set).
 - **Delay Compensation:** on.
 - **Probe tags:** read from `capture.json`, since Live doesn't show the Probe ID parameter (see Identity). Plain tracks: A `959460` and B `477402`. Track C (Compressor, Lookahead 10 ms): `485309`, picked out by its offset.
@@ -72,7 +72,7 @@ The check, for each format:
 
 | Probes | Rate | Buffer | Length | Dropped frames | Sequence gaps | Gaps | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 8 | 48 kHz | 128 | 60 s | | | | |
+| 8 | 48 kHz | 128 | 60 s (2,880,000 samples) | 0 on all 8 | 0 on all 8 | 0 on all 8 | PASS, about 3.1 MB/s of float audio |
 
 ## Observations
 
@@ -87,4 +87,10 @@ The check, for each format:
 
 ## Decision
 
-_Go or stop, following the plan's "After Phase 4" decision point._
+**Go.** Every run is within ±1 sample (all are +0.0) once track C has its latency offset, at 64, 256, 512 and 1024 samples, 44.1 and 48 kHz, through tempo ramps both ways and a buffer change while playing. The offset is exactly the upstream device latency, and the Live API reports that latency, so no wider tolerance or `plugin~` fallback is needed.
+
+Carried forward:
+
+- **Identity:** Live hides the non-automatable Probe ID. Making it automatable is the next option. Following the decision point, this is a §6 Q1 follow-up for F7, not a capture blocker.
+- **AU:** the in-Live AU checks are deferred to F12.
+- **`--seconds` under tempo changes:** the CLI still uses Live's sample positions to decide when N seconds have passed, so under tempo automation it can stop a little early or late. That's an edge case, since the developer works at a constant tempo.
