@@ -42,10 +42,10 @@ The A–C and B–C columns are the latency track against the plain tracks.
 
 ## Latency Compensation (Decision 5)
 
-- **Expected device latency:** 10 ms Lookahead, about 480 samples at 48 kHz. The exact value: _to record_.
-- **Measured offset of C:** _to record_.
-- **Finding:** _to record_. Either Live compensates (offset 0 within tolerance), or the offset equals the device latency.
-- **Offset source:** _to record_. If Live doesn't compensate, record whether the LOM exposes device latency, as checked with a throwaway `live.object` patch, and rerun with `--offset`.
+- **Expected device latency:** 10 ms Lookahead. The LOM reports the Compressor's `latency_in_samples` as **480** at 48 kHz.
+- **Measured offset of C:** +480.0 samples at 48 kHz (r1) and +441.0 at 44.1 kHz (r4), with no offset applied. With `--offset C=480`, r2, r3, r5, r5b and r6 are all +0.0.
+- **Finding:** Live 11 does **not** shift the play head for latency upstream of the probe. Delay Compensation lines the tracks up after the device chain, so a probe hears its track late by the sum of the latencies before it.
+- **Offset source:** the Live API. A throwaway `live.object` patch read `latency_in_samples` 480 on the Compressor and 0 on MC Probe. F7's companion device can sum the device latencies before each probe on its track and send them as offsets. That is source 1 in Decision 5, so no calibration impulse is needed. Until F7, `--offset` covers the manual case.
 
 ## Identity (Decision 3, REQ-5)
 
@@ -58,10 +58,12 @@ The check, for each format:
 
 | Format | Shown without Configure Mode | Read through the LOM | Value matches `probe_tag` | Fallback used |
 | --- | --- | --- | --- | --- |
-| VST3 | | | | |
-| AU | | | | |
+| VST3 | No. The device panel only offers Configure, which needs a plug-in window, and the probe has none. | No. `get parameters` returns a single id (130), presumably Live's own Device On. | — | None worked; see below |
+| AU | Deferred | Deferred | Deferred | — |
 
-If Live hides the parameter, try the Decision 3 fallbacks in order: the parameter's display string, then the plug-in's name.
+- **VST3 finding:** Live 11 leaves the non-automatable Probe ID parameter out of both the device panel and the LOM. The Decision 3 fallbacks don't help: there's no parameter whose display string could carry the tag, and the LOM `name` is the plug-in's name ("MC Probe"), which is the same for every instance.
+- **Next option (not part of Phase 4):** make Probe ID automatable. Live should then list it, and the probe already resets the value if a host writes to it. Following the plan's decision point, identity becomes a §6 Q1 follow-up owned by F7 unless it's picked up earlier.
+- **AU: deferred on 2026-12-12.** macOS didn't register the component, so Live's AU scan never saw it. That held in both the user and the system Components folders, and before and after ad-hoc signing. Other user-folder AUs were missing from `auval -a` too, while `auval -v aufx Mcpb Mxcp` passes. The developer uses VST3, and distribution isn't a concern yet, so the AU check waits for F12.
 
 ## Bandwidth (NFR)
 
