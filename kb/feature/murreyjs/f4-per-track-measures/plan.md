@@ -96,8 +96,8 @@ MEDIUM: the dependency conflict with F3 (see Risk Mitigation).
 
 ### Success Criteria
 
-- [ ] Crest goldens pass within 0.01 dB.
-- [ ] Crest property tests pass.
+- [x] Crest goldens pass within 0.01 dB.
+- [x] Crest property tests pass.
 
 ### Explicitly Deferred
 
