@@ -19,8 +19,7 @@ from mixcompanion.measures.transients import (
 
 RATE = 48_000
 CONSTANTS = (
-    "FAST_ATTACK_MS",
-    "FAST_RELEASE_MS",
+    "FAST_MS",
     "SLOW_MS",
     "THRESHOLD_DB",
     "FLOOR_DBFS",
