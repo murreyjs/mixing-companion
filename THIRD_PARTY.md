@@ -20,6 +20,11 @@ JUCE is also available under AGPLv3, which this project doesn't use.
 | --- | --- | --- | --- |
 | [JUCE](https://juce.com) | probe | JUCE 8 EULA, Starter tier (see above). Bundled modules carry their own permissive licenses (listed in JUCE's `LICENSE.md`). | Plug-in framework. Fetched by CMake `FetchContent`, pinned to 8.0.17-security by hash. Compiled into the probe. |
 | [pydantic](https://docs.pydantic.dev) | analyzer | MIT | Runtime models generated from `schemas/` (F2). |
+| [numpy](https://numpy.org) | analyzer | BSD-3-Clause (wheels bundle OpenBLAS and other code under 0BSD, MIT, Zlib and CC0-1.0) | Arrays and DSP for the measurements (F4). |
+| [scipy](https://scipy.org) | analyzer | BSD-3-Clause (wheels bundle code under other permissive licenses, listed in its `LICENSE.txt`) | Filter design and filtering (`scipy.signal`) for loudness, band energies and transients (F4). |
+| [soundfile](https://github.com/bastibe/python-soundfile) | analyzer | BSD-3-Clause. Its wheels bundle libsndfile, which is LGPL-2.1-or-later and loaded as a shared library. | Reads WAV and other audio files for analysis (F4). |
+| [hypothesis](https://hypothesis.works) | analyzer (dev) | MPL-2.0 | Property tests for the measurements (F4). |
+| [pyloudnorm](https://github.com/csteinmetz1/pyloudnorm) | analyzer (dev) | MIT | Test-only oracle for integrated loudness (F4 Decision 3). Not used at runtime. |
 | [jsonschema](https://github.com/python-jsonschema/jsonschema) | analyzer (dev) | MIT | Validates contract fixtures against the JSON Schemas (2020-12). The `format-nongpl` extra adds format checks (date-time, URI) with non-GPL libraries only. |
 | [datamodel-code-generator](https://github.com/koxudaxi/datamodel-code-generator) | analyzer (dev) | MIT | Generates the pydantic models in `analyzer/src/mixcompanion/contracts/generated/` from `schemas/`, run by `tools/codegen.sh`. |
 | [Catch2](https://github.com/catchorg/Catch2) | probe (test) | BSL-1.0 | Test framework for the probe's contract tests (F2). Fetched by CMake `FetchContent`, pinned to v3.16.1 by hash. Not linked into the plug-in. |
