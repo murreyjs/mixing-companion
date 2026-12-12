@@ -50,10 +50,10 @@ Phase 1 adds the dependencies, the mix report schema bump and the shared scaffol
 
 ### Success Criteria
 
-- [ ] The mix report is at 0.2.0 with fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
-- [ ] The new dependencies are installed and have `THIRD_PARTY.md` rows, and the checker passes.
-- [ ] `read_audio`, `read_set`, the registry and the golden harness exist and have tests.
-- [ ] The golden generator reproduces its checksums.
+- [x] The mix report is at 0.2.0 with fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
+- [x] The new dependencies are installed and have `THIRD_PARTY.md` rows, and the checker passes.
+- [x] `read_audio`, `read_set`, the registry and the golden harness exist and have tests.
+- [x] The golden generator reproduces its checksums.
 
 ### Explicitly Deferred
 
