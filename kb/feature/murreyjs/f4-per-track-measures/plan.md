@@ -88,8 +88,8 @@ MEDIUM: the dependency conflict with F3 (see Risk Mitigation).
 ### Testing
 
 - Goldens, all analytic:
-  - a 1 kHz sine at −6 dBFS peak gives a peak of −6.00, an RMS of −9.01 and a crest of 3.01 dB
-  - a full-scale square wave gives a crest of 0 dB
+  - 1 kHz sines at 0 and −20 dBFS peak give RMS 3.01 dB below the peak and a crest of 3.01 dB (the existing cases cover what a −6 dBFS sine would)
+  - a full-scale square wave (new case `square_1k_0dbfs`) gives a crest of 0 dB
   - an impulse in silence gives the analytic peak and RMS for its length
   - silence gives `None`
 - Properties: the gain shift on peak and RMS, crest unchanged by gain, channel swap, and leading silence leaves the peak unchanged.
