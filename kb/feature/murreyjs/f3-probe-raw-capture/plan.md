@@ -313,9 +313,9 @@ The spec is F3 in `docs/IMPLEMENTATION.md` §3. The choices are the Decisions in
 
 ### Success Criteria
 
-- [ ] The end-to-end test passes locally and in CI on macOS and Windows.
-- [ ] The clang-tidy CI job passes.
-- [ ] All existing CI jobs stay green.
+- [x] The end-to-end test passes locally and in CI on macOS and Windows.
+- [x] The clang-tidy CI job passes.
+- [x] All existing CI jobs stay green.
 
 ### Explicitly Deferred
 
