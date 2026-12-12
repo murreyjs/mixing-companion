@@ -34,7 +34,7 @@ cmake "${configure_args[@]}" >/dev/null
 
 files=()
 while IFS= read -r f; do files+=("$f"); done < <(git ls-files --cached --others --exclude-standard \
-  'probe/src/*.cpp' 'probe/tests/*.cpp')
+  'probe/src/*.cpp' 'probe/tests/*.cpp' 'probe/harness/*.cpp')
 
 # Catch2's test macros use __COUNTER__, which clang 23 reports under -Wpedantic as a C2y extension.
 clang_tidy=(uvx -q --from "clang-tidy==$CLANG_TIDY_VERSION" clang-tidy --extra-arg=-Wno-c2y-extensions)

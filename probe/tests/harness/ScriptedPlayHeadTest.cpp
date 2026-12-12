@@ -63,6 +63,7 @@ std::vector<Seen> playAll (ScriptedPlayHead& head)
 std::vector<int> frames (const std::vector<Seen>& seen)
 {
     std::vector<int> out;
+    out.reserve (seen.size());
     for (const auto& s : seen)
         out.push_back (s.block.frames);
     return out;
@@ -71,6 +72,7 @@ std::vector<int> frames (const std::vector<Seen>& seen)
 std::vector<std::int64_t> songPositions (const std::vector<Seen>& seen)
 {
     std::vector<std::int64_t> out;
+    out.reserve (seen.size());
     for (const auto& s : seen)
         out.push_back (s.block.songPosition);
     return out;

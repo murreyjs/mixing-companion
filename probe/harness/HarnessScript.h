@@ -29,7 +29,7 @@
 namespace mc::harness
 {
 
-enum class TimeMode
+enum class TimeMode : std::uint8_t
 {
     exact, // time_in_samples is the song position
     live   // time_in_samples is the beat position at the current tempo, as in Live 11

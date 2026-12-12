@@ -81,6 +81,14 @@ jobs:
         run: cmake --build probe/build --config Release --parallel 4
       - name: Test (bit-exact pass-through)
         run: ctest --test-dir probe/build -C Release --output-on-failure
+      # The capture end-to-end test (F3 Phase 5) runs here rather than in its own job, so it
+      # reuses this job's JUCE build instead of compiling JUCE again.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: analyzer/uv.lock
+      - name: Capture end-to-end (harness host)
+        run: tests/e2e/capture.sh
       - name: Check universal binaries
         if: runner.os == 'macOS'
         run: |
@@ -132,6 +140,15 @@ jobs:
       - name: Contract run (drift checks, Python, TypeScript, C++)
         run: tests/contracts/run.sh
 
+  tidy:
+    name: clang-tidy
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      # Configures its own single-architecture build for the compile database; no compile.
+      - run: tools/check-tidy.sh
+
   format:
     name: clang-format
     runs-on: ubuntu-latest
@@ -146,8 +163,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: uvx ruff@0.17.6 check tools
-      - run: uvx ruff@0.17.6 format --check tools
+      - run: uvx ruff@0.17.6 check --config tools/ruff.toml tools tests/e2e
+      - run: uvx ruff@0.17.6 format --config tools/ruff.toml --check tools tests/e2e
       # numpy and soundfile are for tools/measure_alignment.py (F3).
       - run: uvx --python 3.12 --with numpy --with soundfile pytest@9.2.0 tools/tests
       - run: uv run --no-project --python 3.12 tools/check_third_party.py

@@ -29,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -111,6 +112,16 @@ def start_cli(out_dir: Path, args: Sequence[str]) -> tuple[subprocess.Popen[str]
     raise RuntimeError("capture CLI exited before listening:\n" + "".join(lines))
 
 
+def wait_or_abort(cli: subprocess.Popen[str], harnesses: Sequence[subprocess.Popen[str]]) -> None:
+    """Waits for the CLI, stopping it early if a harness fails, since it would only time out."""
+    deadline = time.monotonic() + CLI_TIMEOUT + 30
+    while cli.poll() is None and time.monotonic() < deadline:
+        if any(process.poll() not in (None, 0) for process in harnesses):
+            cli.kill()
+            return
+        time.sleep(0.1)
+
+
 def check_capture(
     out_dir: Path, signal: np.ndarray, scenario: Scenario, sample_rate: float
 ) -> list[str]:
@@ -175,6 +186,7 @@ def run_scenario(harness: Path, script_path: Path) -> list[str]:
 
         problems: list[str] = []
         try:
+            wait_or_abort(cli, harnesses)
             cli_code = cli.wait(timeout=CLI_TIMEOUT + 30)
             codes = [process.wait(timeout=30) for process in harnesses]
         finally:
