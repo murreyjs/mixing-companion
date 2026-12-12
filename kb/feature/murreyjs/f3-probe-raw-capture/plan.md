@@ -258,10 +258,10 @@ The spec is F3 in `docs/IMPLEMENTATION.md` §3. The choices are the Decisions in
 
 ### Success Criteria
 
-- [ ] Every run is within ±1 sample (after compensation, if any), or the fallback decision point below is taken.
-- [ ] The latency answer and its offset source are recorded. The offset option is implemented if one is needed.
-- [ ] The identity answer is recorded for VST3 and AU.
-- [ ] The bandwidth check shows zero drops.
+- [x] Every run is within ±1 sample (after compensation, if any), or the fallback decision point below is taken.
+- [x] The latency answer and its offset source are recorded. The offset option is implemented if one is needed.
+- [x] The identity answer is recorded for VST3 and AU. (AU deferred to F12; see phase-4-results.md.)
+- [x] The bandwidth check shows zero drops.
 
 ### Explicitly Deferred
 
