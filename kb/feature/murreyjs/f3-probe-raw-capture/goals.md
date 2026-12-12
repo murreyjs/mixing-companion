@@ -180,7 +180,11 @@ The developer has Live 11 Suite on macOS only, and left the alignment tolerance 
 7. **Window rules (F3 part of §6 Q5):**
    - **Overlap:** a capture covers only the song range common to every armed probe.
    - **Minimum length:** captures shorter than 1 second are refused.
-   - **Tempo:** there's no tempo-based rule in F3. Sample positions don't depend on tempo. Bar-based sections, and how a section shorter than a bar is handled, wait for F8.
+   - **Tempo:** there's no tempo-based rule in F3. Bar-based sections, and how a section shorter than a bar is handled, wait for F8.
+   - **Updated 2026-12-11 (Phase 4):** Live 11's `time_in_samples` does depend on tempo. Live derives it from the beat position at the current tempo, so it jumps whenever the tempo changes, even though the audio has no break (see `phase-4-results.md`).
+     - **Placement:** the aligner anchors each probe's pass at the host position of its first block. From there it places blocks end to end. It re-anchors on the host position only after a stop or a sequence gap, and only lost frames become gaps.
+     - **Wraps:** a loop wrap is detected when `ppq_position` goes backwards, not `time_in_samples`, since a tempo increase also moves `time_in_samples` backwards.
+     - **Limits:** under a tempo change, a capture's song positions are counted samples from the anchor, not Live's beat-derived positions. The developer almost always works at a constant tempo, so mapping bars to samples under tempo changes waits for F8.
 8. **WAV format:** 32-bit float WAVs at the probe's sample rate with the probe's channel count, written with `soundfile`. Float keeps the captured samples bit-exact for the end-to-end test.
 9. **Windows in Live: deferred.** The developer has Live 11 Suite on macOS only.
    - **What Windows still gets:** the Windows build, pluginval and the harness host test run in CI.

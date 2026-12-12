@@ -13,7 +13,8 @@
 - **Audio interface and driver:** _to record_.
 - **Test set:** built from the steps in `probe/README.md` (Click test set).
 - **Delay Compensation:** on.
-- **Probe tags:** track A `_`, track B `_`, track C (Compressor, Lookahead 10 ms) `_`.
+- **Probe tags:** read from `capture.json`, since Live doesn't show the Probe ID parameter (see Identity). Plain tracks: A `959460` and B `477402`. Track C (Compressor, Lookahead 10 ms): `485309`, picked out by its offset.
+- **Compressor:** sidechain EQ off, Threshold 0 dB.
 
 Each run follows the same steps:
 
@@ -28,11 +29,11 @@ A positive offset means probe B is late against probe A. The tolerance is ±1 sa
 
 | Run | Rate | Buffer | Condition | A–B | A–C | B–C | Drops/gaps | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| r1 | 48 kHz | 64 | steady 120 BPM | | | | | |
-| r2 | 48 kHz | 256 | steady 120 BPM | | | | | |
-| r3 | 48 kHz | 1024 | steady 120 BPM | | | | | |
-| r4 | 44.1 kHz | 256 | steady 120 BPM | | | | | |
-| r5 | 48 kHz | 256 | tempo automation inside the loop (120 to 90 BPM) | | | | | |
+| r1 | 48 kHz | 64 | steady 120 BPM | +0.0 | +480.0 | +480.0 | 0/0/0 | A–B PASS; C late by 480 (uncompensated) |
+| r2 | 48 kHz | 256 | steady 120 BPM, `--offset C=480` | +0.0 | +0.0 | +0.0 | 0/0/0 | PASS |
+| r3 | 48 kHz | 1024 | steady 120 BPM, `--offset C=480` | +0.0 | +0.0 | +0.0 | 0/0/0 | PASS |
+| r4 | 44.1 kHz | 256 | steady 120 BPM, no offset | +0.0 | +441.0 | +441.0 | 0/0/0 | A–B PASS; C late by 441 (10 ms at 44.1 kHz) |
+| r5 | 48 kHz | 256 | tempo automation inside the loop (120 to 90 BPM), `--offset C=480` | +0.0 | +0.0 | +0.0 | 0/32/0 | Alignment PASS; capture broken by play-head jumps (see Observations) |
 | r6 | 48 kHz | 256 then 512 | buffer size changed with Live running, then captured again | | | | | |
 
 The A–C and B–C columns are the latency track against the plain tracks.
@@ -71,7 +72,13 @@ If Live hides the parameter, try the Decision 3 fallbacks in order: the paramete
 
 ## Observations
 
-- _Anything unexpected in Live: the sender thread, CPU, reconnects, or warnings._
+- **Duplicated probe:** track C was made by duplicating track A, so its probe connected with A's UUID. The receiver sent `reassign_id`, and the probe took a new UUID. Decision 3's duplicate handling works in Live.
+- **The sample position follows the tempo, not elapsed time (r5).** Live 11 reports each block's `time_in_samples` as `ppq_position × rate × 60 / tempo`, using the *current* tempo. A header dump during r5 matched that formula on every block.
+  - Live steps tempo automation about every quarter beat. At each step, the sample position jumps forward by up to 2,647 samples at 48 kHz, while the audio itself has no break.
+  - The loop at 90 BPM reports 512,000 samples (16 beats at 90 BPM), but the real pass is about 476,900 samples.
+  - Every probe gets the same values, so probes still line up with each other. But the aligner reads each jump as a gap and fills it with silence: r5 had 32 gaps and 36,070 inserted samples per probe.
+  - At a steady tempo, the sample position advances exactly by the block size, so r1–r4 aren't affected.
+  - **Consequence:** Decision 7's "sample positions don't depend on tempo" doesn't hold in Live 11. The aligner can't treat `time_in_samples` as a continuous timeline when the tempo changes.
 
 ## Decision
 
