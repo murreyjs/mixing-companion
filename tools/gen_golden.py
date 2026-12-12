@@ -20,7 +20,7 @@ import struct
 import sys
 import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
@@ -150,6 +150,58 @@ def drum_hits(
     return signal
 
 
+def drum_hits_at(
+    rng: np.random.Generator, frames: int, *, starts: tuple[float, ...], hit: Hit
+) -> np.ndarray:
+    """A tone burst with `hit`'s envelope at each start time in seconds. A later burst
+    replaces whatever of an earlier one is still sounding."""
+    del rng
+    envelope = _hit_envelope(hit)
+    burst = _db(hit.peak_db) * envelope * np.sin(2 * np.pi * hit.tone_hz * _time(len(envelope)))
+    signal = np.zeros(frames)
+    for seconds in starts:
+        start = round(seconds * SAMPLE_RATE)
+        end = min(start + len(burst), frames)
+        signal[start:end] = burst[: end - start]
+    return signal
+
+
+def drum_pattern(
+    rng: np.random.Generator,
+    frames: int,
+    *,
+    events: tuple[tuple[float, Hit], ...],
+    noise_db: float,
+) -> np.ndarray:
+    """Stereo: the sum of a burst per (start seconds, hit) event in both channels, plus
+    independent white noise at an RMS of `noise_db` dBFS in each channel."""
+    pattern = np.zeros(frames)
+    for seconds, hit in events:
+        envelope = _hit_envelope(hit)
+        burst = _db(hit.peak_db) * envelope * np.sin(2 * np.pi * hit.tone_hz * _time(len(envelope)))
+        start = round(seconds * SAMPLE_RATE)
+        end = min(start + len(burst), frames)
+        pattern[start:end] += burst[: end - start]
+    left = pattern + white_noise(rng, frames, rms_db=noise_db)
+    return np.stack([left, pattern + white_noise(rng, frames, rms_db=noise_db)], axis=1)
+
+
+# Hits for the transient goldens. A "flat" hit has no attack ramp and no drop: 10 ms at the peak,
+# then the sustain level, so its attack-to-sustain ratio is exactly -sustain_db.
+_FLAT = Hit(attack_ms=0.0, hold_ms=10.0, drop_ms=0.0, sustain_ms=100.0, release_ms=20.0)
+_KICK = Hit(tone_hz=80.0, peak_db=-6.0, sustain_db=-12.0, sustain_ms=150.0, release_ms=50.0)
+_SNARE = Hit(tone_hz=200.0, peak_db=-8.0, sustain_db=-16.0)
+_HAT = Hit(
+    tone_hz=8000.0, peak_db=-18.0, sustain_db=-24.0, hold_ms=3.0, sustain_ms=30.0, release_ms=10.0
+)
+_SIXTEENTH = 0.125  # seconds at 120 BPM
+_PATTERN: tuple[tuple[float, Hit], ...] = (
+    *((step * _SIXTEENTH, _KICK) for step in (0, 8)),
+    *((step * _SIXTEENTH, _SNARE) for step in (4, 12)),
+    *((step * _SIXTEENTH, _HAT) for step in (2, 6, 10, 14)),
+)
+
+
 # --- Channel layouts: (rng, frames) -> shape (frames, channels) ---------------------------------
 
 Mono = Callable[[np.random.Generator, int], np.ndarray]
@@ -239,6 +291,31 @@ CASES: tuple[Case, ...] = (
     Case("stereo_identical", 9, 1.0, dual_mono(partial(white_noise, rms_db=-20.0))),
     Case("stereo_inverted", 10, 1.0, inverted(partial(white_noise, rms_db=-20.0))),
     Case("stereo_independent", 11, 1.0, independent(partial(white_noise, rms_db=-20.0))),
+    Case(
+        "drum_hits_flat_4db",
+        15,
+        2.0,
+        mono(partial(drum_hits, period_seconds=0.5, hit=replace(_FLAT, sustain_db=-4.0))),
+    ),
+    Case(
+        "drum_hits_flat_11db",
+        16,
+        4.0,
+        mono(partial(drum_hits, period_seconds=0.5, hit=replace(_FLAT, sustain_db=-11.0))),
+    ),
+    Case(
+        "drum_hits_flam",
+        17,
+        2.0,
+        mono(
+            partial(
+                drum_hits_at,
+                starts=(0.25, 0.27, 1.0, 1.08),
+                hit=Hit(sustain_db=-20.0),
+            )
+        ),
+    ),
+    Case("drum_pattern_noise", 18, 2.0, partial(drum_pattern, events=_PATTERN, noise_db=-40.0)),
 )
 
 

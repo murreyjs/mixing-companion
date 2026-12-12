@@ -1,0 +1,55 @@
+{
+  "cases": {
+    "drum_hits_flat_4db": {
+      "count": {"value": 4, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 2.0, "tolerance": 1e-9, "source": "analytic"},
+      "strength_db": {"value": 4.0, "tolerance": 1.0, "source": "analytic"}
+    },
+    "drum_hits_flat_11db": {
+      "count": {"value": 8, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 2.0, "tolerance": 1e-9, "source": "analytic"},
+      "strength_db": {"value": 11.0, "tolerance": 1.0, "source": "analytic"}
+    },
+    "drum_hits_flam": {
+      "count": {"value": 3, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 1.5, "tolerance": 1e-9, "source": "analytic"}
+    },
+    "drum_hits_strong": {
+      "count": {"value": 6, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 2.0, "tolerance": 1e-9, "source": "analytic"}
+    },
+    "drum_hits_soft": {
+      "count": {"value": 6, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 2.0, "tolerance": 1e-9, "source": "analytic"}
+    },
+    "drum_pattern_noise": {
+      "count": {"value": 8, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 4.0, "tolerance": 1e-9, "source": "analytic"}
+    },
+    "impulse": {
+      "count": {"value": 1, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 1.0, "tolerance": 1e-9, "source": "analytic"},
+      "strength_db": {"value": 60.0, "tolerance": 1e-9, "source": "analytic"}
+    },
+    "silence": {
+      "count": {"value": 0, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 0.0, "tolerance": 0, "source": "analytic"},
+      "strength_db": {"value": null, "tolerance": 0, "source": "analytic"}
+    },
+    "white_noise_m20dbfs": {
+      "count": {"value": 0, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 0.0, "tolerance": 0, "source": "analytic"},
+      "strength_db": {"value": null, "tolerance": 0, "source": "analytic"}
+    },
+    "pink_noise_stereo_m20dbfs": {
+      "count": {"value": 0, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 0.0, "tolerance": 0, "source": "analytic"},
+      "strength_db": {"value": null, "tolerance": 0, "source": "analytic"}
+    },
+    "sine_1k_m20dbfs": {
+      "count": {"value": 0, "tolerance": 0, "source": "analytic"},
+      "rate_per_second": {"value": 0.0, "tolerance": 0, "source": "analytic"},
+      "strength_db": {"value": null, "tolerance": 0, "source": "analytic"}
+    }
+  }
+}
