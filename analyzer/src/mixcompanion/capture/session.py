@@ -124,6 +124,7 @@ class ProbeSession:
         self.wraps = 0
         self.first_playing_time: int | None = None
         self.playing_end: int | None = None
+        self.playing_ppq: float | None = None
         self._next_sequence: int = 0
 
     def _require_handshake(self) -> HandshakeMessage:
@@ -149,14 +150,18 @@ class ProbeSession:
         block = Block(
             sequence=frame.sequence,
             time_in_samples=frame.time_in_samples,
+            ppq_position=frame.ppq_position,
             is_playing=frame.is_playing,
             tempo=frame.tempo,
             samples=samples.astype(np.float32, copy=False),
         )
         self.blocks.append(block)
         if block.is_playing:
-            if self.playing_end is not None and block.time_in_samples < self.playing_end:
+            # A wrap is the beat position going back. time_in_samples also goes back when the
+            # tempo rises in Live 11, so it can't be used (see align.py).
+            if self.playing_ppq is not None and block.ppq_position < self.playing_ppq:
                 self.wraps += 1
+            self.playing_ppq = block.ppq_position
             if self.first_playing_time is None:
                 self.first_playing_time = block.time_in_samples
             self.playing_end = block.end

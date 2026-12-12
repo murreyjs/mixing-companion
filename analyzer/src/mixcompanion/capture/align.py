@@ -1,16 +1,21 @@
 """Places captured probe blocks on song position (F3; goals REQ-7, REQ-8, Decisions 6 and 7).
 
 Pure functions, no I/O. Each probe's blocks arrive in sequence order with the host's
-``time_in_samples``. The aligner:
+``time_in_samples`` and ``ppq_position``. The aligner:
 
 1. keeps only playing blocks, and leaves out samples at negative positions (pre-roll);
-2. splits the stream into passes wherever the time goes backwards while playing (a loop wrap);
+2. splits the stream into passes wherever the beat position goes backwards while playing (a loop
+   wrap);
 3. picks one pass per probe: the first complete pass (``loop``), or the first pass (``span``);
-4. shifts each probe by its latency offset, takes the song range every probe covers, and copies
+4. places the pass's blocks end to end from the host position of its first block, and goes back
+   to the host position only after a break in the sequence numbers (a lost frame or a stop);
+5. shifts each probe by its latency offset, takes the song range every probe covers, and copies
    each probe's samples into it, with silence over gaps.
 
-Tempo changes don't move sample positions, and block sizes can change at any block, so neither
-needs special handling.
+Live 11 derives ``time_in_samples`` from the beat position at the current tempo, so it jumps at
+every tempo change while the audio runs on (goals Decision 7, updated in Phase 4). That's why
+blocks are placed by counting samples, and wraps are found from the beat position: a tempo
+increase moves ``time_in_samples`` backwards too. Block sizes can change at any block.
 """
 
 from __future__ import annotations
@@ -51,6 +56,7 @@ class Block:
 
     sequence: int
     time_in_samples: int
+    ppq_position: float
     is_playing: bool
     tempo: float
     samples: NDArray[np.float32]
@@ -110,6 +116,18 @@ class _Pass:
     wrapped_out: bool = False
 
 
+@dataclass(frozen=True, eq=False)
+class _Placed:
+    """A block and the song position its first sample is placed at."""
+
+    position: int
+    block: Block
+
+    @property
+    def end(self) -> int:
+        return self.position + self.block.frame_count
+
+
 def align(
     captures: Mapping[str, ProbeCapture],
     *,
@@ -132,9 +150,11 @@ def align(
     sample_rate = rates.pop()
     offsets = offsets or {}
 
-    chosen = {probe_id: _choose_pass(probe_id, c, mode) for probe_id, c in captures.items()}
+    placed = {
+        probe_id: _place(_choose_pass(probe_id, c, mode).blocks) for probe_id, c in captures.items()
+    }
     extents = {
-        probe_id: _extent(chosen[probe_id], offsets.get(probe_id, 0)) for probe_id in captures
+        probe_id: _extent(placed[probe_id], offsets.get(probe_id, 0)) for probe_id in captures
     }
     start = max(first for first, _ in extents.values())
     end = min(last for _, last in extents.values())
@@ -147,7 +167,7 @@ def align(
 
     probes = {
         probe_id: _render(
-            chosen[probe_id], captures[probe_id].channel_count, offsets.get(probe_id, 0), start, end
+            placed[probe_id], captures[probe_id].channel_count, offsets.get(probe_id, 0), start, end
         )
         for probe_id in captures
     }
@@ -155,18 +175,18 @@ def align(
 
 
 def _split_passes(blocks: Sequence[Block]) -> list[_Pass]:
-    """Splits playing blocks into passes at every backwards jump (a loop wrap)."""
+    """Splits playing blocks into passes wherever the beat position goes back (a loop wrap)."""
     passes: list[_Pass] = []
     current: list[Block] = []
-    previous_end: int | None = None
+    previous_ppq: float | None = None
     for block in blocks:
         if not block.is_playing:
             continue
-        if previous_end is not None and block.time_in_samples < previous_end:
+        if previous_ppq is not None and block.ppq_position < previous_ppq:
             passes.append(_Pass(current, wrapped_in=bool(passes), wrapped_out=True))
             current = []
         current.append(block)
-        previous_end = block.end
+        previous_ppq = block.ppq_position
     if current:
         passes.append(_Pass(current, wrapped_in=bool(passes)))
     return passes
@@ -186,22 +206,37 @@ def _choose_pass(probe_id: str, capture: ProbeCapture, mode: Mode) -> _Pass:
     raise AlignmentError("no_complete_pass", probe_id)
 
 
-def _extent(chosen: _Pass, offset: int) -> tuple[int, int]:
-    """Song range the pass covers, after the latency offset."""
-    first = max(chosen.blocks[0].time_in_samples, 0)
-    return first - offset, chosen.blocks[-1].end - offset
+def _place(blocks: Sequence[Block]) -> list[_Placed]:
+    """Places blocks end to end, going back to the host position after a sequence break."""
+    placed: list[_Placed] = []
+    for block in blocks:
+        previous = placed[-1] if placed else None
+        if previous is None or block.sequence != previous.block.sequence + 1:
+            placed.append(_Placed(block.time_in_samples, block))
+        else:
+            placed.append(_Placed(previous.end, block))
+    return placed
 
 
-def _render(chosen: _Pass, channels: int, offset: int, start: int, end: int) -> AlignedProbe:
+def _extent(placed: Sequence[_Placed], offset: int) -> tuple[int, int]:
+    """Song range the placed pass covers, after the latency offset."""
+    first = max(placed[0].position, 0)
+    return first - offset, placed[-1].end - offset
+
+
+def _render(
+    placed: Sequence[_Placed], channels: int, offset: int, start: int, end: int
+) -> AlignedProbe:
     audio = np.zeros((end - start, channels), dtype=np.float32)
     gaps: list[Gap] = []
     tempos: list[float] = []
     cursor = start
-    for block in chosen.blocks:
-        skip = max(0, -block.time_in_samples)  # pre-roll samples
-        block_start = block.time_in_samples + skip - offset
+    for item in placed:
+        block = item.block
+        skip = max(0, -item.position)  # pre-roll samples
+        block_start = item.position + skip - offset
         lo = max(block_start, start)
-        hi = min(block.end - offset, end)
+        hi = min(item.end - offset, end)
         if lo >= hi:
             continue
         if lo > cursor:
@@ -213,7 +248,7 @@ def _render(chosen: _Pass, channels: int, offset: int, start: int, end: int) -> 
     if cursor < end:
         gaps.append(Gap(start=cursor, length=end - cursor))
     if not tempos:
-        tempos = [block.tempo for block in chosen.blocks]
+        tempos = [item.block.tempo for item in placed]
     return AlignedProbe(
         audio=audio,
         gaps=gaps,
