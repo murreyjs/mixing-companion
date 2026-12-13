@@ -87,9 +87,9 @@ void ProbeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     stamp.frameCount = static_cast<std::uint32_t> (frames);
     stamp.channelCount = static_cast<std::uint16_t> (getTotalNumInputChannels());
 
-    if (auto* playHead = getPlayHead())
+    if (auto* host = getPlayHead())
     {
-        if (const auto position = playHead->getPosition())
+        if (const auto position = host->getPosition())
         {
             stamp.timeInSamples = position->getTimeInSamples().orFallback (0);
             stamp.ppqPosition = position->getPpqPosition().orFallback (0.0);
