@@ -26,3 +26,5 @@ Since Dec 1, 2026 these files are the canonical copies: edit them here. The Clau
 - The PRD's architecture diagram didn't survive the export. It was redrawn in Mermaid to show the current architecture. The original drawing, which shows the superseded design, is still in the Claude Docs PRD.
 
 `contracts/` holds prose specs that sit beside the JSON schemas in `/schemas` (IMPLEMENTATION.md §2).
+
+[measurements.md](measurements.md) defines each per-track measurement and the offline track convention (F4).

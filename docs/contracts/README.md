@@ -22,7 +22,24 @@ The service → device direction holds only the commands IMPLEMENTATION.md §4.3
 - Additive changes (a new optional field or enum value) bump the minor version. Anything else breaking goes in a new `v<n>/` folder.
 - Objects set `additionalProperties: false` in v0, so a typo fails early. As a result, an older reader rejects a newer minor version's fields. That's fine while every producer and consumer lives in this repo, and is revisited before F12.
 - The probe's binary frame has its own `version` byte, which changes only when the layout changes ([PROTOCOL.md § Versioning](../../schemas/probe-protocol/v0/PROTOCOL.md#versioning)).
+- The current version of each contract is the `schema_version` its producer writes. Each minor bump is listed below and noted in the schema's field descriptions ("Added in 0.2.0").
+
+| Contract | Version | Change |
+| --- | --- | --- |
+| Mix report | 0.1.0 | First version (F2). |
+| Mix report | 0.2.0 | Adds the optional `transients.strength_db`, the median attack-to-sustain ratio in dB ([measurements](../measurements.md#transients)). The analyzer writes 0.2.0 from F4. |
+
 - Rules JSON Schema can't express, such as unique finding IDs or every cited `track_ref` existing in the snapshot, aren't in the schemas. The report builder (F5) and validator (F6) own them.
+
+## Snapshot hash
+
+The mix report's `meta.snapshot_hash` identifies the snapshot the report was measured against. Everything that hashes a snapshot (the analyzer, the MCP service in F6 and the companion in F7) must compute it the same way:
+
+1. Take the snapshot as JSON, leaving out absent fields (the snapshot schema has no nullable fields). A snapshot built in code and the same one read back from a file must give the same JSON.
+2. Write it as canonical JSON, following [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) for the values a snapshot holds: object keys sorted, no whitespace, strings escaped only where JSON requires it, and numbers in JavaScript form. A whole-number float is written as an integer (`120.0` as `120`, `-0.0` as `0`), and other floats in shortest round-trip form. NaN and infinities are refused.
+3. Encode it as UTF-8, take its SHA-256, and write `sha256:` followed by the 64 lowercase hex digits.
+
+The Python version is [`analyzer/src/mixcompanion/session/hashing.py`](../../analyzer/src/mixcompanion/session/hashing.py), and its tests are the reference for other implementations.
 
 ## Fixtures
 

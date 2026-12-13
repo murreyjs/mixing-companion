@@ -7,17 +7,20 @@ requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
     "pydantic>=2.14.4",
+    "scipy>=1.18.1",
     "soundfile>=0.14.0",
 ]
 
 [project.scripts]
+mixcompanion = "mixcompanion.cli:main"
 mixcompanion-capture = "mixcompanion.capture.cli:main"
 
 [dependency-groups]
 dev = [
     "datamodel-code-generator>=0.107.0",
-    "hypothesis>=6.170.40",
+    "hypothesis>=6.173.2",
     "jsonschema[format-nongpl]>=4.26.0",
+    "pyloudnorm>=0.2.0",
     "pyright",
     "pytest",
     "pytest-cov",
@@ -30,8 +33,9 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# The capture tests import their fake probe (tests/capture/fake_probe.py) as a plain module.
-pythonpath = ["tests/capture"]
+# Lets tests import shared helpers as tests.golden.harness and tests.properties.strategies,
+# and the capture tests import their fake probe (tests/capture/fake_probe.py) as a plain module.
+pythonpath = [".", "tests/capture"]
 addopts = [
     "--import-mode=importlib",
     "--cov=mixcompanion",
@@ -51,6 +55,10 @@ extend-exclude = ["src/mixcompanion/contracts/generated"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+# Fixed, so the import order doesn't depend on which modules exist yet.
+known-first-party = ["mixcompanion", "tests"]
 
 [tool.pyright]
 include = ["src", "tests"]

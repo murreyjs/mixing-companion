@@ -367,6 +367,13 @@
           "description": "Transients per second.",
           "type": "number",
           "minimum": 0
+        },
+        "strength_db": {
+          "description": "Median attack-to-sustain ratio in dB (docs/measurements.md). Null when no transient was detected. Added in 0.2.0.",
+          "type": [
+            "number",
+            "null"
+          ]
         }
       }
     },

@@ -20,13 +20,15 @@ JUCE is also available under AGPLv3, which this project doesn't use.
 | --- | --- | --- | --- |
 | [JUCE](https://juce.com) | probe | JUCE 8 EULA, Starter tier (see above). Bundled modules carry their own permissive licenses (listed in JUCE's `LICENSE.md`). | Plug-in framework. Fetched by CMake `FetchContent`, pinned to 8.0.17-security by hash. Compiled into the probe. |
 | [pydantic](https://docs.pydantic.dev) | analyzer | MIT | Runtime models generated from `schemas/` (F2). |
-| [numpy](https://numpy.org) | analyzer | BSD-3-Clause | Sample arrays in the capture receiver and aligner (F3). Also used by `tools/measure_alignment.py`. |
-| [soundfile](https://github.com/bastibe/python-soundfile) | analyzer | BSD-3-Clause. Its macOS and Windows wheels bundle [libsndfile](https://libsndfile.github.io/libsndfile/) (LGPL-2.1-or-later) as a separate shared library. | Writes the capture's 32-bit float WAVs (F3). Also used by `tools/measure_alignment.py`. |
+| [numpy](https://numpy.org) | analyzer | BSD-3-Clause (wheels bundle OpenBLAS and other code under 0BSD, MIT, Zlib and CC0-1.0) | Sample arrays in the capture receiver and aligner (F3), and arrays and DSP for the measurements (F4). Also used by `tools/measure_alignment.py`. |
+| [scipy](https://scipy.org) | analyzer | BSD-3-Clause (wheels bundle code under other permissive licenses, listed in its `LICENSE.txt`) | Filter design and filtering (`scipy.signal`) for loudness, band energies and transients (F4). |
+| [soundfile](https://github.com/bastibe/python-soundfile) | analyzer | BSD-3-Clause. Its macOS and Windows wheels bundle [libsndfile](https://libsndfile.github.io/libsndfile/) (LGPL-2.1-or-later) as a separate shared library. | Writes the capture's 32-bit float WAVs (F3) and reads audio files for analysis (F4). Also used by `tools/measure_alignment.py`. |
+| [pyloudnorm](https://github.com/csteinmetz1/pyloudnorm) | analyzer (dev) | MIT | Test-only oracle for integrated loudness (F4 Decision 3). Not used at runtime. |
 | [jsonschema](https://github.com/python-jsonschema/jsonschema) | analyzer (dev) | MIT | Validates contract fixtures against the JSON Schemas (2020-12). The `format-nongpl` extra adds format checks (date-time, URI) with non-GPL libraries only. |
 | [datamodel-code-generator](https://github.com/koxudaxi/datamodel-code-generator) | analyzer (dev) | MIT | Generates the pydantic models in `analyzer/src/mixcompanion/contracts/generated/` from `schemas/`, run by `tools/codegen.sh`. |
 | [Catch2](https://github.com/catchorg/Catch2) | probe (test) | BSL-1.0 | Test framework for the probe's contract tests (F2). Fetched by CMake `FetchContent`, pinned to v3.16.1 by hash. Not linked into the plug-in. |
 | [nlohmann_json](https://github.com/nlohmann/json) | probe (test) | MIT | Reads the frame fixtures' JSON sidecars in the contract tests (F2). Fetched by CMake `FetchContent`, pinned to v3.12.0 by hash. Not linked into the plug-in. |
-| [hypothesis](https://hypothesis.works) | analyzer (dev) | MPL-2.0 | Property tests for the capture aligner (F3). Not shipped. |
+| [hypothesis](https://hypothesis.works) | analyzer (dev) | MPL-2.0 | Property tests for the capture aligner (F3) and the measurements (F4). Not shipped. |
 | [pytest](https://pytest.org) | analyzer (dev) | MIT | Test runner. |
 | [pytest-cov](https://github.com/pytest-dev/pytest-cov) | analyzer (dev) | MIT | Coverage measurement and the 50% floor. |
 | [ruff](https://github.com/astral-sh/ruff) | analyzer (dev) | MIT | Lint and format. |

@@ -1,0 +1,35 @@
+{
+  "cases": {
+    "sine_1k_0dbfs": {
+      "peak_dbfs": {"value": 0.0, "tolerance": 0.01, "source": "analytic"},
+      "rms_dbfs": {"value": -3.0103, "tolerance": 0.01, "source": "analytic"},
+      "crest_db": {"value": 3.0103, "tolerance": 0.01, "source": "analytic"}
+    },
+    "sine_1k_m20dbfs": {
+      "peak_dbfs": {"value": -20.0, "tolerance": 0.01, "source": "analytic"},
+      "rms_dbfs": {"value": -23.0103, "tolerance": 0.01, "source": "analytic"},
+      "crest_db": {"value": 3.0103, "tolerance": 0.01, "source": "analytic"}
+    },
+    "square_1k_0dbfs": {
+      "peak_dbfs": {"value": 0.0, "tolerance": 0.01, "source": "analytic"},
+      "rms_dbfs": {"value": 0.0, "tolerance": 0.01, "source": "analytic"},
+      "crest_db": {"value": 0.0, "tolerance": 0.01, "source": "analytic"}
+    },
+    "impulse": {
+      "peak_dbfs": {"value": -6.0, "tolerance": 0.01, "source": "analytic"},
+      "rms_dbfs": {"value": -52.8124, "tolerance": 0.01, "source": "analytic"},
+      "crest_db": {"value": 46.8124, "tolerance": 0.01, "source": "analytic"}
+    },
+    "white_noise_m20dbfs": {
+      "rms_dbfs": {"value": -20.0, "tolerance": 0.01, "source": "analytic"}
+    },
+    "stereo_inverted": {
+      "rms_dbfs": {"value": -20.0, "tolerance": 0.01, "source": "analytic"}
+    },
+    "silence": {
+      "peak_dbfs": {"value": null, "tolerance": 0, "source": "analytic"},
+      "rms_dbfs": {"value": null, "tolerance": 0, "source": "analytic"},
+      "crest_db": {"value": null, "tolerance": 0, "source": "analytic"}
+    }
+  }
+}

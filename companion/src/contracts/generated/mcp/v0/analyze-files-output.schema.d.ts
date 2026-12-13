@@ -230,6 +230,10 @@ export interface TransientStats {
    * Transients per second.
    */
   rate_per_second: number;
+  /**
+   * Median attack-to-sustain ratio in dB (docs/measurements.md). Null when no transient was detected. Added in 0.2.0.
+   */
+  strength_db?: number | null;
 }
 /**
  * Energy in one frequency band.
