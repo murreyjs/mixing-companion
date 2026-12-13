@@ -366,8 +366,8 @@ What Phase 5 shipped differs from the Approach above in four ways:
 
 ### Success Criteria
 
-- [ ] Every doc listed in goals.md is updated, and the linter passes.
-- [ ] The goals.md success criteria are ready for review at `leap-finish`.
+- [x] Every doc listed in goals.md is updated, and the linter passes.
+- [x] The goals.md success criteria are ready for review at `leap-finish`.
 
 ### Explicitly Deferred
 
