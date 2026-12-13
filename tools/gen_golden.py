@@ -355,12 +355,14 @@ def write(out: Path) -> None:
         content = wav_bytes(samples)
         (audio_dir / f"{case.name}.wav").write_bytes(content)
         lines.append(f"{hashlib.sha256(content).hexdigest()}  audio/{case.name}.wav\n")
-    (out / "checksums.sha256").write_text("".join(lines), encoding="utf-8")
+    # Bytes, not write_text: text mode would write CRLF on Windows, but .gitattributes checks
+    # this file out with LF everywhere.
+    (out / "checksums.sha256").write_bytes("".join(lines).encode("utf-8"))
 
 
 def _snapshot(folder: Path) -> dict[str, bytes]:
     files = [folder / "checksums.sha256", *sorted((folder / "audio").glob("*.wav"))]
-    return {str(p.relative_to(folder)): p.read_bytes() for p in files if p.is_file()}
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in files if p.is_file()}
 
 
 def main(argv: list[str] | None = None) -> int:

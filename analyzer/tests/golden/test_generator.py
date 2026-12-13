@@ -39,6 +39,16 @@ def test_generator_reproduces_the_committed_checksums(tmp_path: Path) -> None:
     assert (tmp_path / "checksums.sha256").read_bytes() == CHECKSUMS.read_bytes()
 
 
+def test_checksums_use_lf_and_forward_slashes(tmp_path: Path) -> None:
+    # .gitattributes checks checksums.sha256 out with LF everywhere, Windows included,
+    # so the generator must write LF and POSIX paths on every OS.
+    result = _run("--out", str(tmp_path))
+    assert result.returncode == 0, result.stderr
+    written = (tmp_path / "checksums.sha256").read_bytes()
+    assert b"\r" not in written
+    assert b"\\" not in written
+
+
 def test_check_mode_passes_on_the_committed_files() -> None:
     result = _run("--check")
     assert result.returncode == 0, result.stdout + result.stderr
@@ -48,7 +58,7 @@ def test_committed_audio_matches_the_checksums() -> None:
     expected = _checksums(CHECKSUMS)
     assert expected, "no golden audio listed"
     on_disk = {
-        str(p.relative_to(GOLDEN_DIR)): hashlib.sha256(p.read_bytes()).hexdigest()
+        p.relative_to(GOLDEN_DIR).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(AUDIO_DIR.glob("*.wav"))
     }
     assert on_disk == expected
