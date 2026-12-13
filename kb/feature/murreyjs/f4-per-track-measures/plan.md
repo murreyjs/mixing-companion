@@ -334,9 +334,9 @@ LOW.
 
 ### Success Criteria
 
-- [ ] `mixcompanion analyze tests/golden/audio/*.wav` prints a report that validates against the schema.
-- [ ] The offline snapshot and matching behave as in goals.md Decision 11, and the snapshot validates.
-- [ ] CLI tests pass, including the error cases.
+- [x] `mixcompanion analyze tests/golden/audio/*.wav` prints a report that validates against the schema.
+- [x] The offline snapshot and matching behave as in goals.md Decision 11, and the snapshot validates.
+- [x] CLI tests pass, including the error cases.
 
 ### Explicitly Deferred
 
@@ -349,6 +349,8 @@ The report is built only after every measure exists, so its summary has no place
 ### Risk
 
 LOW to MEDIUM: the generated model's handling of nullable and optional fields when dumping (see Risk Mitigation).
+
+Outcome (2026-12-13): `report_json` dumps with `exclude_unset`, which drops the optional fields the schema doesn't allow as null and keeps measured nulls, so no per-field `exclude_none` list was needed. The snapshot schema has no nullable fields, so snapshots dump and hash with `exclude_none`. The golden report validates, but at 18 tracks it's 82 KB (F5's report size question), and the 16-track, 30 s timing check takes 18.2 s, about 17 s of it band energies (recorded in goals.md). The timing check runs only with `MIXCOMPANION_TIMING=1`. The JSON Schema registry moved to `tests/schemas.py`, shared by the F2 contract test and the report tests.
 
 ### Complexity
 
