@@ -45,3 +45,6 @@ companion/build/
 
 # LEAP skill links (created by tools/setup-leap.sh)
 /.claude/commands/leap-*.md
+
+# F3 in-Live capture runs (probe/README.md)
+/captures/

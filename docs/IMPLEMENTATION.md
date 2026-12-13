@@ -120,6 +120,13 @@ The order puts the riskiest unknowns (getting time-aligned audio out of Live) ea
 - **Done when:** with probes on two tracks fed the same click, the captured windows line up within a stated tolerance (cross-correlation, no listening); the capture survives loop wrap, tempo changes and buffer-size changes; it runs in Live on macOS and Windows; and the harness host test passes in CI. **Usable:** capture any track's loop to WAV without exporting stems.
 - Resolve here: probe-to-track identity, latency compensation across chain positions, socket vs shared memory (see §6).
 - Fallback: if JUCE capture can't meet the alignment tolerance in Live, a Max for Live probe (`plugin~`, ADR-003's rejected alternative) is the fallback. It would also learn its own track through the Live API.
+- *Update, Dec 13, 2026:* F3 is done, and the JUCE probe goes ahead. The fallback isn't needed.
+  - **Result:** in Live 11.3 on macOS, probes line up at +0.0 samples against a ±1 sample tolerance, once a latency offset is applied (§6 Q2). That held at 44.1 and 48 kHz, at buffers of 64 to 1024, through tempo ramps both ways, and through a buffer change while playing.
+  - **Harness:** the harness host test runs in CI on macOS and Windows, and the receiver's WAVs are bit-exact.
+  - **Windows in Live is deferred.** The developer has Live only on macOS. Windows gets the build, pluginval and the harness test in CI. The in-Live click and identity checks on Windows wait for a Windows Live install, and must run before F12 at the latest.
+  - **AU in Live is deferred to F12.** The AU passes `auval`, but macOS didn't register it for Live's scan. The developer uses VST3.
+  - **Identity isn't solved.** It moves to F7 (§6 Q1).
+  - Records: `kb/feature/murreyjs/f3-probe-raw-capture/` (goals.md Decisions and phase-4-results.md).
 
 ### F4. Per-track measurements
 
@@ -246,10 +253,26 @@ Listening, when it comes back, adds what none of these can tell you: whether a m
 ### Capture (resolve in F3)
 
 1. **Probe-to-track identity.** A plug-in doesn't reliably learn its track. Candidate: the probe exposes its instance ID as a read-only parameter, and the companion device reads it through the Live API on each track's device chain. Check that Live exposes the parameter without Configure Mode, in VST3 and AU.
+
+   **Update, Dec 13, 2026 (F3):** not resolved. The probe exposes a 20-bit tag of its UUID as a non-automatable "Probe ID" parameter, and the handshake carries the same `probe_tag`. Live 11 hides that parameter from the VST3 device panel and the Live API. `get parameters` returns only Device On. The planned fallbacks don't help, since every instance shows the same device name. The next option is to make Probe ID automatable, which F7 owns. The AU check is deferred to F12. Until then, captures identify probes by UUID and tag, and a duplicated probe gets a new UUID through `reassign_id`.
+
 2. **Latency compensation.** Does the play-head position each probe sees line up across tracks when latency-adding devices sit before some probes? Measure with the impulse test before trusting masking.
+
+   **Resolved (Dec 13, 2026, F3):** no. Live 11 doesn't move a probe's play head for latency before it on its track. A probe after a Compressor with 10 ms Lookahead was late by exactly 480 samples at 48 kHz and 441 at 44.1 kHz. Probes on plain tracks line up at +0.0. The fix is a per-probe offset: the sum of the Live API's `latency_in_samples` for the devices before the probe, which read 480 for that Compressor. F7's companion device supplies it. Until then, the capture CLI takes `--offset`.
+
 3. **Pre-fader capture.** In Live, track devices sit before the mixer, so a probe hears post-chain, pre-fader audio. Should the analyzer apply fader and pan from the snapshot before measuring masking and relative levels? Automation makes this harder.
+
 4. **Probe transport.** Loopback TCP is simplest and cross-platform; Unix sockets and named pipes avoid the network stack; shared memory is fastest but the most work. Raw stereo float32 at 48 kHz is about 384 KB/s per track, so sockets are likely enough until a large set says otherwise.
+
+   **Resolved (Dec 13, 2026, F3):** loopback TCP on `127.0.0.1`, port 47800 by default, with `TCP_NODELAY`. The analyzer listens and probes connect. In Live, 8 stereo probes at 48 kHz with a 128-sample buffer ran for 60 s with no drops or gaps. See [PROTOCOL.md](../schemas/probe-protocol/v0/PROTOCOL.md).
+
 5. **Window and section length.** A minimum and maximum section, and how a section shorter than a bar or a tempo-automated section is handled.
+
+   **Update, Dec 13, 2026 (F3 part):** F3 set the capture window rules below.
+
+   - A capture covers only the song range every probe played, and captures shorter than 1 second are refused. There is no maximum yet.
+   - Live 11's `time_in_samples` depends on tempo: it is the beat position converted at the current tempo, so it jumps at every tempo change. The receiver anchors each probe at its first block and places blocks end to end. It finds loop wraps from `ppq_position`.
+   - Under tempo automation, capture positions are therefore counted samples, not Live's. Bar-based sections, sections shorter than a bar, and mapping bars to samples under tempo changes are left to F8.
 
 ### Service and MCP
 
@@ -262,6 +285,7 @@ Listening, when it comes back, adds what none of these can tell you: whether a m
 ### Session
 
 11. **Live version floor.** The PRD says Live 11; the ADRs cite Live 12 docs. Live 11 means Max 8 and the older `[js]` object (ES5); Live 12 brings Max 9 and `[v8]`. Pick a floor before writing device code.
+
     **Resolved (Dec 1, 2026):** Live 11 Suite with its bundled Max 8 and `[js]`. See [ADR-007](ADR.md#adr-007-live-version-floor-for-v1).
 
 12. **Snapshot cost.** How long a full read takes on a large set, and which parameters to observe live vs re-read on demand.

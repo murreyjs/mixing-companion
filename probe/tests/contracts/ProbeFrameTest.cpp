@@ -22,12 +22,10 @@
 
 namespace fs = std::filesystem;
 namespace proto = mc::protocol;
-using json = nlohmann::json;
+using nlohmann::json;
 
 namespace
 {
-const fs::path kFrames = fs::path (MC_FIXTURES_DIR) / "probe-protocol" / "v0" / "frame";
-
 std::vector<std::uint8_t> readBytes (const fs::path& path)
 {
     std::ifstream in (path, std::ios::binary);
@@ -67,12 +65,18 @@ std::string hex32 (float value)
     return text;
 }
 
+/** A JSON payload's bytes as chars. Byte-to-char is the one well-defined reinterpret_cast. */
+const char* asChars (const std::uint8_t* bytes)
+{
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    return reinterpret_cast<const char*> (bytes);
+}
+
 json describe (const proto::Frame& frame)
 {
     if (frame.type == proto::FrameType::json)
         return { { "type", "json" },
-                 { "payload", std::string (reinterpret_cast<const char*> (frame.payload),
-                                           frame.payloadSize) } };
+                 { "payload", std::string (asChars (frame.payload), frame.payloadSize) } };
 
     const auto& a = frame.audio;
     json samples = json::array();
@@ -96,8 +100,8 @@ std::vector<std::uint8_t> encode (const proto::Frame& frame)
     std::size_t written = 0;
     if (frame.type == proto::FrameType::json)
     {
-        written = proto::encodeJsonFrame (reinterpret_cast<const char*> (frame.payload),
-                                          frame.payloadSize, out.data(), out.size());
+        written = proto::encodeJsonFrame (asChars (frame.payload), frame.payloadSize, out.data(),
+                                          out.size());
     }
     else
     {

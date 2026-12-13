@@ -53,9 +53,10 @@ If the docs conflict, Implementation Guide beats ADR, which beats PRD.
 
 ## Status
 
-No product behavior yet. Done so far:
+Done so far:
 
 - **F1. Foundations:** build, lint and test paths for all three components, CI, and `THIRD_PARTY.md`.
 - **F2. Contracts v0:** versioned JSON Schemas for every contract, shared fixtures checked in Python, TypeScript and C++, generated types and the probe frame codecs ([docs/contracts](docs/contracts/README.md)).
+- **F3. Probe raw-mode capture:** probes on several tracks in Live stream time-stamped audio to `mixcompanion-capture`, which writes aligned WAVs ([probe](probe/README.md), [analyzer](analyzer/README.md#capture-f3)). A harness host test covers the path in CI.
 
-Next up is **F3. Probe raw-mode capture**: probes on several tracks in Live stream time-stamped audio to a receiver that writes aligned WAVs. The full feature order is in [IMPLEMENTATION.md §3](docs/IMPLEMENTATION.md#3-ordered-feature-list).
+Next up is **F4. Per-track measurements**. The full feature order is in [IMPLEMENTATION.md §3](docs/IMPLEMENTATION.md#3-ordered-feature-list).

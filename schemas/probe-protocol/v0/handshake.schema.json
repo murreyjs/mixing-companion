@@ -92,6 +92,12 @@
           "features"
         ]
       }
+    },
+    "probe_tag": {
+      "description": "The UUID's last 20 bits, as the probe's Probe ID parameter shows it (added in 0.2.0). The companion reads the parameter through the Live API to match probes to tracks.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1048575
     }
   }
 }

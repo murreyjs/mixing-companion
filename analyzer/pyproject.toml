@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 mixcompanion = "mixcompanion.cli:main"
+mixcompanion-capture = "mixcompanion.capture.cli:main"
 
 [dependency-groups]
 dev = [
@@ -32,8 +33,9 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Lets tests import shared helpers as tests.golden.harness and tests.properties.strategies.
-pythonpath = ["."]
+# Lets tests import shared helpers as tests.golden.harness and tests.properties.strategies,
+# and the capture tests import their fake probe (tests/capture/fake_probe.py) as a plain module.
+pythonpath = [".", "tests/capture"]
 addopts = [
     "--import-mode=importlib",
     "--cov=mixcompanion",
@@ -62,3 +64,4 @@ known-first-party = ["mixcompanion", "tests"]
 include = ["src", "tests"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
+extraPaths = ["src", "tests/capture"]

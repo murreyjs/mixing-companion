@@ -1,0 +1,12 @@
+{
+  "sample_rate": 48000,
+  "max_block": 512,
+  "time_in_samples": "live",
+  "loop": { "start": 0, "end": 96000 },
+  "segments": [
+    { "samples": 96000, "tempo": 120, "blocks": [512] },
+    { "samples": 48000, "tempo": 120, "blocks": [64, 480, 512] },
+    { "samples": 48000, "tempo": 97, "blocks": [1024, 480], "prepare": 1024 },
+    { "samples": 24000, "tempo": 97, "blocks": [512] }
+  ]
+}

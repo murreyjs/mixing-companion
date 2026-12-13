@@ -1,0 +1,10 @@
+---
+# AllocationCounter.cpp replaces the global operator new, and clang-tidy reports libc++'s
+# reserved parameter names in <new> as inconsistent with ours. Off for the tests only.
+# Catch2's REQUIRE stops a test when an optional is empty, which clang-tidy can't see, so the
+# unchecked-optional check is off for the tests too.
+InheritParentConfig: true
+Checks: >
+  -readability-inconsistent-declaration-parameter-name,
+  -bugprone-unchecked-optional-access
+...

@@ -59,4 +59,8 @@ export interface HandshakeMessage {
    * @minItems 1
    */
   supported_modes: ["raw" | "features", ...("raw" | "features")[]];
+  /**
+   * The UUID's last 20 bits, as the probe's Probe ID parameter shows it (added in 0.2.0). The companion reads the parameter through the Live API to match probes to tracks.
+   */
+  probe_tag?: number;
 }
