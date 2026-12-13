@@ -10,6 +10,13 @@
 
 A probe and the analyzer exchange one byte stream in each direction. The stream is a sequence of frames. The transport (loopback TCP, a Unix socket or a named pipe) is chosen in F3 (§6 question 4); nothing here depends on it.
 
+*Update, Dec 13, 2026 (F3):* the transport is loopback TCP on `127.0.0.1`, port 47800 by default.
+
+- **Who connects:** the analyzer listens and each probe connects as a client, so probes can be added or reloaded at any time. A probe reconnects with backoff when the connection drops, and disarms itself until it is armed again.
+- **Port:** the analyzer takes `--port` and the probe reads `MC_PROBE_PORT`.
+- **Options:** both ends set `TCP_NODELAY`.
+- **Why not shared memory or pipes:** TCP works the same on macOS and Windows. In Live, 8 stereo probes at 48 kHz with a 128-sample buffer streamed for 60 s with no drops or gaps, at about 3.1 MB/s.
+
 Every multi-byte field is **little-endian**. Floats are IEEE 754 (`f32` binary32, `f64` binary64) and are copied bit for bit, so NaN payloads, infinities, signed zeros and denormals survive.
 
 ## Frame
@@ -36,7 +43,7 @@ The body is a UTF-8 JSON document, at least 1 byte, with no terminator. Its leng
 | Offset | Size | Field | Rule |
 | --- | --- | --- | --- |
 | 12 | 8 | `sequence` | `u64`. Counts frames from 0 since `arm`. A gap means frames were lost. |
-| 20 | 8 | `time_in_samples` | `i64`. Host play-head position of the first sample. Negative during pre-roll. |
+| 20 | 8 | `time_in_samples` | `i64`. Host play-head position of the first sample, as the host reports it. Negative during pre-roll. |
 | 28 | 8 | `ppq_position` | `f64`. Play-head position in quarter notes. |
 | 36 | 8 | `tempo` | `f64`. Tempo in BPM, as the host reports it. |
 | 44 | 4 | `frame_count` | `u32`. Samples per channel, at least 1. |
@@ -48,6 +55,8 @@ The body is a UTF-8 JSON document, at least 1 byte, with no terminator. Its leng
 `length` must equal `48 + 4 × frame_count × channel_count`, computed in 64 bits. Counted from the byte after the length prefix, the samples start at offset 48, an 8-byte boundary. Readers still copy samples out rather than cast the buffer, so alignment never matters for correctness.
 
 The sample rate isn't in the frame. It's in the handshake.
+
+*Update, Dec 13, 2026 (F3):* Live 11 derives `time_in_samples` from `ppq_position` at the current tempo, so it jumps when the tempo changes while the audio has no break. Receivers shouldn't treat it as a continuous timeline. The F3 receiver anchors on it once and places blocks end to end by `frame_count`, and finds loop wraps from `ppq_position`.
 
 ## Decode errors
 
@@ -75,7 +84,7 @@ JSON messages carry `schema_version` (0.x.y) and a `type`:
 
 Added in 0.2.0 (F3, goals.md Decision 3):
 
-- `handshake.probe_tag`: the instance UUID's last 20 bits, which the probe also shows as its "Probe ID" parameter so the companion can match probes to tracks.
+- `handshake.probe_tag`: the instance UUID's last 20 bits, which the probe also shows as its "Probe ID" parameter so the companion can match probes to tracks. Live 11 hides that parameter because it isn't automatable (`docs/IMPLEMENTATION.md` §6 Q1).
 - `reassign_id`: tells a probe to make a new instance UUID and tag and send a fresh handshake. The analyzer sends it to the second probe that connects with a UUID already in use, as happens when a probe is duplicated.
 
 The probe streams audio frames only while armed. `heartbeat` reports the drop counter (frames lost to ring buffer overflow since `arm`), which the analyzer surfaces in the report's `capture` meta along with sequence gaps.

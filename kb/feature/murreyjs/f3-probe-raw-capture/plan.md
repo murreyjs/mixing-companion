@@ -321,6 +321,18 @@ The spec is F3 in `docs/IMPLEMENTATION.md` §3. The choices are the Decisions in
 
 - Hosting the built VST3 or AU in the harness. pluginval covers the format layer (Decision 10).
 
+### Deviations (recorded 2026-12-13)
+
+What Phase 5 shipped differs from the Approach above in four ways:
+
+- **CI:** the end-to-end test is a step in the existing `probe` job on macOS and Windows, not a separate `capture-e2e` job. It reuses that job's JUCE build instead of compiling JUCE a second time.
+- **One loop per script:** the play script has a single loop for the whole script rather than loop points per segment. Blocks never cross the loop point. One loop matches how Live loops and keeps the expected pass unambiguous.
+- **Harnesses play from arm:** each harness waits until the analyzer arms its probe, plays the script once in real time, then waits for disarm. That keeps the two harnesses and the receiver in step without a shared clock.
+- **Two scenarios instead of one script:**
+  - `loop-live` covers the loop wraps, the tempo change, the block-size changes and the re-prepare, with Live-like `time_in_samples`.
+  - `span-exact` covers `--seconds` mode at 44.1 kHz with exact positions.
+  - The two loop wraps happen in `loop-live`: the first starts the captured pass and the second ends it.
+
 **Rationale:** Live can't run in CI. The harness is how CI catches regressions in the capture path from F3 onward.
 
 **Complexity:** MEDIUM. Running two harness processes, the receiver and a check across two operating systems in CI.
