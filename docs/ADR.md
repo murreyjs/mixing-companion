@@ -28,12 +28,12 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 
 **Context:** an agent that applies changes needs an experiment loop (apply, play, re-measure, keep or revert), its own change log because Live's undo stack mixes with your edits, conflict handling when you touch a knob, and exact parameter ranges for every plug-in. Each experiment also costs real-time playback: 8 bars at 90 BPM is about 21 seconds plus settle time.
 
-**Alternatives considered:**
+### Alternatives considered
 
 - Full agent that applies and verifies changes: most capable, roughly twice the system, and the real-time clock limits it to 2 to 3 experiments a minute.
 - Advisory with an "apply" button per suggestion: deferred until advice quality is proven.
 
-**Consequences:**
+### Consequences
 
 - One listen per question, so response time is one loop pass plus model latency.
 - You verify the advice. The re-measure action (listen again, report the delta) is how a suggestion is confirmed or refuted.
@@ -48,12 +48,12 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 
 **Context:** "saturate the drums and cut the bass at 400" is what any forum says. Advice is only worth having if it is specific to this mix ("drum bus crest factor is 14 dB vs 9 dB on the reference") and checkable afterwards.
 
-**Alternatives considered:**
+### Alternatives considered
 
 - Send audio to an audio-capable model: unverifiable, and its "hearing" can't be unit-tested.
 - Text-audio embeddings (CLAP) to score "punchy": a possible secondary signal later, too noisy to ground advice on.
 
-**Consequences:**
+### Consequences
 
 - Everything left of the mix report is testable with synthetic faults (squash a kick transient, boost bass at 400 Hz, check it's flagged).
 - The model can't invent a problem it has no measurement for, but it can miss problems the analyzer doesn't measure. The measurement set decides the ceiling.
@@ -65,7 +65,7 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 
 **Context:** the Live API exposes session state but not track audio, so something has to sit in each signal path. A probe does almost no work, so the cleanest version is native code with nothing between it and Live's audio thread.
 
-**Alternatives considered:**
+### Alternatives considered
 
 | Option | For | Against |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 | Max for Live probe (`plugin~`) | Same ecosystem as the companion device; no native build | Max audio overhead on every probed track |
 | Exported or rendered stems | No code in Live | Manual export each time; rejected as the main flow |
 
-**Consequences:**
+### Consequences
 
 - Measurement is real time, so a listen takes one pass of the loop.
 - Captured audio is post-chain at the probe's position, so placement (pre- or post-fader) matters. The probe should report its position.
@@ -88,12 +88,12 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 
 **Context:** the Max for Live Live API is documented and supported by Ableton and Cycling '74 and tracks each Live release. The Remote Script Python API works but is unsupported and has broken between Live versions. Restricting the product to Suite owners is acceptable.
 
-**Alternatives considered:**
+### Alternatives considered
 
 - Read-only Remote Script (AbletonOSC fork): fast bulk reads and works on Standard, but unsupported, needs a manual install, and takes a control-surface slot.
 - Extensions SDK: see ADR-006b.
 
-**Consequences:**
+### Consequences
 
 - Install is one .amxd dropped on the master track, saved with the set.
 - Live API calls run on Max's low-priority thread, so reading every parameter in a large set is slow. Take one snapshot when the device loads, then keep it current with observers.
@@ -110,12 +110,12 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 
 *Note, Nov 27, 2026:* the drum-session experiment is postponed, so there are no experiment scripts to promote; the service is built from scratch starting at F1 (see the [Implementation Guide](IMPLEMENTATION.md) §3). The iteration-speed argument still holds: every measurement stays a placeholder until the listening experiment runs.
 
-**Alternatives considered:**
+### Alternatives considered
 
 - Analysis inside the probe (C++/JUCE, matching ADR-003): fastest and required for live metering, but every new measurement means a native rebuild.
 - A separate orchestrator process in front of the analyzer: only worth it once there is real orchestration (applying changes, experiments, a custom UI). In an advisory v1 the only steps are listen, analyze, reason. Its language would be chosen then, on its own merits.
 
-**Consequences:**
+### Consequences
 
 - Probes, companion device and analyzer can each be tested alone; the analyzer gets the synthetic fault suite.
 - The mix-report schema is the stable boundary. Version it, keep findings small (ID, track, band, measure, value, delta).
@@ -153,13 +153,13 @@ Dec 1, 2026.
 
 **Context:** v1 is a personal release for your own setup, which is Live 11 Suite. An upgrade to Live 12 isn't planned, but it's still possible before device code starts. By default Live 11 runs Max for Live devices in its bundled Max 8, which has only `[js]`. `[v8]` needs Max 9, and whether Live 11 can run devices in Max 9 is unverified. Only the companion device is affected; the probes (ADR-003) and the analyzer (ADR-005) don't depend on the Live or Max version.
 
-**Alternatives considered:**
+### Alternatives considered
 
 - Live 12 with Max 9 and `[v8]`: modern JS and tests that match the runtime, but needs a paid upgrade.
 - Live 11 pointed at a separate Max 9 install, with `[v8]`: modern JS on the current setup if it works, but unverified and an unusual configuration.
 - Two build targets (`[js]` and `[v8]`): widest reach, but doubles device builds and tests for users v1 doesn't have.
 
-**Consequences:**
+### Consequences
 
 - `[js]` is ES5 only. TypeScript features that need newer runtime support (`Map`, `Set`, `Promise`, `async`) need polyfills or are avoided. Node tests run modern JS, so CI also checks that the compiled `[js]` output is ES5.
 - Node for Max code runs on the Node version Max 8 bundles. Check it before choosing a WebSocket client.
