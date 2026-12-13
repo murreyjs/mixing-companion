@@ -134,14 +134,14 @@ F3 is usable on its own: press play in Live, run one command, and get each probe
 
 ## Success Criteria
 
-- [ ] Two probes fed the same click in Live 11 on macOS line up within the Decision 6 tolerance at every buffer size tested, including with a latency-adding device before one of them.
-- [ ] Capture survives loop wrap, tempo changes and buffer-size changes, both in the harness host test and in Live.
-- [ ] The harness host end-to-end test passes in CI on macOS and Windows: what the receiver gets is bit-exact, and pass-through is bit-exact.
-- [ ] Probe-to-track identity is shown to work in Live 11 on macOS, in VST3 and AU, or the failure is recorded with the next option.
-- [ ] Ring buffer, framing and receiver tests pass, and coverage meets the Level 1 baseline.
-- [ ] pluginval at strictness 5, `tests/contracts/run.sh` and `tools/check_third_party.py` still pass.
-- [ ] The §6 answers and the Windows deferral are recorded in `docs/IMPLEMENTATION.md`.
-- [ ] The Decisions below hold, or any change is recorded here.
+- [x] Two probes fed the same click in Live 11 on macOS line up within the Decision 6 tolerance at every buffer size tested, including with a latency-adding device before one of them.
+- [x] Capture survives loop wrap, tempo changes and buffer-size changes, both in the harness host test and in Live.
+- [x] The harness host end-to-end test passes in CI on macOS and Windows: what the receiver gets is bit-exact, and pass-through is bit-exact.
+- [x] Probe-to-track identity is shown to work in Live 11 on macOS, in VST3 and AU, or the failure is recorded with the next option.
+- [x] Ring buffer, framing and receiver tests pass, and coverage meets the Level 1 baseline.
+- [x] pluginval at strictness 5, `tests/contracts/run.sh` and `tools/check_third_party.py` still pass.
+- [x] The §6 answers and the Windows deferral are recorded in `docs/IMPLEMENTATION.md`.
+- [x] The Decisions below hold, or any change is recorded here.
 
 ## Decisions
 
