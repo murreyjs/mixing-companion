@@ -380,8 +380,10 @@ MEDIUM.
 
 ### Success Criteria
 
-- [ ] The docs are written and `check-md` passes on them.
-- [ ] Every goals.md Success Criterion holds when checked locally.
+- [x] The docs are written and `check-md` passes on them.
+- [x] Every goals.md Success Criterion holds when checked locally.
+
+Outcome (2026-12-13): every check on the local list passes (analyzer 755 passed and 1 skipped at 99.69% coverage, contracts in Python, TypeScript and C++, codegen and golden drift, third-party, and the companion's 215 tests). `docs/README.md` also links `measurements.md`. check-md found seven older errors in `docs/IMPLEMENTATION.md`. To fix them, its standalone bold labels in §6 and §7 became `###` headings, and two list items got blank lines, with no text changed. The developer approved goals.md Decisions 7 and 11 to 14.
 
 ### Explicitly Deferred
 
