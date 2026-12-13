@@ -13,15 +13,14 @@ from __future__ import annotations
 import importlib
 import json
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 from jsonschema import Draft202012Validator, ValidationError
 from pydantic import BaseModel
-from referencing import Registry, Resource
-from referencing.jsonschema import DRAFT202012
+
+from tests.schemas import schema_validator
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCHEMAS = REPO_ROOT / "schemas"
@@ -116,28 +115,9 @@ def _invalid_dirs() -> list[Path]:
     )
 
 
-@cache
-def _registry() -> Registry[Any]:
-    resources: list[tuple[str, Resource[Any]]] = []
-    for schema in _schema_files():
-        contents = _load_json(schema.path)
-        resources.append((contents["$id"], DRAFT202012.create_resource(contents)))
-    return Registry[Any]().with_resources(resources)
-
-
-def _validator(schema_id: str) -> Draft202012Validator:
-    registry = _registry()
-    schema = registry.contents(schema_id)
-    return Draft202012Validator(
-        schema,
-        registry=registry,
-        format_checker=Draft202012Validator.FORMAT_CHECKER,
-    )
-
-
 def _errors(schema_id: str, data: Any) -> list[ValidationError]:
     # jsonschema's iter_errors overloads are partly untyped; it yields ValidationError.
-    validator = _validator(schema_id)
+    validator = schema_validator(schema_id)
     return list(validator.iter_errors(data))  # pyright: ignore[reportUnknownMemberType]
 
 
