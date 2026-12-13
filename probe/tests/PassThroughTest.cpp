@@ -1,14 +1,13 @@
-// The probe's pass-through must be bit-exact (CLAUDE.md hard rule). Feeds random and
-// edge-case samples through processBlock at several block sizes and compares the output
-// bit for bit with the input. Plain CTest executable: Catch2 arrives in F3.
+// The probe's pass-through must be bit-exact (CLAUDE.md hard rule), armed or not (F3 REQ-2).
+// Feeds random and edge-case samples through processBlock at several block sizes and compares
+// the output bit for bit with the input.
 
 #include "PluginProcessor.h"
+#include "TestHelpers.h"
 
+#include <catch2/catch_test_macros.hpp>
 #include <juce_audio_processors/juce_audio_processors.h>
 
-#include <cmath>
-#include <cstdio>
-#include <cstring>
 #include <limits>
 
 namespace
@@ -44,39 +43,9 @@ void fill (juce::AudioBuffer<float>& buffer, juce::Random& random)
                                                : random.nextFloat() * 4.0f - 2.0f);
 }
 
-bool bitExact (const juce::AudioBuffer<float>& a, const juce::AudioBuffer<float>& b)
+void checkPassThrough (ProbeAudioProcessor& processor)
 {
-    if (a.getNumChannels() != b.getNumChannels() || a.getNumSamples() != b.getNumSamples())
-        return false;
-
-    const auto bytes = sizeof (float) * static_cast<size_t> (a.getNumSamples());
-
-    for (int ch = 0; ch < a.getNumChannels(); ++ch)
-        if (std::memcmp (a.getReadPointer (ch), b.getReadPointer (ch), bytes) != 0)
-            return false;
-
-    return true;
-}
-} // namespace
-
-int main()
-{
-    juce::ScopedJuceInitialiser_GUI juceInit;
     juce::Random random (0x4d435062); // fixed seed: "MCPb"
-
-    ProbeAudioProcessor processor;
-
-    if (processor.getTotalNumInputChannels() != 2 || processor.getTotalNumOutputChannels() != 2)
-    {
-        std::printf ("FAIL: expected stereo in and out, got %d in and %d out\n",
-                     processor.getTotalNumInputChannels(), processor.getTotalNumOutputChannels());
-        return 1;
-    }
-
-    processor.setRateAndBufferSizeDetails (kSampleRate, kMaxBlockSize);
-    processor.prepareToPlay (kSampleRate, kMaxBlockSize);
-
-    int failures = 0;
 
     for (const auto blockSize : kBlockSizes)
     {
@@ -89,18 +58,44 @@ int main()
         juce::MidiBuffer midi;
         processor.processBlock (buffer, midi);
 
-        if (! bitExact (input, buffer))
-        {
-            std::printf ("FAIL: output differs from input at block size %d\n", blockSize);
-            ++failures;
-        }
+        INFO ("block size " << blockSize);
+        CHECK (mc::test::bitExact (input, buffer));
     }
+}
+} // namespace
 
+TEST_CASE ("the probe is stereo in and out", "[passthrough]")
+{
+    juce::ScopedJuceInitialiser_GUI juceInit;
+    ProbeAudioProcessor processor;
+
+    CHECK (processor.getTotalNumInputChannels() == 2);
+    CHECK (processor.getTotalNumOutputChannels() == 2);
+}
+
+TEST_CASE ("pass-through is bit-exact while disarmed", "[passthrough]")
+{
+    juce::ScopedJuceInitialiser_GUI juceInit;
+    ProbeAudioProcessor processor;
+    processor.setRateAndBufferSizeDetails (kSampleRate, kMaxBlockSize);
+    processor.prepareToPlay (kSampleRate, kMaxBlockSize);
+
+    checkPassThrough (processor);
     processor.releaseResources();
+}
 
-    if (failures == 0)
-        std::printf ("PASS: pass-through is bit-exact at %d block sizes\n",
-                     static_cast<int> (std::size (kBlockSizes)));
+TEST_CASE ("pass-through is bit-exact while armed and capturing", "[passthrough]")
+{
+    juce::ScopedJuceInitialiser_GUI juceInit;
+    ProbeAudioProcessor processor;
+    mc::test::FakePlayHead playHead;
+    playHead.set (0, 0.0, 120.0, true);
+    processor.setPlayHead (&playHead);
+    processor.setRateAndBufferSizeDetails (kSampleRate, kMaxBlockSize);
+    processor.prepareToPlay (kSampleRate, kMaxBlockSize);
+    processor.setArmed (true);
 
-    return failures == 0 ? 0 : 1;
+    checkPassThrough (processor);
+    CHECK (processor.captureRing().dropCount() == 0);
+    processor.releaseResources();
 }

@@ -8,7 +8,7 @@
 /**
  * Any JSON message the analyzer sends to a probe. The probe accepts nothing else.
  */
-export type AnalyzerMessage = ArmMessage | DisarmMessage | PingMessage;
+export type AnalyzerMessage = ArmMessage | DisarmMessage | PingMessage | ReassignIdMessage;
 
 /**
  * Analyzer to probe, in a JSON frame (PROTOCOL.md). Start streaming. Probes send audio or feature frames only while armed.
@@ -60,4 +60,17 @@ export interface PingMessage {
    * Chosen by the analyzer; pong echoes it.
    */
   nonce: number;
+}
+/**
+ * Analyzer to probe, in a JSON frame (PROTOCOL.md). Added in 0.2.0. The probe makes a new instance UUID and tag, saves them in its state and sends a fresh handshake. Sent to the second probe that connects with a UUID already in use, as happens when a probe is duplicated.
+ */
+export interface ReassignIdMessage {
+  /**
+   * Semver of this contract. v0 accepts any 0.x.y.
+   */
+  schema_version: string;
+  /**
+   * Message type.
+   */
+  type: "reassign_id";
 }

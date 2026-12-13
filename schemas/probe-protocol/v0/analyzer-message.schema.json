@@ -16,6 +16,9 @@
     },
     {
       "$ref": "ping.schema.json"
+    },
+    {
+      "$ref": "reassign-id.schema.json"
     }
   ]
 }

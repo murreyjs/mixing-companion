@@ -1,0 +1,10 @@
+{
+  "extra-property.json": {
+    "pointer": "",
+    "reason": "the probe makes its own new UUID, so the analyzer doesn't send one"
+  },
+  "wrong-type.json": {
+    "pointer": "/type",
+    "reason": "the message type is reassign_id"
+  }
+}
