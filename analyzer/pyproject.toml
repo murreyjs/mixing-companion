@@ -11,6 +11,9 @@ dependencies = [
     "soundfile>=0.14.0",
 ]
 
+[project.scripts]
+mixcompanion = "mixcompanion.cli:main"
+
 [dependency-groups]
 dev = [
     "datamodel-code-generator>=0.107.0",

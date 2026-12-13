@@ -230,6 +230,7 @@ def test_tempo_with_a_snapshot_is_a_usage_error(tmp_path: Path) -> None:
         ["analyze"],
         ["analyze", "a.wav", "--detail", "some"],
         ["analyze", "a.wav", "--tempo", "0"],
+        ["analyze", "a.wav", "--tempo", "fast"],
     ],
 )
 def test_bad_arguments_are_usage_errors(argv: list[str]) -> None:

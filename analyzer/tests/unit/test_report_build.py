@@ -17,7 +17,7 @@ from mixcompanion.audio import Audio, AudioSet
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import MixReport, Mode
 from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import Snapshot, TrackKind
 from mixcompanion.measures import REGISTRY
-from mixcompanion.measures.bands import BANDS
+from mixcompanion.measures.bands import BAND_ENERGIES, BANDS
 from mixcompanion.measures.loudness import HOP_SECONDS, LOUDNESS
 from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
@@ -150,8 +150,8 @@ def test_summary_holds_every_measure() -> None:
     assert summary.peak_dbfs == pytest.approx(-6.0206, abs=1e-3)
     assert summary.crest_db == pytest.approx(3.0103, abs=1e-3)
     assert summary.width is None and summary.correlation is None  # mono
-    assert [(b.low_hz, b.high_hz) for b in summary.band_energies][:3] == [
-        (b.low_hz, b.high_hz) for b in BANDS[:3]
+    assert [(b.low_hz, b.high_hz, b.energy_db) for b in summary.band_energies] == [
+        (b.low_hz, b.high_hz, b.energy_db) for b in BAND_ENERGIES.measure(sine).energies
     ]
     assert len(summary.band_energies) == len(BANDS)
     hits = TRANSIENTS.measure(clicks)
