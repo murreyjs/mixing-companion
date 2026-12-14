@@ -51,8 +51,8 @@ Phase 1 lands both schema bumps (MCP tools 0.2.0, mix report 0.3.0) and the fixt
 
 ### Success Criteria
 
-- [ ] MCP tools 0.2.0 and mix report 0.3.0 are in place with fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
-- [ ] The F6 test snapshot and report exist, validate, and agree on the snapshot hash.
+- [x] MCP tools 0.2.0 and mix report 0.3.0 are in place with fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
+- [x] The F6 test snapshot and report exist, validate, and agree on the snapshot hash.
 
 ### Explicitly Deferred
 
