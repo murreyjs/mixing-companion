@@ -98,6 +98,7 @@ Until F5 the report's `findings` list is empty, so there is nothing for the LLM 
 The developer pre-approved this plan's gates and left open choices to the agent on 2026-12-13.
 
 1. **Scope of "the mix":** the reference delta and every master-level rule use the `master` track when the set has one. Without one, the analyzer sums the tracks (after their per-track gains) into a mix and uses that, but reports no `master` track for it. *(agent's judgement, pending developer review)*
+   - *Phase 4 (developer-approved, 2026-12-14):* a finding on a summed mix names every summed track, so its key lists all their LOM ids (`crest:crest_db:-2+-1`). `build_report`'s `gains_db` is keyed by LOM id.
 2. **Schema bump to 0.3.0, additive only:** §4 says only additive changes are minor, so nothing required is removed.
    - `TrackDetail.band_energies` (optional): the 31-band energies. `TrackDetail.region_energies` (optional): the ten region energies.
    - `TrackSummary.band_energies` stays required, but its description says it's empty in the default report and filled with `get_report(detail=full)`. This is the change that brings the report under budget (82 KB to about 10 KB for 16 tracks).
@@ -125,8 +126,10 @@ The developer pre-approved this plan's gates and left open choices to the agent 
     - `transient` (`strength_db`, target 6 dB): tracks with at least 1 onset per second.
     - `stereo` (`correlation`, target 0): any stereo track or the mix below −0.2. Also (`width`) the mix vs the reference (threshold 0.1).
     - `spectral_balance` isn't produced in F5, since without a reference there's no target curve to compare against before listening. The reference delta covers tonal balance. *(agent's judgement, pending developer review)*
+    - *Phase 4 (developer-approved, 2026-12-14):* a rule raises a candidate only when the value is on the bad side of its target. Starting spans: transient 4 dB (threshold 0), correlation 0.5 (threshold 0.2), crest vs target 4 dB (threshold 0). The transient rule skips the master. On the clean mix, with either seed, none of them fires.
 12. **Ranking, cap and budget:** findings are sorted by severity descending, ties by key. Ids are `f1…fn` in that order. The default report keeps the top 12. `detail=full` keeps all of them, up to the schema's 50, so ids match between the two views. The budget is 12 KB of compact JSON for 16 tracks plus master with 12 findings and a reference, since each track summary alone is about 300 bytes. *(agent's judgement, pending developer review)*
 13. **Rounding:** values written to the report are rounded: dB and LU values to 0.01, ratios (`width`, `correlation`, `band_overlap`, `severity`) to 0.001, Hz edges to 0.1 as in F4. Measurements and rules work on full precision. Rounding happens only at the report boundary, so goldens are unaffected and the report stays small. *(agent's judgement, pending developer review)*
+    - *Phase 4 (developer-approved, 2026-12-14):* the rounding covers the whole report, track summaries and detail included, not only findings. Onset rate rounds to 0.01.
 14. **Fault suite design:**
     - The clean mix has six tracks (Kick, Snare, Hats, Bass, Keys, Pad), eight seconds at 48 kHz, with the master as their sum. Kick, Snare and Bass are mono and Keys and Pad are stereo, so stereo faults have something to act on.
     - The reference is the same arrangement rendered from a different seed, so it's close to the clean mix but not identical.
