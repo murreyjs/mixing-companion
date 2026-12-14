@@ -97,9 +97,9 @@ LOW to MEDIUM: a merge conflict in `generated/` if F5 lands a bump first (see Ri
 
 ### Success Criteria
 
-- [ ] The store passes its tests, including the restart case.
-- [ ] `analyze_files`, `get_report` and `set_reference` pass their tests, and their outputs validate against `schemas/mcp/v0`.
-- [ ] `mixcompanion analyze` and `analyze_files` share one code path, and the CLI tests pass.
+- [x] The store passes its tests, including the restart case.
+- [x] `analyze_files`, `get_report` and `set_reference` pass their tests, and their outputs validate against `schemas/mcp/v0`.
+- [x] `mixcompanion analyze` and `analyze_files` share one code path, and the CLI tests pass.
 
 ### Explicitly Deferred
 
