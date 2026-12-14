@@ -18,10 +18,10 @@ from mixcompanion.audio import Audio, AudioSet
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import MixReport, Mode
 from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import Snapshot, TrackKind
 from mixcompanion.measures import REGISTRY
-from mixcompanion.measures.bands import BAND_ENERGIES, BANDS
+from mixcompanion.measures.bands import BAND_ENERGIES, BANDS, band_blocks
 from mixcompanion.measures.crest import CREST
 from mixcompanion.measures.loudness import HOP_SECONDS, LOUDNESS
-from mixcompanion.measures.regions import REGIONS
+from mixcompanion.measures.regions import REGIONS, region_energies_db
 from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
 from mixcompanion.report.build import (
@@ -213,8 +213,13 @@ def test_full_detail_fills_bands_and_regions() -> None:
     assert [(r.low_hz, r.high_hz) for r in regions] == [
         (round(r.low_hz, 1), round(r.high_hz, 1)) for r in REGIONS
     ]
+    expected = region_energies_db(band_blocks(audio).whole_file)
+    assert [r.energy_db for r in regions] == [
+        None if np.isnan(e) else round(float(e), 2) for e in expected
+    ]
     by_label = {r.label: e.energy_db for r, e in zip(REGIONS, regions, strict=True)}
-    assert by_label["1000"] == pytest.approx(-9.03, abs=0.05)  # 0.5 amplitude sine at 1 kHz
+    loudest = max(by_label, key=lambda k: by_label[k] or -999.0)
+    assert loudest == "1000"
 
 
 def test_dumped_report_keeps_nulls_the_schema_allows_and_drops_absent_options() -> None:

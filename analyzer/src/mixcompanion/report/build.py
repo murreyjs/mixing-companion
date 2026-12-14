@@ -1,15 +1,30 @@
-"""The report builder: measures tracks into a mix report (F4 REQ-8, goals.md Decision 13).
+"""The report builder: measures tracks into a mix report (F4 REQ-8, goals.md Decision 13; F5
+REQ-8, goals.md Decisions 1, 2, 12, 13 and 16).
 
-`build_report` runs every registered measurement on every track and fills each track's summary.
-Findings stay empty until F5. The section runs from 0 to the tracks' common length, with beats
-from the snapshot's tempo. With `detail="full"`, each track also gets its short-term loudness
-series (100 ms hop). `clock` and `new_id` are injected so tests are deterministic.
+`build_report` runs every registered measurement on every track, fills each track's summary,
+runs the finding rules (`report.rules`) on the set and its mix, and ranks the candidates
+(`report.findings`). The mix is the master track, or the other tracks summed with `gains_db`
+(keyed by LOM id, default 0 dB) when there is none. The section runs from 0 to the tracks' common
+length, with beats from the snapshot's tempo.
+
+- **Default report:** `band_energies` is empty in every summary (the §4.1 size budget) and
+  findings are capped at 12.
+- **`detail="full"`:** each summary has its 31 band energies, each track gets a `detail` with
+  its short-term loudness series (100 ms hop), band energies and ten region energies, and up to
+  50 findings are kept, with the same ids as in the default report.
+- **Rounding (Decision 13):** values are rounded only here, at the report boundary: dB and LUFS
+  to 0.01, onset rate to 0.01, width and correlation to 0.001. Measures and rules use full
+  precision.
+
+`clock` and `new_id` are injected so tests are deterministic.
 """
 
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -19,11 +34,13 @@ from mixcompanion.audio import Audio, AudioSet
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import (
     BandEnergy,
     Capture,
+    MeasureVersion,
     Meta,
     MixReport,
     Mode,
     Section,
     Series,
+    Status,
     Track,
     TrackDetail,
     TrackSummary,
@@ -31,11 +48,21 @@ from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import (
 )
 from mixcompanion.contracts.generated.snapshot.v0 import snapshot_schema
 from mixcompanion.measures import measure_versions
-from mixcompanion.measures.bands import BAND_ENERGIES
-from mixcompanion.measures.crest import CREST
-from mixcompanion.measures.loudness import HOP_SECONDS, LOUDNESS
-from mixcompanion.measures.stereo import STEREO
-from mixcompanion.measures.transients import TRANSIENTS
+from mixcompanion.measures.bands import BandEnergiesResult, band_blocks, energies_from_blocks
+from mixcompanion.measures.crest import CREST, CrestResult
+from mixcompanion.measures.loudness import HOP_SECONDS, LOUDNESS, LoudnessResult
+from mixcompanion.measures.regions import REGIONS, region_energies_db
+from mixcompanion.measures.stereo import STEREO, StereoResult
+from mixcompanion.measures.transients import TRANSIENTS, TransientsResult
+from mixcompanion.report.findings import DEFAULT_CAP, MAX_FINDINGS, rank
+from mixcompanion.report.mix import sum_tracks
+from mixcompanion.report.rules import (
+    FINDINGS_VERSION,
+    MeasuredSet,
+    MixMeasures,
+    TrackMeasures,
+    run_rules,
+)
 from mixcompanion.session.hashing import snapshot_hash
 
 SCHEMA_VERSION = "0.3.0"
@@ -43,7 +70,14 @@ WARN_CUT_SECONDS = 0.010
 """Files cut by more than this to the common length get a warning (Decision 13)."""
 
 Detail = Literal["summary", "full"]
-FINDING_VERSIONS: dict[str, str] = {}
+FINDING_VERSIONS: dict[str, str] = {
+    "masking": "0.1.0",
+    "reference_delta": "0.1.0",
+    "findings": FINDINGS_VERSION,
+}
+"""The relations and the rule set in `meta.measure_versions` (Decision 16). Masking and the
+reference delta land in Phases 5 and 6; their versions are listed from the start so every 0.3.0
+report carries them."""
 
 
 def build_section(*, frames: int, sample_rate: int, tempo: float) -> Section:
@@ -69,35 +103,131 @@ def trim_warnings(audio_set: AudioSet) -> list[str]:
     ]
 
 
-def _track(ref: snapshot_schema.Track, audio: Audio, detail: Detail) -> Track:
-    loudness = LOUDNESS.measure(audio)
-    crest = CREST.measure(audio)
-    bands = BAND_ENERGIES.measure(audio)
-    transients = TRANSIENTS.measure(audio)
-    stereo = STEREO.measure(audio)
+def _r(value: float | None, places: int) -> float | None:
+    return None if value is None else round(value, places)
+
+
+def _db(value: float | None) -> float | None:
+    return _r(value, 2)
+
+
+@dataclass(frozen=True)
+class _Measured:
+    """One track's full-precision measurements."""
+
+    ref: snapshot_schema.Track
+    loudness: LoudnessResult
+    crest: CrestResult
+    bands: BandEnergiesResult
+    region_db: list[float | None]
+    transients: TransientsResult
+    stereo: StereoResult
+
+
+def _measure(ref: snapshot_schema.Track, audio: Audio) -> _Measured:
+    blocks = band_blocks(audio)
+    regions = region_energies_db(blocks.whole_file).tolist()
+    return _Measured(
+        ref=ref,
+        loudness=LOUDNESS.measure(audio),
+        crest=CREST.measure(audio),
+        bands=energies_from_blocks(blocks, audio.sample_rate),
+        region_db=[None if math.isnan(v) else v for v in regions],
+        transients=TRANSIENTS.measure(audio),
+        stereo=STEREO.measure(audio),
+    )
+
+
+def _band_energies(measured: _Measured) -> list[BandEnergy]:
+    return [
+        BandEnergy(low_hz=b.low_hz, high_hz=b.high_hz, energy_db=_db(b.energy_db))
+        for b in measured.bands.energies
+    ]
+
+
+def _track(measured: _Measured, detail: Detail) -> Track:
+    loudness, crest, stereo, hits = (
+        measured.loudness,
+        measured.crest,
+        measured.stereo,
+        measured.transients,
+    )
+    full = detail == "full"
     summary = TrackSummary(
-        integrated_lufs=loudness.integrated_lufs,
-        short_term_lufs_max=loudness.short_term_lufs_max,
-        peak_dbfs=crest.peak_dbfs,
-        crest_db=crest.crest_db,
-        width=stereo.width,
-        correlation=stereo.correlation,
+        integrated_lufs=_db(loudness.integrated_lufs),
+        short_term_lufs_max=_db(loudness.short_term_lufs_max),
+        peak_dbfs=_db(crest.peak_dbfs),
+        crest_db=_db(crest.crest_db),
+        width=_r(stereo.width, 3),
+        correlation=_r(stereo.correlation, 3),
         transients=TransientStats(
-            count=transients.count,
-            rate_per_second=transients.rate_per_second,
-            strength_db=transients.strength_db,
+            count=hits.count,
+            rate_per_second=round(hits.rate_per_second, 2),
+            strength_db=_db(hits.strength_db),
         ),
-        band_energies=[
-            BandEnergy(low_hz=b.low_hz, high_hz=b.high_hz, energy_db=b.energy_db)
-            for b in bands.energies
-        ],
+        band_energies=_band_energies(measured) if full else [],
     )
     fields: dict[str, Any] = {}
-    if detail == "full":
+    if full:
         fields["detail"] = TrackDetail(
-            short_term_lufs=Series(hop_seconds=HOP_SECONDS, values=list(loudness.short_term_lufs))
+            short_term_lufs=Series(
+                hop_seconds=HOP_SECONDS, values=[_db(v) for v in loudness.short_term_lufs]
+            ),
+            band_energies=_band_energies(measured),
+            region_energies=[
+                BandEnergy(
+                    low_hz=round(region.low_hz, 1),
+                    high_hz=round(region.high_hz, 1),
+                    energy_db=_db(energy),
+                )
+                for region, energy in zip(REGIONS, measured.region_db, strict=True)
+            ],
         )
+    ref = measured.ref
     return Track(track_ref=ref.track_ref, kind=ref.kind, summary=summary, **fields)
+
+
+def _mix(
+    measured: Sequence[_Measured],
+    audios: Sequence[Audio],
+    gains_db: Mapping[int, float],
+) -> MixMeasures:
+    """Decision 1: the master's values, or those of the other tracks summed with their gains."""
+    for m in measured:
+        if m.ref.kind is snapshot_schema.TrackKind.master:
+            return MixMeasures(
+                tracks=(m.ref.track_ref,),
+                is_master=True,
+                crest_db=m.crest.crest_db,
+                correlation=m.stereo.correlation,
+            )
+    refs = tuple(m.ref.track_ref for m in measured)
+    summed = sum_tracks(audios, [gains_db.get(r.lom_id, 0.0) for r in refs])
+    return MixMeasures(
+        tracks=refs,
+        is_master=False,
+        crest_db=CREST.measure(summed).crest_db,
+        correlation=STEREO.measure(summed).correlation,
+    )
+
+
+def _measured_set(
+    measured: Sequence[_Measured], audios: Sequence[Audio], gains_db: Mapping[int, float]
+) -> MeasuredSet:
+    return MeasuredSet(
+        tracks=tuple(
+            TrackMeasures(
+                ref=m.ref.track_ref,
+                kind=m.ref.kind,
+                crest_db=m.crest.crest_db,
+                correlation=m.stereo.correlation,
+                transient_rate=m.transients.rate_per_second,
+                transient_strength_db=m.transients.strength_db,
+            )
+            for m in measured
+        ),
+        mix=_mix(measured, audios, gains_db),
+    )
 
 
 def _now() -> datetime:
@@ -114,7 +244,9 @@ def build_report(
     clock: Callable[[], datetime] = _now,
     new_id: Callable[[], UUID] = uuid4,
 ) -> MixReport:
-    """A report on `tracks`, each a snapshot track and its audio, all at one rate and length."""
+    """A report on `tracks`, each a snapshot track and its audio, all at one rate and length.
+
+    `gains_db` maps a track's LOM id to the gain the summed mix applies to it (Decision 8)."""
     if not tracks:
         raise ValueError("no tracks to report on")
     audios = [audio for _, audio in tracks]
@@ -123,11 +255,18 @@ def build_report(
     if len({a.frames for a in audios}) > 1:
         raise ValueError("tracks have different lengths; cut them to the shortest first")
     meta_fields: dict[str, Any] = {} if goal is None else {"goal": goal}
+    versions = measure_versions()
+    versions.update(
+        {
+            name: MeasureVersion(version=version, status=Status.placeholder)
+            for name, version in FINDING_VERSIONS.items()
+        }
+    )
     meta = Meta(
         report_id=new_id(),
         analyzer_version=mixcompanion.__version__,
         created_at=clock().astimezone(UTC).replace(microsecond=0),
-        measure_versions=measure_versions(),
+        measure_versions=versions,
         snapshot_hash=snapshot_hash(snapshot),
         section=build_section(
             frames=audios[0].frames, sample_rate=audios[0].sample_rate, tempo=snapshot.set.tempo
@@ -135,11 +274,13 @@ def build_report(
         capture=Capture(mode=Mode.offline, probes=[]),
         **meta_fields,
     )
+    measured = [_measure(ref, audio) for ref, audio in tracks]
+    candidates = run_rules(_measured_set(measured, audios, gains_db or {}))
     return MixReport(
         schema_version=SCHEMA_VERSION,
         meta=meta,
-        tracks=[_track(ref, audio, detail) for ref, audio in tracks],
-        findings=[],
+        tracks=[_track(m, detail) for m in measured],
+        findings=rank(candidates, cap=MAX_FINDINGS if detail == "full" else DEFAULT_CAP),
     )
 
 

@@ -188,31 +188,34 @@ def _to_db(mean_square: float) -> float | None:
     return 10 * math.log10(mean_square) if mean_square >= SILENCE_MEAN_SQUARE else None
 
 
+def energies_from_blocks(blocks: BandBlocks, sample_rate: int) -> BandEnergiesResult:
+    """The whole-file band energies from `band_blocks` output, so a caller that also needs the
+    blocks runs the filter bank only once."""
+    entries: list[BandEnergy] = []
+    for band, sos, mean_square in zip(
+        BANDS, band_sos(sample_rate), blocks.whole_file.tolist(), strict=True
+    ):
+        if sos is None:
+            entries.append(BandEnergy(band, round(band.low_hz, 1), round(band.high_hz, 1), None))
+            continue
+        entries.append(
+            BandEnergy(
+                band,
+                round(band.low_hz, 1),
+                round(_upper_edge(band, sample_rate), 1),
+                _to_db(mean_square),
+            )
+        )
+    return BandEnergiesResult(tuple(entries))
+
+
 @dataclass(frozen=True)
 class BandEnergies:
     name: str = "bands"
     version: str = "0.1.0"
 
     def measure(self, audio: Audio) -> BandEnergiesResult:
-        whole_file = band_blocks(audio).whole_file
-        entries: list[BandEnergy] = []
-        for band, sos, mean_square in zip(
-            BANDS, band_sos(audio.sample_rate), whole_file.tolist(), strict=True
-        ):
-            if sos is None:
-                entries.append(
-                    BandEnergy(band, round(band.low_hz, 1), round(band.high_hz, 1), None)
-                )
-                continue
-            entries.append(
-                BandEnergy(
-                    band,
-                    round(band.low_hz, 1),
-                    round(_upper_edge(band, audio.sample_rate), 1),
-                    _to_db(mean_square),
-                )
-            )
-        return BandEnergiesResult(tuple(entries))
+        return energies_from_blocks(band_blocks(audio), audio.sample_rate)
 
 
 BAND_ENERGIES = BandEnergies()

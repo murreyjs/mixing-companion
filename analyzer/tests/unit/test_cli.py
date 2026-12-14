@@ -68,7 +68,7 @@ def test_golden_findings_are_ranked_and_keyed(golden_report: dict[str, Any]) -> 
     assert severities == sorted(severities, reverse=True)
     assert all(KEY_PATTERN.match(f["key"]) for f in findings)
     assert len({f["key"] for f in findings}) == len(findings)
-    assert all(t["band_energies"] == [] for t in golden_report["tracks"])
+    assert all(t["summary"]["band_energies"] == [] for t in golden_report["tracks"])
 
 
 def test_every_measure_version_is_a_placeholder(golden_report: dict[str, Any]) -> None:
