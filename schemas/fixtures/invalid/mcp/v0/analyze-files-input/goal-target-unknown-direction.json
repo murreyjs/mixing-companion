@@ -1,0 +1,11 @@
+{
+  "paths": [
+    "/stems/kick.wav"
+  ],
+  "goal_targets": [
+    {
+      "measure": "crest_db",
+      "direction": "sideways"
+    }
+  ]
+}

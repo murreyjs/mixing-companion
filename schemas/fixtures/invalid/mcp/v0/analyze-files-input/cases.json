@@ -2,5 +2,13 @@
   "no-paths.json": {
     "pointer": "/paths",
     "reason": "at least one file"
+  },
+  "tempo-zero.json": {
+    "pointer": "/tempo",
+    "reason": "tempo is above 0"
+  },
+  "goal-target-unknown-direction.json": {
+    "pointer": "/goal_targets/0/direction",
+    "reason": "direction is an enum (Decision 4)"
   }
 }

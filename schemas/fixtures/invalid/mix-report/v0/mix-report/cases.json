@@ -58,5 +58,9 @@
   "strength-db-not-number.json": {
     "pointer": "/tracks/0/summary/transients/strength_db",
     "reason": "strength_db is a number or null"
+  },
+  "goal-target-without-measure.json": {
+    "pointer": "/meta/goal_targets/0",
+    "reason": "a goal target names a measure (Decision 4)"
   }
 }
