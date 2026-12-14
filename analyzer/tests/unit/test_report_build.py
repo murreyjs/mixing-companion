@@ -1,4 +1,4 @@
-"""The report builder: measures every track into a 0.2.0 mix report (F4 plan Phase 7, REQ-8,
+"""The report builder: measures every track into a 0.3.0 mix report (F4 plan Phase 7, REQ-8,
 goals.md Decision 13)."""
 
 from __future__ import annotations
@@ -114,7 +114,7 @@ def test_warning_names_each_file_cut_by_more_than_10_ms() -> None:
 def test_report_meta_is_filled_from_the_snapshot_registry_and_injected_clock() -> None:
     report, snapshot = _report([_sine(), _clicks()], goal="Kick louder than bass")
     meta = report.meta
-    assert report.schema_version == SCHEMA_VERSION == "0.2.0"
+    assert report.schema_version == SCHEMA_VERSION == "0.3.0"
     assert meta.report_id == REPORT_ID
     assert meta.analyzer_version == mixcompanion.__version__
     assert meta.created_at == datetime(2026, 12, 13, 10, 30, 15, tzinfo=UTC)

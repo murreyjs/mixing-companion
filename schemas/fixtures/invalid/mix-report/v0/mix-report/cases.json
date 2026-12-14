@@ -58,5 +58,13 @@
   "strength-db-not-number.json": {
     "pointer": "/tracks/0/summary/transients/strength_db",
     "reason": "strength_db is a number or null"
+  },
+  "detail-region-energy-missing-energy.json": {
+    "pointer": "/tracks/0/detail/region_energies/0",
+    "reason": "a region energy has energy_db"
+  },
+  "detail-band-energy-not-number.json": {
+    "pointer": "/tracks/0/detail/band_energies/0/energy_db",
+    "reason": "energy_db is a number or null"
   }
 }
