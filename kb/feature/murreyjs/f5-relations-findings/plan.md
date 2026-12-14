@@ -201,9 +201,9 @@ MEDIUM.
 
 ### Success Criteria
 
-- [ ] Findings-core unit tests pass.
-- [ ] Per-track rules fire and stay quiet as their unit tests state.
-- [ ] Reports with findings validate against the schema.
+- [x] Findings-core unit tests pass.
+- [x] Per-track rules fire and stay quiet as their unit tests state.
+- [x] Reports with findings validate against the schema.
 
 ### Explicitly Deferred
 
