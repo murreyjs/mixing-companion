@@ -99,7 +99,7 @@ LOW.
 
 ### Success Criteria
 
-- [ ] Probe ID is automatable, and the identity and host-write tests pass.
+- [x] Probe ID is automatable, and the identity and host-write tests pass.
 - [ ] pluginval and the harness host test pass.
 
 ### Explicitly Deferred
