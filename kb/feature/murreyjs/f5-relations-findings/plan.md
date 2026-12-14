@@ -91,8 +91,8 @@ LOW.
 
 ### Success Criteria
 
-- [ ] F4's band goldens pass unchanged and the `bands` version is still 0.1.0.
-- [ ] Block and region tests pass.
+- [x] F4's band goldens pass unchanged and the `bands` version is still 0.1.0.
+- [x] Block and region tests pass.
 
 ### Explicitly Deferred
 
