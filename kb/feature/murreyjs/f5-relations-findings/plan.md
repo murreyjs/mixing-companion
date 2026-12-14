@@ -42,8 +42,8 @@ Phase 1 lands the mix report 0.3.0 schema bump, before F6 can collide with it. P
 
 ### Success Criteria
 
-- [ ] The mix report is at 0.3.0 with fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
-- [ ] Existing analyzer pytest, ruff, pyright and the companion build and tests pass.
+- [x] The mix report is at 0.3.0 with fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
+- [x] Existing analyzer pytest, ruff, pyright and the companion build and tests pass.
 
 ### Explicitly Deferred
 
