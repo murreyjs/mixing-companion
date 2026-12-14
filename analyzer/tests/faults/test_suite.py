@@ -27,7 +27,9 @@ EXPECTED: dict[str, Any] = json.loads((FAULTS_DIR / "expected.json").read_text(e
 THRESHOLD: float = EXPECTED["severity_threshold"]
 
 # Turned on as the pieces land: findings in Phases 4-6, tuning in Phase 7.
-_NO_FINDINGS_YET = pytest.mark.xfail(strict=True, reason="finding rules land in F5 Phases 4-7")
+_NO_FINDINGS_YET = pytest.mark.xfail(
+    strict=True, reason="--reference (Phase 6) and finding rules (Phases 4-7)"
+)
 _NO_REFERENCE_YET = pytest.mark.xfail(strict=True, reason="--reference lands in F5 Phase 6")
 
 

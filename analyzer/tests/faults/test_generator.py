@@ -117,7 +117,11 @@ def test_every_track_is_audible() -> None:
 
 
 def test_same_seed_gives_identical_arrays() -> None:
-    _assert_same(gen.clean_mix(gen.CLEAN_SEED), gen.clean_mix(gen.CLEAN_SEED))
+    first = gen.clean_mix(gen.CLEAN_SEED)
+    gen.clean_mix.cache_clear()  # render again rather than return the cached mix
+    second = gen.clean_mix(gen.CLEAN_SEED)
+    assert second is not first
+    _assert_same(first, second)
     np.testing.assert_array_equal(
         gen.reference(gen.REFERENCE_SEED), gen.reference(gen.REFERENCE_SEED)
     )
@@ -190,6 +194,12 @@ def test_master_faults_leave_the_tracks_alone(fault: gen.Fault) -> None:
     assert not np.array_equal(faulted.master, clean.master)
 
 
+def test_the_clean_mix_is_read_only() -> None:
+    mix = gen.clean_mix(gen.CLEAN_SEED)
+    for array in (*mix.tracks.values(), mix.master):
+        assert not array.flags.writeable
+
+
 def test_faults_dont_modify_their_input() -> None:
     clean = _clean()
     copy = Mix({n: t.copy() for n, t in clean.tracks.items()}, clean.master.copy())
@@ -201,7 +211,7 @@ def test_faults_dont_modify_their_input() -> None:
 @pytest.mark.parametrize(
     ("fault", "track", "region", "far_region"),
     [
-        (gen.bass_boost_kick_region, "Bass", "63", "1000"),
+        (gen.bass_boost_kick_region, "Bass", "63", "500"),
         (gen.keys_high_mid_hump, "Keys", "4000", "250"),
     ],
 )
