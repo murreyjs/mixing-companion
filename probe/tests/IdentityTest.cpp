@@ -1,5 +1,7 @@
 // Probe identity (F3 REQ-4, goals.md Decision 3): an instance UUID saved with the plug-in
-// state, and a read-only "Probe ID" parameter holding the UUID's last 20 bits.
+// state, and a "Probe ID" parameter holding the UUID's last 20 bits. The parameter is automatable
+// so Live 11 lists it for the companion device (F7 goals.md Decision 2); the probe puts the value
+// back if a host writes it.
 
 #include "PluginProcessor.h"
 #include "TestHelpers.h"
@@ -31,7 +33,7 @@ TEST_CASE ("each new probe has its own non-null instance ID", "[identity]")
     CHECK (a.getInstanceId() != b.getInstanceId());
 }
 
-TEST_CASE ("the Probe ID parameter is read-only in spirit and holds the tag", "[identity]")
+TEST_CASE ("the Probe ID parameter is automatable and holds the tag", "[identity]")
 {
     juce::ScopedJuceInitialiser_GUI juceInit;
     ProbeAudioProcessor processor;
@@ -39,7 +41,7 @@ TEST_CASE ("the Probe ID parameter is read-only in spirit and holds the tag", "[
     auto* parameter = mc::test::probeIdParameter (processor);
     REQUIRE (parameter != nullptr);
     CHECK (parameter->getName (32) == "Probe ID");
-    CHECK_FALSE (parameter->isAutomatable());
+    CHECK (parameter->isAutomatable());
     CHECK (parameter->getRange().getStart() == 0);
     CHECK (parameter->getRange().getEnd() == ProbeAudioProcessor::kProbeTagMax);
     CHECK (parameter->get() == ProbeAudioProcessor::probeTagFor (processor.getInstanceId()));
