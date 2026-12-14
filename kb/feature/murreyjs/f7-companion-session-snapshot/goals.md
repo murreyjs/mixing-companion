@@ -61,10 +61,10 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
   - a snapshot store that applies patches, checks revisions, and sends `request_snapshot` on a gap or when a patched snapshot fails validation
   - the probe-map join from tags to connected probes' UUIDs and offsets
   - `snapshot_output(detail)`, which gives the MCP tool's `SnapshotOutput` (summary or full)
-- **REQ-11: Session CLI.** `mixcompanion session serve [--port N] [--snapshot-out PATH] [--probe-map-out PATH]` runs the service side until stopped, and writes the current snapshot and probe map whenever they change (Decision 11). It's the test harness for Phase 7 and the way to look at the snapshot before F6.
+- **REQ-11: Session CLI.** `mixcompanion session serve [--port N] [--snapshot-out PATH] [--probe-map-out PATH]` runs the service side until stopped, and writes the current snapshot and probe map whenever they change (Decision 11). It's the test harness for Phases 7 and 8 and the way to look at the snapshot before F6.
 - **REQ-12: Device patch.** `companion/device/` holds the `.maxpat` source that loads the `[js]` bundle and the `[node.script]` bundle, with a minimal status display. A development `.amxd` is made from it in Max (Decision 13).
 - **REQ-13: Live test set.** `tests/live/` has a Live 11 set with known devices (built-in, VST3 and probes, including one probe after a latency-adding device) and its expected snapshot and probe map. A script compares a captured snapshot with the expected file, ignoring session-specific LOM ids (Decision 14).
-- **REQ-14: MCP `snapshot`.** If F6's server has merged before Phase 8, register the `snapshot` tool on it with `snapshot_output`. Otherwise defer the registration to F6 (Decision 12).
+- **REQ-14: MCP `snapshot`.** If F6's server has merged before Phase 9, register the `snapshot` tool on it with `snapshot_output`. Otherwise defer the registration to F6 (Decision 12).
 
 ### Non-Functional Requirements
 
@@ -89,7 +89,7 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
 - **Link tests:** the Node client and the Python server talk over a real localhost socket in an integration test: `hello`, full snapshot, patches, a revision gap that triggers `request_snapshot`, an invalid message, reconnect after the server restarts, and every command round trip.
 - **Python store tests:** the RFC 6902 Appendix A examples, revision checks, the probe-map join, and `snapshot_output` validated against `snapshot-output.schema.json`.
 - **Probe tests:** Catch2's identity test now expects the parameter to be automatable. The host-write test still passes. pluginval at strictness 5 and the harness host test pass.
-- **In Live** (manual, macOS, master muted): Phase 3's spike checks and Phase 7's expected-snapshot comparison.
+- **In Live** (manual, macOS, master muted): Phase 3's spike checks and Phase 8's expected-snapshot comparison.
 
 ### Documentation Requirements
 
@@ -143,13 +143,13 @@ The developer pre-approved this plan's gates on 2026-12-13 and left open choices
    - **Cost fallback:** if Phase 3 finds per-parameter observers too costly on a large set (§6 Q12), parameter values are re-read on a timer for the selected track only, and everywhere else on `request_snapshot`. The developer chooses at the Phase 3 decision point.
 8. **`[js]` to `[node.script]`:** every device-protocol message crosses as one JSON string in a Max message, both ways. Max dictionaries are lossy for this (booleans become 0 or 1, and single-item arrays can collapse), so they aren't used. Max interns every symbol and never frees it, so each full snapshot leaks its size once. Patches are small, and full snapshots are sent only on load and on request, so the leak should stay small. Phase 3 measures the largest string that crosses and the memory growth over a session. If either is a problem, the fallback is to chunk the JSON. *(agent's judgement, pending developer review)*
 9. **Link runtime:** the Node half uses `ws` 8 (MIT, supports Node ≥ 10) as the WebSocket client and `ajv` 8 with `ajv-formats` (MIT) for runtime validation (F2 left runtime validation in `src/link/` for F7). Rollup bundles `src/link/` with these dependencies and the schemas into one CommonJS file, `dist/link/link.js`, so the device needs no `npm install` in Max. A test runs the bundle under Node 16 when available locally, and the link's unit tests run on the build's Node 22. *(agent's judgement, pending developer review)*
-10. **Commands and transport:** both halves enforce the allowlist. The Node half rejects anything that fails the `service-message` schema, and the `[js]` dispatcher rejects any type it doesn't handle. `set_loop` sets `loop_start` and `loop_length` and switches the loop on. `play` and `stop` call `start_playing` and `stop_playing`. `status` shows the text on the device. `transport_state` is sent when `is_playing` or the loop changes, with the song time at that moment, not on every song-time tick. In-Live checks of play, stop and set loop come with F8, though Phase 7 runs them once. *(agent's judgement, pending developer review)*
+10. **Commands and transport:** both halves enforce the allowlist. The Node half rejects anything that fails the `service-message` schema, and the `[js]` dispatcher rejects any type it doesn't handle. `set_loop` sets `loop_start` and `loop_length` and switches the loop on. `play` and `stop` call `start_playing` and `stop_playing`. `status` shows the text on the device. `transport_state` is sent when `is_playing` or the loop changes, with the song time at that moment, not on every song-time tick. In-Live checks of play, stop and set loop come with F8, though Phase 8 runs them once. *(agent's judgement, pending developer review)*
 11. **Service side:** *(agent's judgement, pending developer review)*
     - **Server:** `websockets` (BSD-3-Clause) on `127.0.0.1`, port 47801 by default (the probes use 47800). One device at a time, and a new connection replaces the old one, since reloading a device reconnects before the old socket times out.
     - **Patches:** applied by the analyzer's own RFC 6902 code (all six operations, about 100 lines), not a library, to keep the bundled runtime small for F12. A patch whose `base_revision` doesn't match, or whose result fails schema validation, triggers `request_snapshot`.
     - **Hash:** the service hashes the snapshot with F4's `snapshot_hash`. The device doesn't hash.
     - **CLI:** `mixcompanion session serve` lives in the existing `mixcompanion` script (F4 Decision 14). F6's daemon will host the same server and store.
-12. **MCP `snapshot` waits for F6.** The tool needs F6's server, which isn't merged (Appendix A). F7 provides `SnapshotStore.snapshot_output(detail)`, which builds the `SnapshotOutput` model and is tested against `snapshot-output.schema.json`, so the tool is a few lines for F6. If F6 merges before Phase 8, Phase 8 registers the tool. Otherwise the registration and the "Usable: the validator checks against your real set" check move to F6, recorded in `docs/IMPLEMENTATION.md` §3. *(agent's judgement, pending developer review)*
+12. **MCP `snapshot` waits for F6.** The tool needs F6's server, which isn't merged (Appendix A). F7 provides `SnapshotStore.snapshot_output(detail)`, which builds the `SnapshotOutput` model and is tested against `snapshot-output.schema.json`, so the tool is a few lines for F6. If F6 merges before Phase 9, Phase 9 registers the tool. Otherwise the registration and the "Usable: the validator checks against your real set" check move to F6, recorded in `docs/IMPLEMENTATION.md` §3. *(agent's judgement, pending developer review)*
 13. **Device build:** the `.maxpat` source is committed. A development `.amxd` is made by opening it in Max and saving it as a device, following `companion/README.md`, and loads the bundles from `companion/dist/`. Scripting the `.amxd` build and freezing it are F12. *(agent's judgement, pending developer review)*
 14. **Expected-snapshot comparison:** `tools/compare_snapshot.py ACTUAL EXPECTED` replaces every `lom_id` with a placeholder (LOM ids don't survive a reload, §4.3), compares numbers within 1e-6 and everything else exactly, and prints a path-by-path diff. The `.als` test set is the developer's own and contains no third-party audio. *(agent's judgement, pending developer review)*
 
@@ -173,7 +173,7 @@ None that block starting. These are answered during the feature:
 
 - Hard rules in `CLAUDE.md`: the product never writes to the Live set, the device rejects any command outside §4.3, `[js]` code compiles to ES5, the probe's audio thread does no allocation, locks or I/O and passes audio bit-exact, and generated code isn't hand-edited.
 - `leap/` is a submodule and isn't edited.
-- **Time in Live:** Phase 3 (spike) and Phase 7 (test set) need the developer in Live 11 on macOS. Every other phase runs offline.
+- **Time in Live:** Phase 3 (spike) and Phase 8 (test set) need the developer in Live 11 on macOS. Every other phase runs offline.
 
 ## Assumptions
 
