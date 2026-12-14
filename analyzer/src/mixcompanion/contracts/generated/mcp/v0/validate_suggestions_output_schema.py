@@ -50,6 +50,32 @@ class RejectReason(BaseModel):
     """
 
 
+class Code2(StrEnum):
+    """
+    Note code.
+    """
+
+    range_unchecked = "range_unchecked"
+
+
+class Note(BaseModel):
+    """
+    Something the validator could not check. Added in 0.2.0.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    code: Code2
+    """
+    Note code.
+    """
+    message: str
+    """
+    Human-readable detail.
+    """
+
+
 class SuggestionResult(BaseModel):
     """
     Verdict on one suggestion.
@@ -69,6 +95,10 @@ class SuggestionResult(BaseModel):
     reasons: list[RejectReason]
     """
     Why it was rejected. Empty when accepted.
+    """
+    notes: list[Note] | None = None
+    """
+    What wasn't checked, for an accepted or rejected suggestion. Added in 0.2.0.
     """
 
 

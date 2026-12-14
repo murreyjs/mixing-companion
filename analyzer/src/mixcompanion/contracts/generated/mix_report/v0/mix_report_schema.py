@@ -107,6 +107,17 @@ class Reference(BaseModel):
     """
 
 
+class Direction(StrEnum):
+    """
+    increase, decrease, match_reference, or target (reach target_value).
+    """
+
+    increase = "increase"
+    decrease = "decrease"
+    match_reference = "match_reference"
+    target = "target"
+
+
 class TransientStats(BaseModel):
     """
     Transient detection summary.
@@ -302,6 +313,41 @@ class ProbeHealth(BaseModel):
     """
 
 
+class GoalTarget(BaseModel):
+    """
+    One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.3.0.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    measure: Annotated[str, Field(pattern="^[a-z][a-z0-9_]*$")]
+    """
+    Measurement name, as findings name it.
+    """
+    track: Annotated[str | None, Field(min_length=1)] = None
+    """
+    Track name. Absent means the whole mix.
+    """
+    band_hz: Band | None = None
+    direction: Direction
+    """
+    increase, decrease, match_reference, or target (reach target_value).
+    """
+    target_value: float | None = None
+    """
+    The value to reach, when direction is target.
+    """
+    unit: Annotated[str | None, Field(min_length=1)] = None
+    """
+    Unit of target_value.
+    """
+    note: str | None = None
+    """
+    The user's words for this goal.
+    """
+
+
 class TrackSummary(BaseModel):
     """
     Summary measures. Null where a measure has no value, such as loudness of silence.
@@ -472,6 +518,10 @@ class Meta(BaseModel):
     The user's goal, verbatim.
     """
     reference: Reference | None = None
+    goal_targets: list[GoalTarget] | None = None
+    """
+    The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.3.0.
+    """
 
 
 class Finding(BaseModel):

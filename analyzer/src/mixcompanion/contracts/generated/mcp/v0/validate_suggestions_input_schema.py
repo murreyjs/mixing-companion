@@ -12,6 +12,28 @@ class FindingId(RootModel[str]):
     root: Annotated[str, Field(pattern="^f[0-9]+$")]
 
 
+class Value(BaseModel):
+    """
+    The change as a number, so it can be range-checked and applied. Absent when the change has no number, such as bypassing a device. Added in 0.2.0.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    amount: float
+    """
+    The number.
+    """
+    unit: Annotated[str, Field(min_length=1)]
+    """
+    Its unit, such as dB, Hz, ms or %. raw means the scale of the snapshot parameter's value, min and max.
+    """
+    relative: bool
+    """
+    true: change the parameter by amount. false: set it to amount.
+    """
+
+
 class Suggestion(BaseModel):
     """
     One suggested change.
@@ -20,9 +42,9 @@ class Suggestion(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    finding_ids: Annotated[list[FindingId], Field(min_length=1)]
+    finding_ids: Annotated[list[FindingId], Field(min_length=0)]
     """
-    Findings the suggestion addresses.
+    Findings the suggestion addresses. May be empty so an uncited suggestion comes back rejected as uncited instead of failing the call (ADR-002). Empty allowed since 0.2.0.
     """
     track: Annotated[str, Field(min_length=1)]
     """
@@ -44,6 +66,7 @@ class Suggestion(BaseModel):
     """
     Why, in terms of the cited findings.
     """
+    value: Value | None = None
 
 
 class ValidateSuggestionsInput(BaseModel):

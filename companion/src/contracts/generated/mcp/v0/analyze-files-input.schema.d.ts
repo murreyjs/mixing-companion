@@ -23,4 +23,59 @@ export interface AnalyzeFilesInput {
    * The user's goal, verbatim.
    */
   goal?: string;
+  /**
+   * The bounced master, measured as the master track. Added in 0.2.0.
+   */
+  master_path?: string;
+  /**
+   * Tempo in BPM, when there's no snapshot to read it from. Added in 0.2.0.
+   */
+  tempo?: number;
+  /**
+   * The goal as measurable targets the user agreed to; stored in the report's meta.goal_targets. Added in 0.2.0.
+   */
+  goal_targets?: GoalTarget[];
+}
+/**
+ * One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.3.0.
+ */
+export interface GoalTarget {
+  /**
+   * Measurement name, as findings name it.
+   */
+  measure: string;
+  /**
+   * Track name. Absent means the whole mix.
+   */
+  track?: string;
+  band_hz?: Band;
+  /**
+   * increase, decrease, match_reference, or target (reach target_value).
+   */
+  direction: "increase" | "decrease" | "match_reference" | "target";
+  /**
+   * The value to reach, when direction is target.
+   */
+  target_value?: number;
+  /**
+   * Unit of target_value.
+   */
+  unit?: string;
+  /**
+   * The user's words for this goal.
+   */
+  note?: string;
+}
+/**
+ * A frequency band.
+ */
+export interface Band {
+  /**
+   * Lower edge in Hz.
+   */
+  low_hz: number;
+  /**
+   * Upper edge in Hz.
+   */
+  high_hz: number;
 }

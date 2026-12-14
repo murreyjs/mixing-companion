@@ -97,6 +97,13 @@
         },
         "reference": {
           "$ref": "#/$defs/Reference"
+        },
+        "goal_targets": {
+          "description": "The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.3.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GoalTarget"
+          }
         }
       }
     },
@@ -244,6 +251,53 @@
         "loudness_match_gain_db": {
           "description": "Gain applied to the reference to match the mix's loudness before comparing.",
           "type": "number"
+        }
+      }
+    },
+    "GoalTarget": {
+      "description": "One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.3.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "measure",
+        "direction"
+      ],
+      "properties": {
+        "measure": {
+          "description": "Measurement name, as findings name it.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "track": {
+          "description": "Track name. Absent means the whole mix.",
+          "type": "string",
+          "minLength": 1
+        },
+        "band_hz": {
+          "$ref": "#/$defs/Band"
+        },
+        "direction": {
+          "description": "increase, decrease, match_reference, or target (reach target_value).",
+          "type": "string",
+          "enum": [
+            "increase",
+            "decrease",
+            "match_reference",
+            "target"
+          ]
+        },
+        "target_value": {
+          "description": "The value to reach, when direction is target.",
+          "type": "number"
+        },
+        "unit": {
+          "description": "Unit of target_value.",
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "description": "The user's words for this goal.",
+          "type": "string"
         }
       }
     },
