@@ -46,5 +46,13 @@
   "parameter-missing-is-quantized.json": {
     "pointer": "/tracks/0/devices/0/parameters/0",
     "reason": "is_quantized is required"
+  },
+  "latency-samples-negative.json": {
+    "pointer": "/tracks/0/devices/0/latency_samples",
+    "reason": "latency is a sample count, 0 or more"
+  },
+  "latency-samples-not-integer.json": {
+    "pointer": "/tracks/0/devices/0/latency_samples",
+    "reason": "latency is a whole number of samples"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.2.0",
+  "type": "probe_map",
+  "entries": [
+    {
+      "probe_tag": 7,
+      "track_ref": {
+        "lom_id": 22,
+        "index": 1,
+        "name": "Kick"
+      },
+      "latency_offset_samples": -1
+    }
+  ]
+}

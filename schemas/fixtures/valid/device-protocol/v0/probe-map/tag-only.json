@@ -1,0 +1,14 @@
+{
+  "schema_version": "0.2.0",
+  "type": "probe_map",
+  "entries": [
+    {
+      "probe_tag": 1048575,
+      "track_ref": {
+        "lom_id": 22,
+        "index": 1,
+        "name": "Kick"
+      }
+    }
+  ]
+}

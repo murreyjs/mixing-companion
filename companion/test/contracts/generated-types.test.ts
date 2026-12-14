@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ServiceMessage, Snapshot, TrackRef } from "../../src/contracts";
+import type { ProbeMapMessage, ServiceMessage, Snapshot, TrackRef } from "../../src/contracts";
 
 test("generated snapshot types describe a minimal snapshot", () => {
   const master: TrackRef = { lom_id: 3, index: 0, name: "Master" };
@@ -59,4 +59,31 @@ test("service -> device messages are exactly the five allowed commands", () => {
     length_beats: 16,
   };
   assert.equal(commandName(message), "set_loop 32+16");
+});
+
+// Snapshot 0.2.0: a device carries the Live API's latency_in_samples (F7 goals.md Decision 4).
+test("generated snapshot types carry a device's latency", () => {
+  type Device = Snapshot["tracks"][number]["devices"][number];
+  const device: Device = {
+    class_name: "PluginDevice",
+    name: "MC Probe",
+    device_type: "vst3",
+    chain_index: 1,
+    latency_samples: 0,
+    parameters: [],
+  };
+  assert.equal(device.latency_samples, 0);
+});
+
+// Device protocol 0.2.0: the device knows only the probe's tag, so the UUID is optional
+// (F7 goals.md Decision 4).
+test("generated probe_map entries accept a tag without a probe instance id", () => {
+  type Entry = ProbeMapMessage["entries"][number];
+  const entry: Entry = {
+    probe_tag: 7,
+    track_ref: { lom_id: 22, index: 1, name: "Kick" },
+    chain_index: 1,
+    latency_offset_samples: 480,
+  };
+  assert.equal(entry.latency_offset_samples, 480);
 });
