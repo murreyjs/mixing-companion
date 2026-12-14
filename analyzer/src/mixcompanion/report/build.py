@@ -9,7 +9,7 @@ series (100 ms hop). `clock` and `new_id` are injected so tests are deterministi
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -43,6 +43,7 @@ WARN_CUT_SECONDS = 0.010
 """Files cut by more than this to the common length get a warning (Decision 13)."""
 
 Detail = Literal["summary", "full"]
+FINDING_VERSIONS: dict[str, str] = {}
 
 
 def build_section(*, frames: int, sample_rate: int, tempo: float) -> Section:
@@ -109,6 +110,7 @@ def build_report(
     *,
     goal: str | None = None,
     detail: Detail = "summary",
+    gains_db: Mapping[int, float] | None = None,
     clock: Callable[[], datetime] = _now,
     new_id: Callable[[], UUID] = uuid4,
 ) -> MixReport:

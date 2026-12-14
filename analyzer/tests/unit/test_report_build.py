@@ -1,5 +1,6 @@
 """The report builder: measures every track into a 0.3.0 mix report (F4 plan Phase 7, REQ-8,
-goals.md Decision 13)."""
+goals.md Decision 13), with findings, the summary/full split and rounding (F5 plan Phase 4,
+REQ-8, goals.md Decisions 1, 2, 12, 13 and 16)."""
 
 from __future__ import annotations
 
@@ -18,10 +19,13 @@ from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import Mix
 from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import Snapshot, TrackKind
 from mixcompanion.measures import REGISTRY
 from mixcompanion.measures.bands import BAND_ENERGIES, BANDS
+from mixcompanion.measures.crest import CREST
 from mixcompanion.measures.loudness import HOP_SECONDS, LOUDNESS
+from mixcompanion.measures.regions import REGIONS
 from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
 from mixcompanion.report.build import (
+    FINDING_VERSIONS,
     SCHEMA_VERSION,
     build_report,
     build_section,
@@ -119,12 +123,16 @@ def test_report_meta_is_filled_from_the_snapshot_registry_and_injected_clock() -
     assert meta.analyzer_version == mixcompanion.__version__
     assert meta.created_at == datetime(2026, 12, 13, 10, 30, 15, tzinfo=UTC)
     assert meta.snapshot_hash == snapshot_hash(snapshot)
-    assert list(meta.measure_versions) == [m.name for m in REGISTRY]
+    assert list(meta.measure_versions) == [
+        *(m.name for m in REGISTRY),
+        "masking",
+        "reference_delta",
+        "findings",
+    ]
     assert {v.status.value for v in meta.measure_versions.values()} == {"placeholder"}
     assert meta.capture.mode is Mode.offline and meta.capture.probes == []
     assert meta.goal == "Kick louder than bass"
     assert meta.section == build_section(frames=2 * RATE, sample_rate=RATE, tempo=120.0)
-    assert report.findings == []
     assert report.deltas is None
 
 
@@ -140,26 +148,27 @@ def test_tracks_carry_their_snapshot_ref_and_kind_in_order() -> None:
     assert all(t.probe_position is None for t in report.tracks)
 
 
-def test_summary_holds_every_measure() -> None:
+def _r(value: float | None, places: int) -> float | None:
+    return None if value is None else round(value, places)
+
+
+def test_summary_holds_every_measure_rounded() -> None:
     sine, clicks = _sine(), _clicks()
     report, _ = _report([sine, clicks])
     summary = report.tracks[0].summary
     loudness = LOUDNESS.measure(sine)
-    assert summary.integrated_lufs == loudness.integrated_lufs
-    assert summary.short_term_lufs_max == loudness.short_term_lufs_max
-    assert summary.peak_dbfs == pytest.approx(-6.0206, abs=1e-3)
-    assert summary.crest_db == pytest.approx(3.0103, abs=1e-3)
+    assert summary.integrated_lufs == _r(loudness.integrated_lufs, 2)
+    assert summary.short_term_lufs_max == _r(loudness.short_term_lufs_max, 2)
+    assert summary.peak_dbfs == -6.02
+    assert summary.crest_db == 3.01
     assert summary.width is None and summary.correlation is None  # mono
-    assert [(b.low_hz, b.high_hz, b.energy_db) for b in summary.band_energies] == [
-        (b.low_hz, b.high_hz, b.energy_db) for b in BAND_ENERGIES.measure(sine).energies
-    ]
-    assert len(summary.band_energies) == len(BANDS)
+    assert summary.band_energies == []  # Decision 2: bands only with detail=full
     hits = TRANSIENTS.measure(clicks)
     stats = report.tracks[1].summary.transients
     assert (stats.count, stats.rate_per_second, stats.strength_db) == (
         hits.count,
-        hits.rate_per_second,
-        hits.strength_db,
+        _r(hits.rate_per_second, 2),
+        _r(hits.strength_db, 2),
     )
     assert stats.count > 0
 
@@ -169,7 +178,10 @@ def test_stereo_track_has_width_and_correlation() -> None:
     report, _ = _report([audio])
     stereo = STEREO.measure(audio)
     summary = report.tracks[0].summary
-    assert (summary.correlation, summary.width) == (stereo.correlation, stereo.width)
+    assert (summary.correlation, summary.width) == (
+        _r(stereo.correlation, 3),
+        _r(stereo.width, 3),
+    )
 
 
 def test_summary_detail_has_no_series_and_full_adds_short_term_loudness() -> None:
@@ -180,7 +192,29 @@ def test_summary_detail_has_no_series_and_full_adds_short_term_loudness() -> Non
     detail = full.tracks[0].detail
     assert detail is not None
     assert detail.short_term_lufs.hop_seconds == HOP_SECONDS
-    assert detail.short_term_lufs.values == list(LOUDNESS.measure(audio).short_term_lufs)
+    assert detail.short_term_lufs.values == [
+        _r(v, 2) for v in LOUDNESS.measure(audio).short_term_lufs
+    ]
+
+
+def test_full_detail_fills_bands_and_regions() -> None:
+    audio = _sine()
+    full, _ = _report([audio], detail="full")
+    track = full.tracks[0]
+    bands = [
+        (b.low_hz, b.high_hz, _r(b.energy_db, 2)) for b in BAND_ENERGIES.measure(audio).energies
+    ]
+    assert [(b.low_hz, b.high_hz, b.energy_db) for b in track.summary.band_energies] == bands
+    assert len(track.summary.band_energies) == len(BANDS)
+    assert track.detail is not None
+    assert track.detail.band_energies == track.summary.band_energies
+    regions = track.detail.region_energies
+    assert regions is not None
+    assert [(r.low_hz, r.high_hz) for r in regions] == [
+        (round(r.low_hz, 1), round(r.high_hz, 1)) for r in REGIONS
+    ]
+    by_label = {r.label: e.energy_db for r, e in zip(REGIONS, regions, strict=True)}
+    assert by_label["1000"] == pytest.approx(-9.03, abs=0.05)  # 0.5 amplitude sine at 1 kHz
 
 
 def test_dumped_report_keeps_nulls_the_schema_allows_and_drops_absent_options() -> None:
@@ -227,3 +261,122 @@ def test_tracks_must_share_length_and_rate_and_not_be_empty() -> None:
     other_rate = Audio(np.zeros((44_100, 1)), 44_100)
     with pytest.raises(ValueError, match="sample rate"):
         build_report([(a, Audio(np.zeros((44_100, 1)), RATE)), (b, other_rate)], snapshot, **kwargs)
+
+
+# --- findings (F5 Phase 4) -------------------------------------------------------------------
+
+
+def _out_of_phase(seconds: float = 2.0, amplitude: float = 0.3) -> Audio:
+    rng = np.random.default_rng(7)
+    noise = amplitude * rng.standard_normal(round(seconds * RATE)) / 3
+    return Audio(samples=np.stack([noise, -noise], axis=1), sample_rate=RATE)
+
+
+def _squashed(seconds: float = 2.0) -> Audio:
+    """A 1 kHz tone gated four times a second, its first 10 ms only 1.5 times its sustain:
+    onsets of about 3.5 dB strength."""
+    t = np.arange(round(seconds * RATE)) / RATE
+    level = np.zeros(t.size)
+    period = RATE // 4
+    for start in range(0, t.size, period):
+        level[start : start + period - RATE // 20] = 0.1
+        level[start : start + 480] = 0.15
+    return Audio(samples=(level * np.sin(2 * np.pi * 1000.0 * t))[:, None], sample_rate=RATE)
+
+
+def test_finding_versions_are_placeholders_at_0_1_0() -> None:
+    assert FINDING_VERSIONS == {
+        "masking": "0.1.0",
+        "reference_delta": "0.1.0",
+        "findings": "0.1.0",
+    }
+    report, _ = _report([_sine()])
+    versions = report.meta.measure_versions
+    assert {name: versions[name].version for name in FINDING_VERSIONS} == FINDING_VERSIONS
+    assert {versions[name].status.value for name in FINDING_VERSIONS} == {"placeholder"}
+
+
+def test_a_quiet_set_has_no_findings() -> None:
+    report, _ = _report([_sine(), _clicks()])
+    assert report.findings == []
+
+
+def test_out_of_phase_track_gets_a_stereo_finding_with_its_key() -> None:
+    report, snapshot = _report([_sine(), _out_of_phase()])
+    (finding,) = [f for f in report.findings if f.type.value == "stereo"]
+    ref = snapshot.tracks[1].track_ref
+    assert finding.tracks == [ref]
+    assert finding.key == f"stereo:correlation:{ref.lom_id}"
+    assert finding.id == "f1"
+    assert finding.value == -1.0 and finding.severity == 1.0
+
+
+def test_weak_transients_get_a_transient_finding() -> None:
+    report, snapshot = _report([_squashed(), _sine()])
+    (finding,) = [f for f in report.findings if f.type.value == "transient"]
+    assert finding.tracks == [snapshot.tracks[0].track_ref]
+    assert finding.value < 6.0
+
+
+def _limited(seconds: float = 2.0) -> Audio:
+    """Clipped noise: a crest of about 4 dB."""
+    rng = np.random.default_rng(3)
+    noise = np.clip(0.5 * rng.standard_normal((round(seconds * RATE), 2)), -0.5, 0.5)
+    return Audio(samples=noise, sample_rate=RATE)
+
+
+def test_crest_uses_the_master_when_there_is_one() -> None:
+    limited = _limited()
+    report, snapshot = _report([_sine(channels=2), limited], master=True)
+    (finding,) = [f for f in report.findings if f.type.value == "crest"]
+    master = snapshot.tracks[-1].track_ref
+    assert finding.tracks == [master]
+    crest = CREST.measure(limited).crest_db
+    assert crest is not None
+    assert finding.value == round(crest, 2)
+
+
+def test_without_a_master_the_mix_is_the_summed_tracks() -> None:
+    a, b = _limited(), _limited()
+    report, snapshot = _report([a, b])
+    (finding,) = [f for f in report.findings if f.type.value == "crest"]
+    assert finding.tracks == [t.track_ref for t in snapshot.tracks]
+    assert finding.key == "crest:crest_db:-2+-1"
+    summed = Audio(samples=a.samples + b.samples, sample_rate=RATE)
+    crest = CREST.measure(summed).crest_db
+    assert crest is not None
+    assert finding.value == round(crest, 2)
+    assert all(t.kind is not TrackKind.master for t in report.tracks)
+
+
+def test_gains_change_the_summed_mix() -> None:
+    a, b = _limited(), _sine(channels=2, amplitude=0.9)
+    _, snapshot = _report([a, b])
+    report, _ = _report([a, b], gains_db={snapshot.tracks[1].track_ref.lom_id: -20.0})
+    (finding,) = [f for f in report.findings if f.type.value == "crest"]
+    summed = Audio(samples=a.samples + b.samples * 10 ** (-20 / 20), sample_rate=RATE)
+    crest = CREST.measure(summed).crest_db
+    assert crest is not None
+    assert finding.value == round(crest, 2)
+
+
+def _many_findings() -> list[Audio]:
+    return [_out_of_phase(amplitude=0.1 + 0.02 * i) for i in range(14)]
+
+
+def test_default_report_caps_findings_at_12_and_full_keeps_them_all_with_the_same_ids() -> None:
+    audios = _many_findings()
+    summary, _ = _report(audios)
+    full, _ = _report(audios, detail="full")
+    assert len(summary.findings) == 12
+    assert len(full.findings) > 12
+    assert summary.findings == full.findings[:12]
+    assert [f.id for f in full.findings] == [f"f{i}" for i in range(1, len(full.findings) + 1)]
+    assert len({f.key for f in full.findings}) == len(full.findings)
+
+
+def test_report_with_findings_validates_against_the_schema() -> None:
+    for detail in ("summary", "full"):
+        report, _ = _report([*_many_findings(), _squashed(), _limited()], detail=detail)
+        assert report.findings
+        assert schema_errors(MIX_REPORT_ID, _dumped(report)) == []

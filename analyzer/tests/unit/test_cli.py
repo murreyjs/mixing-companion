@@ -18,6 +18,7 @@ from mixcompanion.cli import main
 from mixcompanion.session.hashing import snapshot_hash
 from mixcompanion.session.offline import load_snapshot, synthetic_snapshot
 from tests.schemas import MIX_REPORT_ID, REPO_ROOT, SNAPSHOT_ID, schema_errors
+from tests.unit.test_findings import KEY_PATTERN
 
 GOLDEN_AUDIO = sorted((REPO_ROOT / "tests/golden/audio").glob("*.wav"))
 RATE = 48_000
@@ -56,12 +57,32 @@ def test_report_on_the_golden_audio_validates_against_the_schema(
         p.stem for p in GOLDEN_AUDIO
     ]
     assert golden_report["meta"]["capture"] == {"mode": "offline", "probes": []}
-    assert golden_report["findings"] == []
+
+
+def test_golden_findings_are_ranked_and_keyed(golden_report: dict[str, Any]) -> None:
+    findings: list[dict[str, Any]] = golden_report["findings"]
+    assert findings, "the golden audio has an out-of-phase file, so at least one finding"
+    assert len(findings) <= 12
+    assert [f["id"] for f in findings] == [f"f{i}" for i in range(1, len(findings) + 1)]
+    severities = [f["severity"] for f in findings]
+    assert severities == sorted(severities, reverse=True)
+    assert all(KEY_PATTERN.match(f["key"]) for f in findings)
+    assert len({f["key"] for f in findings}) == len(findings)
+    assert all(t["band_energies"] == [] for t in golden_report["tracks"])
 
 
 def test_every_measure_version_is_a_placeholder(golden_report: dict[str, Any]) -> None:
     versions = golden_report["meta"]["measure_versions"]
-    assert set(versions) == {"crest", "loudness", "bands", "transients", "stereo"}
+    assert set(versions) == {
+        "crest",
+        "loudness",
+        "bands",
+        "transients",
+        "stereo",
+        "masking",
+        "reference_delta",
+        "findings",
+    }
     assert {v["status"] for v in versions.values()} == {"placeholder"}
 
 
@@ -107,6 +128,8 @@ def test_detail_full_adds_the_short_term_series(
     series = data["tracks"][0]["detail"]["short_term_lufs"]
     assert series["hop_seconds"] == pytest.approx(0.1)
     assert len(series["values"]) > 0
+    assert len(data["tracks"][0]["detail"]["band_energies"]) == 31
+    assert len(data["tracks"][0]["detail"]["region_energies"]) == 10
     assert schema_errors(MIX_REPORT_ID, data) == []
 
 
