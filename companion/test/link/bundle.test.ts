@@ -13,11 +13,17 @@ import { test } from "node:test";
 const COMPANION = join(__dirname, "..", "..", "..", "..");
 const BUNDLE = join(COMPANION, "dist", "link", "link.js");
 
-// Max provides max-api to [node.script]; everything else must be a Node built-in.
-const ALLOWED_EXTERNALS = new Set(["max-api", ...builtinModules]);
+// Max provides max-api to [node.script]. ws requires its optional native add-ons in try/catch
+// and falls back to JavaScript when they're missing, so those stay runtime requires
+// (rollup.config.mjs). Everything else must be a Node built-in.
+const ALLOWED_EXTERNALS = new Set(["max-api", "bufferutil", "utf-8-validate", ...builtinModules]);
+
+// A require call, not one inside a string: ajv keeps `require("ajv/dist/runtime/...")` in strings
+// for the standalone code it can emit, which it never runs.
+const REQUIRE_CALL = /(?<![\w.$`'"])require\(\s*["']([^"']+)["']\s*\)/g;
 
 function requiredModules(source: string): string[] {
-  const names = [...source.matchAll(/\brequire\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1] ?? "");
+  const names = [...source.matchAll(REQUIRE_CALL)].map((m) => m[1] ?? "");
   return names.map((name) => name.replace(/^node:/, ""));
 }
 

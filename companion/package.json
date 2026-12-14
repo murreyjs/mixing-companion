@@ -7,9 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build:lom && npm run build:link",
-    "build:lom": "rollup -c",
-    "build:link": "tsc -p tsconfig.link.json",
+    "build": "rollup -c",
     "typecheck": "tsc -p tsconfig.lom.json --noEmit && tsc -p tsconfig.link.json --noEmit && tsc -p tsconfig.json --noEmit",
     "pretest": "tsc -p tsconfig.json",
     "test": "node --test \"build/test/test/**/*.test.js\"",
