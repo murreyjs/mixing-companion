@@ -281,3 +281,25 @@ def test_time_a_16_track_30_second_set(capsys: pytest.CaptureFixture[str], tmp_p
     assert code == 0
     with capsys.disabled():
         print(f"\n16 tracks x 30 s stereo at 48 kHz: {elapsed:.1f} s (target under 10 s)")
+
+
+# --- one code path with the service (F6 plan.md Phase 2) -------------------------------------
+
+
+def test_the_cli_and_analyze_files_share_one_code_path(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import mixcompanion.cli as cli
+    import mixcompanion.service.core as core
+
+    calls: list[dict[str, Any]] = []
+    real = core.run_analysis
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        calls.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "run_analysis", spy)
+    code, _, err = _run(capsys, _write(tmp_path / "Kick.wav"))
+    assert code == 0, err
+    assert len(calls) == 1
