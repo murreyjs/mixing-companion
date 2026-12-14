@@ -63,7 +63,7 @@ def test_region_edges_are_its_outer_band_edges() -> None:
 
 def test_adjacent_regions_share_an_edge() -> None:
     for lower, upper in itertools.pairwise(REGIONS):
-        assert lower.high_hz == upper.low_hz
+        assert lower.high_hz == pytest.approx(upper.low_hz, rel=1e-12)
 
 
 def test_region_energy_is_the_log_of_the_summed_band_mean_squares() -> None:

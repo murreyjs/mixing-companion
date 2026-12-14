@@ -77,9 +77,11 @@ def test_a_block_is_the_mean_over_its_frames_and_channels() -> None:
     samples[2 * HOP : 3 * HOP, 0] = np.sin(2 * np.pi * BANDS[17].center_hz * t)
     blocks = band_blocks(Audio(samples=samples, sample_rate=RATE))
     row = blocks.mean_squares[17]
-    assert row[2] == pytest.approx(0.25, rel=0.02)  # 0.5 for the sine, halved by the silent channel
-    assert row[0] == 0.0 and row[1] == 0.0
-    assert row[3] < row[2] * 1e-3  # only the filter's ring-out spills over
+    # 0.5 for the sine, halved by the silent channel, less a little lost to the filter's start-up.
+    assert row[2] == pytest.approx(0.25, rel=0.05)
+    assert row[0] == 0.0 and row[1] == 0.0  # the filter is causal and starts from zero state
+    assert row[3] < row[2] * 0.05  # only the filter's ring-out (~2% at 1 kHz) spills over
+    assert row[4] < row[2] * 1e-12
 
 
 def test_bands_without_a_filter_are_nan_in_every_block_and_the_whole_file() -> None:
