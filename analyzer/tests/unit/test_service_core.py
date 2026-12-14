@@ -7,6 +7,7 @@ Every output is dumped the way the MCP layer will send it and validated against 
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from typing import Any
@@ -110,7 +111,7 @@ def test_analyze_files_validates_against_the_output_schema(
 
 
 def test_analyze_files_matches_the_cli(golden: tuple[dict[str, Any], dict[str, Any]]) -> None:
-    report, cli = golden
+    report, cli = copy.deepcopy(golden)
     for data in (report, cli):
         del data["meta"]["report_id"], data["meta"]["created_at"]
     del report["meta"]["goal_targets"]

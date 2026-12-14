@@ -15,16 +15,10 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from mixcompanion.audio import AudioError, read_set
-from mixcompanion.report.build import build_report, report_json, trim_warnings
-from mixcompanion.session.offline import (
-    DEFAULT_TEMPO,
-    OfflineError,
-    load_snapshot,
-    match_tracks,
-    snapshot_json,
-    synthetic_snapshot,
-)
+from mixcompanion.audio import AudioError
+from mixcompanion.report.build import report_json
+from mixcompanion.service.core import run_analysis
+from mixcompanion.session.offline import DEFAULT_TEMPO, OfflineError, snapshot_json
 
 
 def _tempo(text: str) -> float:
@@ -60,27 +54,17 @@ def _write(path: Path, text: str) -> None:
 
 
 def _analyze(args: argparse.Namespace) -> None:
-    files: list[Path] = args.files
-    master: Path | None = args.master
-    audio_set = read_set([*files, *([master] if master else [])])
-    for warning in trim_warnings(audio_set):
-        print(warning, file=sys.stderr)
-    if args.snapshot is None:
-        snapshot = synthetic_snapshot(
-            files,
-            master=master,
-            tempo=args.tempo or DEFAULT_TEMPO,
-            length_seconds=audio_set.frames / audio_set.sample_rate,
-        )
-    else:
-        snapshot = load_snapshot(args.snapshot)
-    tracks = match_tracks(files, snapshot, master=master)
-    report = build_report(
-        list(zip(tracks, audio_set.audios, strict=True)),
-        snapshot,
+    analysis = run_analysis(
+        args.files,
+        master=args.master,
+        snapshot_path=args.snapshot,
+        tempo=args.tempo,
         goal=args.goal,
         detail=args.detail,
     )
+    for warning in analysis.warnings:
+        print(warning, file=sys.stderr)
+    report, snapshot = analysis.report, analysis.snapshot
     if args.snapshot_out is not None:
         _write(args.snapshot_out, snapshot_json(snapshot))
     text = report_json(report)

@@ -19,9 +19,11 @@ from mixcompanion.audio import Audio, AudioSet
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import (
     BandEnergy,
     Capture,
+    GoalTarget,
     Meta,
     MixReport,
     Mode,
+    Reference,
     Section,
     Series,
     Track,
@@ -38,7 +40,7 @@ from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
 from mixcompanion.session.hashing import snapshot_hash
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = "0.3.0"
 WARN_CUT_SECONDS = 0.010
 """Files cut by more than this to the common length get a warning (Decision 13)."""
 
@@ -108,11 +110,14 @@ def build_report(
     snapshot: snapshot_schema.Snapshot,
     *,
     goal: str | None = None,
+    goal_targets: Sequence[GoalTarget] = (),
+    reference: Reference | None = None,
     detail: Detail = "summary",
     clock: Callable[[], datetime] = _now,
     new_id: Callable[[], UUID] = uuid4,
 ) -> MixReport:
-    """A report on `tracks`, each a snapshot track and its audio, all at one rate and length."""
+    """A report on `tracks`, each a snapshot track and its audio, all at one rate and length.
+    `goal`, `goal_targets` and `reference` go into `meta` as given (F6)."""
     if not tracks:
         raise ValueError("no tracks to report on")
     audios = [audio for _, audio in tracks]
@@ -120,7 +125,13 @@ def build_report(
         raise ValueError("tracks have different sample rates")
     if len({a.frames for a in audios}) > 1:
         raise ValueError("tracks have different lengths; cut them to the shortest first")
-    meta_fields: dict[str, Any] = {} if goal is None else {"goal": goal}
+    meta_fields: dict[str, Any] = {}
+    if goal is not None:
+        meta_fields["goal"] = goal
+    if reference is not None:
+        meta_fields["reference"] = reference
+    if goal_targets:
+        meta_fields["goal_targets"] = list(goal_targets)
     meta = Meta(
         report_id=new_id(),
         analyzer_version=mixcompanion.__version__,
