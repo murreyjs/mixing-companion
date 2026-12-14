@@ -171,6 +171,13 @@ Dec 1, 2026.
 - **TypeScript is pinned to 5.9.** TypeScript 6.0 deprecates `target: ES5` and 7.0 removes it, and typescript-eslint supports only TypeScript below 6.1. Staying on `[js]` means either keeping the pin or using TypeScript for type checks only, with Babel or SWC producing ES5. Moving to `[v8]` removes the constraint.
 - **Node for Max in Live 11 is Node 16.6.** Live 11 bundles Max 8.5, whose Node for Max runs Node 16.6 (Max 8.6 moved to Node 20.6, but ships with Live 12). Node 16 and its OpenSSL 1.1.1 have been out of support since September 2023, and Cycling '74 doesn't plan to update Max 8.5. F8's WebSocket client must run on Node 16. Sources are in `companion/README.md`.
 
+*Update, Dec 14, 2026 (F7 revisit):* stay on `[js]` and keep the TypeScript 5.9 pin.
+
+- **Still Live 11.** F3's Live checks ran in Live 11.3, and running Live 11 devices in a separate Max 9 is still unverified, so neither switch condition above holds. `companion/src/lom/` stays ES5.
+- **The 5.9 pin still works.** tsc's ES5 output goes through rollup, typescript-eslint supports 5.9, and `es-check` guards the bundle. Babel or SWC would add a second compiler for a problem that hasn't happened yet.
+- **The WebSocket link moved to F7** and runs on Node 16.6: `ws` 8 and `ajv` 8, bundled by rollup into one file so the device needs no `npm install` in Max.
+- **Revisit at F12**, or sooner if a TypeScript or typescript-eslint update the project needs drops 5.9, or if you move to Live 12. Recorded in F7 goals.md Decision 1.
+
 ## Sources
 
 - [Ableton Extensions SDK beta](https://cdm.link/ableton-extensions-beta/) (CDM)
