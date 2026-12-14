@@ -155,9 +155,9 @@ LOW.
 
 ### Success Criteria
 
-- [ ] Every table case passes, covering each reason code and the note.
-- [ ] The validator has 100% branch coverage.
-- [ ] The no-raise property test passes.
+- [x] Every table case passes, covering each reason code and the note.
+- [x] The validator has 100% branch coverage.
+- [x] The no-raise property test passes.
 
 ### Explicitly Deferred
 
