@@ -146,9 +146,9 @@ LOW to MEDIUM.
 
 ### Success Criteria
 
-- [ ] The generator, its fault functions and its determinism tests pass.
-- [ ] `expected.json` lists every fault class of §5 and every control.
-- [ ] `snapshot.json` validates and matches the generated track names.
+- [x] The generator, its fault functions and its determinism tests pass.
+- [x] `expected.json` lists every fault class of §5 and every control.
+- [x] `snapshot.json` validates and matches the generated track names.
 
 ### Explicitly Deferred
 
