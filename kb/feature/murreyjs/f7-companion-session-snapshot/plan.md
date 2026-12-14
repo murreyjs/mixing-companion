@@ -51,10 +51,10 @@ The spec is F7 in `docs/IMPLEMENTATION.md` §3. The choices are the Decisions in
 
 ### Success Criteria
 
-- [ ] Snapshot 0.2.0 and device-protocol 0.2.0 have fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
-- [ ] ADR-007 has its dated F7 update.
-- [ ] The new dependencies have `THIRD_PARTY.md` rows, and the checker passes.
-- [ ] The link bundles into one file and starts under Node.
+- [x] Snapshot 0.2.0 and device-protocol 0.2.0 have fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
+- [x] ADR-007 has its dated F7 update.
+- [x] The new dependencies have `THIRD_PARTY.md` rows, and the checker passes.
+- [x] The link bundles into one file and starts under Node.
 
 ### Explicitly Deferred
 
