@@ -19,10 +19,11 @@ ProbeAudioProcessor::ProbeAudioProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true))
 {
     // Probe ID: the instance tag, for the companion device to read through the Live API
-    // (goals.md Decision 3). Not automatable; it reflects the ID and is never an input.
+    // (F3 goals.md Decision 3). It reflects the ID and is never an input. It is automatable
+    // because Live 11 lists only automatable plug-in parameters (F7 goals.md Decision 2); a host
+    // write, automation included, is put back by the sender thread.
     auto parameter = std::make_unique<juce::AudioParameterInt> (
-        juce::ParameterID{ "probe_id", 1 }, "Probe ID", 0, kProbeTagMax, probeTagFor (instanceId_),
-        juce::AudioParameterIntAttributes().withAutomatable (false));
+        juce::ParameterID{ "probe_id", 1 }, "Probe ID", 0, kProbeTagMax, probeTagFor (instanceId_));
     probeId_ = parameter.get();
     addParameter (parameter.release());
     probeTag_.store (probeTagFor (instanceId_), std::memory_order_release);

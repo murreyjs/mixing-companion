@@ -55,7 +55,7 @@ The analyzer listens and probes connect, so probes can be added or reloaded at a
 
 **Port.** The default is 47800. Set `MC_PROBE_PORT` in the host's environment to use another one, and pass the same port to the analyzer with `--port`. `MC_PROBE_PORT=0` turns the sender off.
 
-**Identity.** Each instance saves a UUID with the plug-in state. A duplicated probe arrives with its source's UUID. The analyzer spots the clash and sends `reassign_id`, and the probe makes a new UUID. The probe also exposes the tag as a non-automatable "Probe ID" parameter, but Live 11 hides it from both the device panel and the Live API. Matching probes to tracks is a §6 Q1 follow-up owned by F7.
+**Identity.** Each instance saves a UUID with the plug-in state. A duplicated probe arrives with its source's UUID. The analyzer spots the clash and sends `reassign_id`, and the probe makes a new UUID. The probe also exposes the tag as a "Probe ID" parameter, which the companion device reads through the Live API to match probes to tracks (§6 Q1, F7). From 0.1.1 the parameter is automatable, because Live 11 hides plug-in parameters that aren't. Automating it does nothing: the probe puts the value back whenever a host writes it.
 
 ## Click test set (F3 in-Live spike)
 

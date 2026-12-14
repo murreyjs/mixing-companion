@@ -7,8 +7,9 @@
 // a heartbeat about once a second while armed. It reconnects with backoff (0.25 s doubling to
 // 2 s) and disarms whenever the connection drops. It is the capture ring's only consumer.
 //
-// It also puts the Probe ID parameter back when a host writes to it, so that runs on this
-// thread and never on the audio thread.
+// It also puts the Probe ID parameter back when a host writes to it, automation included (the
+// parameter is automatable so Live 11 lists it, F7 goals.md Decision 2). That runs on this thread
+// and never on the audio thread.
 
 #include "AudioFrameWriter.h"
 

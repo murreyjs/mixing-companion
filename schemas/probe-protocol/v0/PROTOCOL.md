@@ -84,7 +84,7 @@ JSON messages carry `schema_version` (0.x.y) and a `type`:
 
 Added in 0.2.0 (F3, goals.md Decision 3):
 
-- `handshake.probe_tag`: the instance UUID's last 20 bits, which the probe also shows as its "Probe ID" parameter so the companion can match probes to tracks. Live 11 hides that parameter because it isn't automatable (`docs/IMPLEMENTATION.md` §6 Q1).
+- `handshake.probe_tag`: the instance UUID's last 20 bits, which the probe also shows as its "Probe ID" parameter so the companion can match probes to tracks. The parameter is automatable so Live 11 lists it (from probe 0.1.1, F7). The probe puts its value back if a host writes it (`docs/IMPLEMENTATION.md` §6 Q1).
 - `reassign_id`: tells a probe to make a new instance UUID and tag and send a fresh handshake. The analyzer sends it to the second probe that connects with a UUID already in use, as happens when a probe is duplicated.
 
 The probe streams audio frames only while armed. `heartbeat` reports the drop counter (frames lost to ring buffer overflow since `arm`), which the analyzer surfaces in the report's `capture` meta along with sequence gaps.
