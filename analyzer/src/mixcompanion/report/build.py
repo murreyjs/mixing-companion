@@ -38,7 +38,7 @@ from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
 from mixcompanion.session.hashing import snapshot_hash
 
-SCHEMA_VERSION = "0.2.0"
+SCHEMA_VERSION = "0.3.0"
 WARN_CUT_SECONDS = 0.010
 """Files cut by more than this to the common length get a warning (Decision 13)."""
 
