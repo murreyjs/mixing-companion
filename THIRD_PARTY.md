@@ -24,6 +24,7 @@ JUCE is also available under AGPLv3, which this project doesn't use.
 | [scipy](https://scipy.org) | analyzer | BSD-3-Clause (wheels bundle code under other permissive licenses, listed in its `LICENSE.txt`) | Filter design and filtering (`scipy.signal`) for loudness, band energies and transients (F4). |
 | [soundfile](https://github.com/bastibe/python-soundfile) | analyzer | BSD-3-Clause. Its macOS and Windows wheels bundle [libsndfile](https://libsndfile.github.io/libsndfile/) (LGPL-2.1-or-later) as a separate shared library. | Writes the capture's 32-bit float WAVs (F3) and reads audio files for analysis (F4). Also used by `tools/measure_alignment.py`. |
 | [pyloudnorm](https://github.com/csteinmetz1/pyloudnorm) | analyzer (dev) | MIT | Test-only oracle for integrated loudness (F4 Decision 3). Not used at runtime. |
+| [websockets](https://github.com/python-websockets/websockets) | analyzer | BSD-3-Clause | WebSocket server for the companion device's link, on 127.0.0.1 (F7). |
 | [jsonschema](https://github.com/python-jsonschema/jsonschema) | analyzer (dev) | MIT | Validates contract fixtures against the JSON Schemas (2020-12). The `format-nongpl` extra adds format checks (date-time, URI) with non-GPL libraries only. |
 | [datamodel-code-generator](https://github.com/koxudaxi/datamodel-code-generator) | analyzer (dev) | MIT | Generates the pydantic models in `analyzer/src/mixcompanion/contracts/generated/` from `schemas/`, run by `tools/codegen.sh`. |
 | [Catch2](https://github.com/catchorg/Catch2) | probe (test) | BSL-1.0 | Test framework for the probe's contract tests (F2). Fetched by CMake `FetchContent`, pinned to v3.16.1 by hash. Not linked into the plug-in. |
@@ -42,8 +43,13 @@ JUCE is also available under AGPLv3, which this project doesn't use.
 | [@eslint/js](https://eslint.org) | companion (dev) | MIT | ESLint's recommended rules. |
 | [typescript-eslint](https://typescript-eslint.io) | companion (dev) | MIT | TypeScript rules for ESLint (strict, type-checked). |
 | [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node) | companion (dev) | MIT | Node 16 type definitions for `src/link/` and the tests. |
-| [ajv](https://ajv.js.org) | companion (dev) | MIT | Validates contract fixtures against the JSON Schemas (2020-12) in the companion tests. |
-| [ajv-formats](https://github.com/ajv-validator/ajv-formats) | companion (dev) | MIT | Format checks (date-time, UUID) for Ajv. |
+| [ajv](https://ajv.js.org) | companion | MIT (its dependency fast-uri is BSD-3-Clause) | Validates device-protocol messages at runtime in `src/link/` (F7), and contract fixtures against the JSON Schemas (2020-12) in the companion tests. Bundled into `dist/link/link.js`. |
+| [ajv-formats](https://github.com/ajv-validator/ajv-formats) | companion | MIT | Format checks (date-time, UUID) for Ajv, at runtime in `src/link/` (F7) and in the tests. Bundled into `dist/link/link.js`. |
+| [ws](https://github.com/websockets/ws) | companion | MIT | WebSocket client from the device's `[node.script]` to the service (F7). Supports Node ≥ 10, so it runs on Max 8.5's Node 16.6. Bundled into `dist/link/link.js` without its optional native add-ons. |
+| [@rollup/plugin-node-resolve](https://github.com/rollup/plugins/tree/master/packages/node-resolve) | companion (dev) | MIT | Resolves `node_modules` imports when bundling `src/link/` (F7). |
+| [@rollup/plugin-commonjs](https://github.com/rollup/plugins/tree/master/packages/commonjs) | companion (dev) | MIT | Converts the link's CommonJS dependencies (`ws`, `ajv`) for rollup (F7). |
+| [@rollup/plugin-json](https://github.com/rollup/plugins/tree/master/packages/json) | companion (dev) | MIT | Inlines the JSON Schemas and Ajv's JSON files into the link bundle (F7). |
+| [@types/ws](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/ws) | companion (dev) | MIT | Type definitions for `ws`. |
 | [json-schema-to-typescript](https://github.com/bcherny/json-schema-to-typescript) | companion (dev) | MIT | Generates the type-only files in `companion/src/contracts/generated/` from `schemas/`, run by `tools/codegen.sh`. |
 | [LEAP](https://github.com/blunderstone/leap) | Repo-wide dev workflow (not shipped) | Apache-2.0. Copyright (c) 2026 Blunderstone LLC. LEAP™ is a Blunderstone LLC trademark. | Git submodule at `leap/`, tracking `main`. `tools/setup-leap.sh` links its agent skills into `.claude/commands/`. Its `kb/` templates shape `kb/`. |
 | [pluginval](https://github.com/Tracktion/pluginval) | CI test tool (not shipped) | GPL-3.0 | Plug-in validator, run as a separate program on the built probe. Downloaded by `tools/fetch-pluginval.sh`, pinned to v1.0.4 by hash. Not linked into or distributed with the probe. |
