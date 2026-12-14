@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/probe-map.schema.json",
   "title": "ProbeMapMessage",
-  "description": "Device to service. Which track each probe sits on, read from each probe's instance-id parameter (\u00a76 question 1).",
+  "description": "Device to service. Which track each probe sits on, found by its Probe ID parameter (\u00a76 question 1), and the probe's latency offset. The device reads the tag, not the UUID; the service joins the two.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -28,18 +28,47 @@
         "description": "One probe and its track.",
         "additionalProperties": false,
         "required": [
-          "probe_instance_id",
           "track_ref"
         ],
+        "$comment": "An entry needs probe_tag or probe_instance_id: if probe_tag is absent, probe_instance_id is required. Written as if/then rather than anyOf so codegen keeps one entry type (F7 plan Phase 1).",
         "properties": {
+          "probe_tag": {
+            "description": "The probe's 20-bit tag, read from its Probe ID parameter. Added in 0.2.0.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1048575
+          },
           "probe_instance_id": {
-            "description": "The probe's instance UUID (\u00a74.2 handshake).",
+            "description": "The probe's instance UUID (\u00a74.2 handshake). Optional since 0.2.0: an entry needs this or probe_tag.",
             "type": "string",
             "format": "uuid"
           },
           "track_ref": {
             "$ref": "../../snapshot/v0/track-ref.schema.json"
+          },
+          "chain_index": {
+            "description": "The probe's position in its track's device chain, from 0. Added in 0.2.0.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "latency_offset_samples": {
+            "description": "Sum of latency_in_samples over the devices before the probe on its track. Added in 0.2.0.",
+            "type": "integer",
+            "minimum": 0
           }
+        },
+        "if": {
+          "properties": {
+            "probe_tag": false
+          }
+        },
+        "then": {
+          "properties": {
+            "probe_instance_id": true
+          },
+          "required": [
+            "probe_instance_id"
+          ]
         }
       }
     }

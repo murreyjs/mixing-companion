@@ -210,6 +210,10 @@ class Device(BaseModel):
     """
     Position in the track's device chain, from 0.
     """
+    latency_samples: Annotated[int | None, Field(ge=0)] = None
+    """
+    The device's latency_in_samples from the Live API. Absent when unknown, as in offline snapshots. Added in 0.2.0.
+    """
     parameters: list[Parameter]
     """
     Parameters Live exposes for the device. Plug-ins expose only those configured in Live.

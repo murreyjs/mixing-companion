@@ -268,6 +268,10 @@ export interface Device {
    */
   chain_index: number;
   /**
+   * The device's latency_in_samples from the Live API. Absent when unknown, as in offline snapshots. Added in 0.2.0.
+   */
+  latency_samples?: number;
+  /**
    * Parameters Live exposes for the device. Plug-ins expose only those configured in Live.
    */
   parameters: Parameter[];
@@ -421,7 +425,7 @@ export interface TransportStateMessage {
   loop: Loop;
 }
 /**
- * Device to service. Which track each probe sits on, read from each probe's instance-id parameter (§6 question 1).
+ * Device to service. Which track each probe sits on, found by its Probe ID parameter (§6 question 1), and the probe's latency offset. The device reads the tag, not the UUID; the service joins the two.
  */
 export interface ProbeMapMessage {
   /**
@@ -439,10 +443,22 @@ export interface ProbeMapMessage {
    */
   entries: {
     /**
-     * The probe's instance UUID (§4.2 handshake).
+     * The probe's 20-bit tag, read from its Probe ID parameter. Added in 0.2.0.
      */
-    probe_instance_id: string;
+    probe_tag?: number;
+    /**
+     * The probe's instance UUID (§4.2 handshake). Optional since 0.2.0: an entry needs this or probe_tag.
+     */
+    probe_instance_id?: string;
     track_ref: TrackRef;
+    /**
+     * The probe's position in its track's device chain, from 0. Added in 0.2.0.
+     */
+    chain_index?: number;
+    /**
+     * Sum of latency_in_samples over the devices before the probe on its track. Added in 0.2.0.
+     */
+    latency_offset_samples?: number;
   }[];
 }
 /**
