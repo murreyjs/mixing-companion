@@ -195,6 +195,48 @@ def test_files_of_different_lengths_are_cut_with_a_warning(
     assert "warning" in err and "Long.wav" in err and "Short.wav" not in err
 
 
+# --- the reference (F5 Phase 6) ------------------------------------------------------------
+
+
+def test_reference_sets_meta_and_validates(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    track = _write(tmp_path / "a.wav", seconds=2.0, channels=2)
+    reference = _write(tmp_path / "ref.wav", seconds=3.0, rate=44_100, channels=2)
+    code, out, err = _run(capsys, track, "--reference", reference)
+    assert code == 0
+    assert err == ""
+    report = json.loads(out)
+    assert schema_errors(MIX_REPORT_ID, report) == []
+    assert report["meta"]["reference"]["path"] == str(reference)
+    assert report["meta"]["reference"]["loudness_match_gain_db"] == pytest.approx(0.0, abs=0.1)
+
+
+def test_unreadable_reference_exits_non_zero(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    code, out, err = _run(
+        capsys, _write(tmp_path / "a.wav"), "--reference", tmp_path / "no-ref.wav"
+    )
+    assert code == 1
+    assert out == ""
+    assert "no-ref.wav" in err
+
+
+def test_silent_reference_warns_and_leaves_meta_without_a_reference(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    silent = tmp_path / "silent.wav"
+    sf.write(silent, np.zeros((RATE, 2)), RATE, subtype="FLOAT")  # pyright: ignore[reportUnknownMemberType]
+    code, out, err = _run(capsys, _write(tmp_path / "a.wav"), "--reference", silent)
+    assert code == 0
+    report = json.loads(out)
+    assert "reference" not in report["meta"]
+    assert "warning" in err
+    assert "silent.wav" in err
+    assert not [f for f in report["findings"] if f["compare_to"]["kind"] == "reference"]
+
+
 # --- errors ----------------------------------------------------------------------------------
 
 

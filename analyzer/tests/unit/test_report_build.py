@@ -25,6 +25,11 @@ from mixcompanion.measures.regions import REGIONS, region_energies_db
 from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
 from mixcompanion.relations.masking import MASKING_VERSION
+from mixcompanion.relations.reference import (
+    REFERENCE_VERSION,
+    ReferenceSummary,
+    measure_levels,
+)
 from mixcompanion.report.build import (
     FINDING_VERSIONS,
     SCHEMA_VERSION,
@@ -434,3 +439,103 @@ def test_gains_db_applies_to_masking() -> None:
     quieter = {snapshot.tracks[1].track_ref.lom_id: -20.0}
     report, _ = _report([a, b], gains_db=quieter)
     assert [f for f in report.findings if f.type.value == "masking"] == []
+
+
+# --- the reference (Phase 6, Decisions 9 and 10) ----------------------------------------------
+
+
+def _ref(audio: Audio, name: str = "ref.wav") -> ReferenceSummary:
+    return ReferenceSummary(
+        path=Path(name),
+        sample_rate=audio.sample_rate,
+        levels=measure_levels(audio),
+        bands=BAND_ENERGIES.measure(audio),
+    )
+
+
+def _quieter(audio: Audio, gain_db: float) -> Audio:
+    return Audio(samples=audio.samples * 10 ** (gain_db / 20), sample_rate=audio.sample_rate)
+
+
+def _of(report: MixReport, kind: str) -> list[Any]:
+    return [f for f in report.findings if f.type.value == kind]
+
+
+def test_the_reference_delta_version_is_the_relations() -> None:
+    assert FINDING_VERSIONS["reference_delta"] == REFERENCE_VERSION
+
+
+def test_without_a_reference_meta_has_none() -> None:
+    report, _ = _report([_sine()])
+    assert report.meta.reference is None
+    assert "reference" not in _dumped(report)["meta"]
+
+
+def test_a_reference_like_the_mix_sets_meta_and_raises_no_reference_finding() -> None:
+    track, master = _sine(channels=2), _sine(channels=2)
+    report, _ = _report([track, master], master=True, reference=_ref(master, "refs/a.wav"))
+    assert report.meta.reference is not None
+    assert report.meta.reference.path == "refs/a.wav"
+    assert report.meta.reference.loudness_match_gain_db == 0.0
+    assert [f for f in report.findings if f.compare_to.root.kind == "reference"] == []
+
+
+def test_a_quieter_reference_is_matched_and_flags_the_mix_as_loud() -> None:
+    track, master = _sine(channels=2), _sine(channels=2)
+    report, snapshot = _report([track, master], master=True, reference=_ref(_quieter(master, -6.0)))
+    assert report.meta.reference is not None
+    assert report.meta.reference.loudness_match_gain_db == pytest.approx(6.0, abs=0.01)
+    (loud,) = _of(report, "loudness")
+    assert loud.tracks == [snapshot.tracks[-1].track_ref]
+    assert loud.compare_to.root.kind == "reference"
+    assert loud.delta == pytest.approx(6.0, abs=0.01)
+    # Matched by the gain, the regions agree, so there's no reference delta.
+    assert _of(report, "reference_delta") == []
+    assert schema_errors(MIX_REPORT_ID, _dumped(report)) == []
+
+
+def test_meta_gain_rounds_like_every_db_value() -> None:
+    track, master = _sine(channels=2), _sine(channels=2)
+    report, _ = _report([track, master], master=True, reference=_ref(_quieter(master, -3.333)))
+    assert report.meta.reference is not None
+    gain = report.meta.reference.loudness_match_gain_db
+    assert gain == round(gain, 2)
+
+
+def test_a_silent_reference_leaves_meta_empty_and_raises_nothing() -> None:
+    silent = Audio(samples=np.zeros((2 * RATE, 2)), sample_rate=RATE)
+    track, master = _sine(channels=2), _sine(channels=2)
+    report, _ = _report([track, master], master=True, reference=_ref(silent))
+    assert report.meta.reference is None
+    assert [f for f in report.findings if f.compare_to.root.kind == "reference"] == []
+
+
+def test_crest_compares_to_the_reference_when_one_is_set() -> None:
+    limited = _limited()
+    report, _ = _report([_sine(channels=2), limited], master=True, reference=_ref(_sine(2.0)))
+    (crest,) = _of(report, "crest")
+    assert crest.compare_to.root.kind == "reference"
+
+
+def test_reference_delta_flags_a_region_the_mix_has_more_of() -> None:
+    # The mix adds a 4 kHz tone the reference lacks; after matching loudness, 4000 stands out.
+    t = np.arange(2 * RATE) / RATE
+    base = 0.3 * np.sin(2 * np.pi * 1000.0 * t)
+    hump = base + 0.3 * np.sin(2 * np.pi * 4000.0 * t)
+    mix = Audio(samples=np.stack([hump, hump], axis=1), sample_rate=RATE)
+    reference = Audio(samples=np.stack([base, base], axis=1), sample_rate=RATE)
+    report, snapshot = _report([mix, mix], master=True, reference=_ref(reference))
+    keys = [f.key for f in _of(report, "reference_delta")]
+    master_id = snapshot.tracks[-1].track_ref.lom_id
+    assert f"reference_delta:energy_db:{master_id}:4000" in keys
+
+
+def test_without_a_master_the_reference_compares_to_the_summed_mix() -> None:
+    a, b = _sine(channels=2, amplitude=0.4), _sine(channels=2, amplitude=0.4)
+    summed = Audio(samples=a.samples + b.samples, sample_rate=RATE)
+    report, snapshot = _report([a, b], reference=_ref(_quieter(summed, -6.0)))
+    (loud,) = _of(report, "loudness")
+    assert loud.tracks == [t.track_ref for t in snapshot.tracks]
+    assert loud.key == "loudness:integrated_lufs:-2+-1"
+    assert report.meta.reference is not None
+    assert report.meta.reference.loudness_match_gain_db == pytest.approx(6.0, abs=0.01)
