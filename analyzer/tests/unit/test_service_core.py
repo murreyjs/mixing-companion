@@ -25,12 +25,16 @@ from mixcompanion.contracts.generated.mcp.v0.set_reference_input_schema import S
 from mixcompanion.contracts.generated.mcp.v0.set_reference_output_schema import (
     SetReferenceOutput,
 )
+from mixcompanion.contracts.generated.mcp.v0.validate_suggestions_input_schema import (
+    ValidateSuggestionsInput,
+)
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import MixReport
 from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import Snapshot
 from mixcompanion.measures.loudness import LOUDNESS
 from mixcompanion.report.build import report_json
 from mixcompanion.service.core import Service, ServiceError
 from mixcompanion.service.store import Inputs, ReportStore
+from mixcompanion.validator import validate
 from tests.schemas import ID_BASE, REPO_ROOT, schema_errors
 
 GOLDEN_AUDIO = sorted((REPO_ROOT / "tests/golden/audio").glob("*.wav"))
@@ -366,3 +370,48 @@ def test_relative_reference_path_is_refused(service: Service) -> None:
 def test_missing_reference_is_an_error(service: Service, tmp_path: Path) -> None:
     with pytest.raises(ServiceError, match=r"nope\.wav"):
         service.set_reference(SetReferenceInput(path=str(tmp_path / "nope.wav")))
+
+
+# --- validate_suggestions --------------------------------------------------------------------
+
+
+SUGGESTION: dict[str, Any] = {
+    "finding_ids": ["f3"],
+    "track": "Kick",
+    "device": "EQ Eight",
+    "parameter": "1 Gain A",
+    "change": "Cut band 1 by 3 dB",
+    "rationale": "f3",
+    "value": {"amount": -3.0, "unit": "dB", "relative": True},
+}
+
+
+def _store_f6_fixture(service: Service) -> MixReport:
+    report = MixReport.model_validate_json((F6 / "report.json").read_bytes())
+    snapshot = Snapshot.model_validate_json((F6 / "snapshot.json").read_bytes())
+    service.store.put(report, Inputs(paths=("/fixture/Kick.wav",)), snapshot, mix_lufs=None)
+    return report
+
+
+def test_validate_suggestions_checks_against_the_stored_report_and_snapshot(
+    service: Service,
+) -> None:
+    report = _store_f6_fixture(service)
+    request = ValidateSuggestionsInput.model_validate(
+        {
+            "report_id": str(report.meta.report_id),
+            "suggestions": [SUGGESTION, {**SUGGESTION, "finding_ids": ["f99"]}],
+        }
+    )
+    output = service.validate_suggestions(request)
+    snapshot = service.store.get(report.meta.report_id).snapshot
+    assert output == validate(report, snapshot, request.suggestions)
+    assert [r.status.value for r in output.results] == ["accepted", "rejected"]
+
+
+def test_validate_suggestions_with_an_unknown_report_is_an_error(service: Service) -> None:
+    request = ValidateSuggestionsInput.model_validate(
+        {"report_id": str(UUID(int=7)), "suggestions": [SUGGESTION]}
+    )
+    with pytest.raises(ServiceError, match="no report with id"):
+        service.validate_suggestions(request)
