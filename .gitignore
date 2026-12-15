@@ -48,3 +48,8 @@ companion/build/
 
 # F3 in-Live capture runs (probe/README.md)
 /captures/
+
+# F7 Phase 3 spike (local build output and logs)
+/tests/live/spikes/*.amxd
+/tests/live/spikes/out/
+/tests/live/spikes/companion.js
