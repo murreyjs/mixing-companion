@@ -251,8 +251,8 @@ MEDIUM.
 
 ### Success Criteria
 
-- [ ] Masking analytic and property tests pass.
-- [ ] The masking rule produces correctly keyed findings.
+- [x] Masking analytic and property tests pass.
+- [x] The masking rule produces correctly keyed findings.
 
 ### Explicitly Deferred
 
