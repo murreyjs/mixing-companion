@@ -1,4 +1,4 @@
-"""The tool functions behind the MCP server, free of MCP (F6 REQ-3, REQ-4, REQ-5).
+"""The tool functions behind the MCP server, free of MCP (F6 REQ-3 to REQ-6).
 
 `run_analysis` is the one code path from files to a report: `mixcompanion analyze` and
 `analyze_files` both call it. `Service` holds the report store and the session's reference.
@@ -23,6 +23,12 @@ from mixcompanion.contracts.generated.mcp.v0.set_reference_input_schema import S
 from mixcompanion.contracts.generated.mcp.v0.set_reference_output_schema import (
     SetReferenceOutput,
 )
+from mixcompanion.contracts.generated.mcp.v0.validate_suggestions_input_schema import (
+    ValidateSuggestionsInput,
+)
+from mixcompanion.contracts.generated.mcp.v0.validate_suggestions_output_schema import (
+    ValidateSuggestionsOutput,
+)
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import (
     BandEnergy,
     GoalTarget,
@@ -44,6 +50,7 @@ from mixcompanion.session.offline import (
     match_tracks,
     synthetic_snapshot,
 )
+from mixcompanion.validator import validate
 
 __all__ = ["Analysis", "CurrentReference", "Service", "ServiceError", "run_analysis"]
 
@@ -218,6 +225,12 @@ class Service:
                 for b in BAND_ENERGIES.measure(audio).energies
             ],
         )
+
+    def validate_suggestions(self, request: ValidateSuggestionsInput) -> ValidateSuggestionsOutput:
+        """Checks each suggestion against the stored report and the snapshot it was measured
+        with (REQ-6)."""
+        stored = self.store.get(request.report_id)
+        return validate(stored.report, stored.snapshot, request.suggestions)
 
 
 def _cut(audio: Audio, start: float, end: float) -> Audio:

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ValidateSuggestionsInput",
+  "description": "Input of the validate_suggestions tool (ADR-002).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_id",
+    "suggestions"
+  ],
+  "properties": {
+    "report_id": {
+      "description": "A report id from an earlier listen, remeasure or analyze_files.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "suggestions": {
+      "description": "Suggestions to check, in the order they'll be shown.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Suggestion"
+      }
+    }
+  },
+  "$defs": {
+    "Suggestion": {
+      "description": "One suggested change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "finding_ids",
+        "track",
+        "device",
+        "change",
+        "rationale"
+      ],
+      "properties": {
+        "finding_ids": {
+          "description": "Findings the suggestion addresses. May be empty so an uncited suggestion comes back rejected as uncited instead of failing the call (ADR-002). Empty allowed since 0.2.0.",
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "string",
+            "pattern": "^f[0-9]+$"
+          }
+        },
+        "track": {
+          "description": "Track name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "device": {
+          "description": "Device display name on that track.",
+          "type": "string",
+          "minLength": 1
+        },
+        "parameter": {
+          "description": "Parameter name, when the change is to one parameter.",
+          "type": "string",
+          "minLength": 1
+        },
+        "change": {
+          "description": "The change, in words and numbers.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "description": "Why, in terms of the cited findings.",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "$ref": "#/$defs/Value"
+        }
+      }
+    },
+    "Value": {
+      "description": "The change as a number, so it can be range-checked and applied. Absent when the change has no number, such as bypassing a device. Added in 0.2.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "unit",
+        "relative"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The number.",
+          "type": "number"
+        },
+        "unit": {
+          "description": "Its unit, such as dB, Hz, ms or %. raw means the scale of the snapshot parameter's value, min and max.",
+          "type": "string",
+          "minLength": 1
+        },
+        "relative": {
+          "description": "true: change the parameter by amount. false: set it to amount.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from mixcompanion.contracts.bundle import bundle
+from mixcompanion.contracts.bundle import bundle, main
 from mixcompanion.mcp_server.schemas import TOOLS, Kind, tool_schema
 from tests.schemas import ID_BASE, REPO_ROOT, schema_errors
 
@@ -82,22 +82,54 @@ def test_bundling_keeps_the_schema_s_own_definitions() -> None:
     assert {"Suggestion", "Value"} <= set(schema["$defs"])
 
 
-def test_bundling_refuses_two_definitions_with_one_name(tmp_path: Path) -> None:
-    (tmp_path / "a.schema.json").write_text(
-        json.dumps(
-            {
-                "type": "object",
-                "properties": {"x": {"$ref": "b.schema.json#/$defs/X"}},
-                "$defs": {"X": {"type": "string"}},
-            }
-        ),
-        encoding="utf-8",
+def _write_schema(path: Path, schema: dict[str, Any]) -> Path:
+    path.write_text(json.dumps(schema), encoding="utf-8")
+    return path
+
+
+def test_bundling_names_another_file_s_definitions_after_its_title(tmp_path: Path) -> None:
+    """Files reuse names (mix-report and snapshot both define Track), so they're kept apart."""
+    _write_schema(tmp_path / "b.schema.json", {"title": "B", "$defs": {"X": {"type": "integer"}}})
+    root = _write_schema(
+        tmp_path / "a.schema.json",
+        {
+            "type": "object",
+            "properties": {"x": {"$ref": "#/$defs/X"}, "y": {"$ref": "b.schema.json#/$defs/X"}},
+            "$defs": {"X": {"type": "string"}},
+        },
     )
-    (tmp_path / "b.schema.json").write_text(
-        json.dumps({"$defs": {"X": {"type": "integer"}}}), encoding="utf-8"
+    schema = bundle(root)
+    assert schema["$defs"] == {"X": {"type": "string"}, "B.X": {"type": "integer"}}
+    assert schema["properties"]["y"] == {"$ref": "#/$defs/B.X"}
+
+
+def test_bundling_refuses_two_files_with_one_title(tmp_path: Path) -> None:
+    for name in ("b", "c"):
+        _write_schema(
+            tmp_path / f"{name}.schema.json", {"title": "Shared", "$defs": {"X": {"type": name}}}
+        )
+    root = _write_schema(
+        tmp_path / "a.schema.json",
+        {
+            "type": "object",
+            "properties": {
+                "b": {"$ref": "b.schema.json#/$defs/X"},
+                "c": {"$ref": "c.schema.json#/$defs/X"},
+            },
+        },
     )
-    with pytest.raises(ValueError, match="X"):
-        bundle(tmp_path / "a.schema.json")
+    with pytest.raises(ValueError, match="Shared"):
+        bundle(root)
+
+
+def test_bundling_needs_a_title_on_another_file(tmp_path: Path) -> None:
+    _write_schema(tmp_path / "b.schema.json", {"$defs": {"X": {"type": "integer"}}})
+    root = _write_schema(
+        tmp_path / "a.schema.json",
+        {"type": "object", "properties": {"x": {"$ref": "b.schema.json#/$defs/X"}}},
+    )
+    with pytest.raises(ValueError, match=r"b\.schema\.json.*title"):
+        bundle(root)
 
 
 @pytest.mark.parametrize("tool", F6_TOOLS)
@@ -105,3 +137,52 @@ def test_bundling_refuses_two_definitions_with_one_name(tmp_path: Path) -> None:
 def test_the_packaged_schema_is_a_fresh_bundle(tool: str, kind: Kind) -> None:
     name = f"{tool.replace('_', '-')}-{kind}"
     assert tool_schema(tool, kind) == bundle(MCP_DIR / f"{name}.schema.json")
+
+
+def test_bundling_refuses_a_root_definition_named_like_another_file_s(tmp_path: Path) -> None:
+    _write_schema(tmp_path / "b.schema.json", {"title": "B", "$defs": {"X": {"type": "integer"}}})
+    root = _write_schema(
+        tmp_path / "a.schema.json",
+        {
+            "type": "object",
+            "properties": {"x": {"$ref": "#/$defs/B.X"}, "y": {"$ref": "b.schema.json#/$defs/X"}},
+            "$defs": {"B.X": {"type": "string"}},
+        },
+    )
+    with pytest.raises(ValueError, match=r"B\.X"):
+        bundle(root)
+
+
+def test_bundling_refuses_a_ref_to_the_whole_root(tmp_path: Path) -> None:
+    root = _write_schema(
+        tmp_path / "a.schema.json",
+        {"title": "A", "type": "object", "properties": {"x": {"$ref": "a.schema.json"}}},
+    )
+    with pytest.raises(ValueError, match="refers to itself"):
+        bundle(root)
+
+
+def test_bundling_refuses_a_ref_into_something_other_than_defs(tmp_path: Path) -> None:
+    _write_schema(tmp_path / "b.schema.json", {"title": "B", "properties": {"x": {}}})
+    root = _write_schema(
+        tmp_path / "a.schema.json",
+        {"type": "object", "properties": {"x": {"$ref": "b.schema.json#/properties/x"}}},
+    )
+    with pytest.raises(ValueError, match="only refs to"):
+        bundle(root)
+
+
+def test_main_writes_every_mcp_schema_bundled(tmp_path: Path) -> None:
+    """What `tools/codegen.sh` runs."""
+    assert main([str(REPO_ROOT / "schemas"), str(tmp_path)]) == 0
+    written = sorted(p.name for p in (tmp_path / "mcp" / "v0").iterdir())
+    assert written == sorted(p.name for p in MCP_DIR.glob("*.schema.json"))
+    name = "validate-suggestions-input.schema.json"
+    assert json.loads((tmp_path / "mcp" / "v0" / name).read_text(encoding="utf-8")) == bundle(
+        MCP_DIR / name
+    )
+
+
+def test_main_needs_two_folders(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([]) == 2
+    assert "usage" in capsys.readouterr().err
