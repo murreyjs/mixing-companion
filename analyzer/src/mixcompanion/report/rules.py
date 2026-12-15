@@ -16,6 +16,10 @@ are starting values, tuned against the fault suite in F5 Phase 7. Changing one b
   0.2, so it fires below -0.2; span 0.5.
 - **crest** (`crest_db`, dB, vs a target of 8 dB): the mix, when its crest is below the target
   (over-compressed). Threshold 0, span 4 dB. Phase 6 limits it to sets without a reference.
+- **masking** (`band_overlap`, ratio, vs a target of `MASKING.target` = 0.4): every pair of
+  non-master tracks with region levels, per octave region whose overlap ratio
+  (`relations.masking`, each track's `gain_db` applied) is above the target. The finding names
+  the pair, in set order, and the region. Threshold 0, span 0.6, so full overlap is severity 1.
 """
 
 from __future__ import annotations
@@ -23,12 +27,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+import numpy as np
+
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import Type
 from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import TrackKind
 from mixcompanion.contracts.generated.snapshot.v0.track_ref_schema import TrackRef
 from mixcompanion.measures.crest import CREST
+from mixcompanion.measures.regions import REGIONS
 from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
+from mixcompanion.relations.masking import MASKING_VERSION, RegionLevels, overlap_ratios
 from mixcompanion.report.findings import Candidate
 
 FINDINGS_VERSION = "0.1.0"
@@ -48,11 +56,13 @@ TRANSIENT = Limits(target=6.0, threshold=0.0, span=4.0)
 MIN_ONSET_RATE = 1.0
 CORRELATION = Limits(target=0.0, threshold=0.2, span=0.5)
 CREST_TARGET = Limits(target=8.0, threshold=0.0, span=4.0)
+MASKING = Limits(target=0.4, threshold=0.0, span=0.6)
 
 
 @dataclass(frozen=True)
 class TrackMeasures:
-    """One track's full-precision values the rules read."""
+    """One track's full-precision values the rules read. `regions` is None when the track's
+    region levels weren't measured; `gain_db` is the gain relations apply (Decision 8)."""
 
     ref: TrackRef
     kind: TrackKind
@@ -60,6 +70,8 @@ class TrackMeasures:
     correlation: float | None
     transient_rate: float
     transient_strength_db: float | None
+    regions: RegionLevels | None = None
+    gain_db: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -148,7 +160,36 @@ def crest_target_rule(measured: MeasuredSet) -> list[Candidate]:
     )
 
 
-RULES: tuple[Rule, ...] = (transient_rule, correlation_rule, crest_target_rule)
+def masking_rule(measured: MeasuredSet) -> list[Candidate]:
+    tracks = [
+        t for t in measured.tracks if t.kind is not TrackKind.master and t.regions is not None
+    ]
+    levels = [t.regions for t in tracks if t.regions is not None]
+    ratios = overlap_ratios(levels, gains_db=[t.gain_db for t in tracks])
+    out: list[Candidate] = []
+    hits: list[list[int]] = np.argwhere(ratios > MASKING.target).tolist()
+    for i, j, r in hits:
+        if i >= j:
+            continue
+        out.append(
+            Candidate(
+                type=Type.masking,
+                measure="band_overlap",
+                tracks=(tracks[i].ref, tracks[j].ref),
+                value=float(ratios[i, j, r]),
+                compare_kind="target",
+                compare_value=MASKING.target,
+                unit="ratio",
+                threshold=MASKING.threshold,
+                span=MASKING.span,
+                measure_version=MASKING_VERSION,
+                region=REGIONS[r],
+            )
+        )
+    return out
+
+
+RULES: tuple[Rule, ...] = (transient_rule, correlation_rule, crest_target_rule, masking_rule)
 
 
 def run_rules(measured: MeasuredSet) -> list[Candidate]:

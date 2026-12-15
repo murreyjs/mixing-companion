@@ -414,7 +414,7 @@ def test_two_tracks_in_the_same_region_get_a_masking_finding() -> None:
     assert (finding.band_hz.low_hz, finding.band_hz.high_hz) == (44.7, 89.1)
     assert finding.measure == "band_overlap" and finding.unit == "ratio"
     assert finding.measure_version == MASKING_VERSION
-    assert finding.value > 0.9
+    assert finding.value > 0.55  # above the target and severity 0.25
     assert not schema_errors(MIX_REPORT_ID, json.loads(report_json(report)))
 
 

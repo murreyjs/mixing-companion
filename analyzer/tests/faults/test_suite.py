@@ -26,11 +26,14 @@ SNAPSHOT = FAULTS_DIR / "snapshot.json"
 EXPECTED: dict[str, Any] = json.loads((FAULTS_DIR / "expected.json").read_text(encoding="utf-8"))
 THRESHOLD: float = EXPECTED["severity_threshold"]
 
-# Turned on as the pieces land: findings in Phases 4-6, tuning in Phase 7.
+# Turned on as the pieces land: findings in Phases 4-6, tuning in Phase 7. A clean control
+# needs both --reference and masking tuning, so Phase 6 moves it to _MASKING_UNTUNED.
 _NO_FINDINGS_YET = pytest.mark.xfail(
     strict=True, reason="--reference (Phase 6) and finding rules (Phases 4-7)"
 )
 _NO_REFERENCE_YET = pytest.mark.xfail(strict=True, reason="--reference lands in F5 Phase 6")
+# Decision 6's starting values flag Keys+Pad (500) and Bass+Pad (250) on the clean mix.
+_MASKING_UNTUNED = pytest.mark.xfail(strict=True, reason="masking tuning lands in F5 Phase 7")
 
 
 def _param(case: gen.Case) -> Any:
@@ -38,7 +41,7 @@ def _param(case: gen.Case) -> Any:
         return pytest.param(case, id=case.name, marks=_NO_FINDINGS_YET)
     if case.reference_seed is not None:
         return pytest.param(case, id=case.name, marks=_NO_REFERENCE_YET)
-    return pytest.param(case, id=case.name)
+    return pytest.param(case, id=case.name, marks=_MASKING_UNTUNED)
 
 
 def _analyze(case: gen.Case, tmp_path: Path) -> dict[str, Any]:

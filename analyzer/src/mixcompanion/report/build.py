@@ -51,9 +51,10 @@ from mixcompanion.measures import measure_versions
 from mixcompanion.measures.bands import BandEnergiesResult, band_blocks, energies_from_blocks
 from mixcompanion.measures.crest import CREST, CrestResult
 from mixcompanion.measures.loudness import HOP_SECONDS, LOUDNESS, LoudnessResult
-from mixcompanion.measures.regions import REGIONS, region_energies_db
+from mixcompanion.measures.regions import REGIONS
 from mixcompanion.measures.stereo import STEREO, StereoResult
 from mixcompanion.measures.transients import TRANSIENTS, TransientsResult
+from mixcompanion.relations.masking import MASKING_VERSION, RegionLevels
 from mixcompanion.report.findings import DEFAULT_CAP, MAX_FINDINGS, rank
 from mixcompanion.report.mix import sum_tracks
 from mixcompanion.report.rules import (
@@ -71,13 +72,12 @@ WARN_CUT_SECONDS = 0.010
 
 Detail = Literal["summary", "full"]
 FINDING_VERSIONS: dict[str, str] = {
-    "masking": "0.1.0",
+    "masking": MASKING_VERSION,
     "reference_delta": "0.1.0",
     "findings": FINDINGS_VERSION,
 }
-"""The relations and the rule set in `meta.measure_versions` (Decision 16). Masking and the
-reference delta land in Phases 5 and 6; their versions are listed from the start so every 0.3.0
-report carries them."""
+"""The relations and the rule set in `meta.measure_versions` (Decision 16). The reference delta
+lands in Phase 6; its version is listed from the start so every 0.3.0 report carries it."""
 
 
 def build_section(*, frames: int, sample_rate: int, tempo: float) -> Section:
@@ -113,12 +113,14 @@ def _db(value: float | None) -> float | None:
 
 @dataclass(frozen=True)
 class _Measured:
-    """One track's full-precision measurements."""
+    """One track's full-precision measurements. `regions` holds the region energies per block
+    and for the whole file, from the same filter pass as `bands`."""
 
     ref: snapshot_schema.Track
     loudness: LoudnessResult
     crest: CrestResult
     bands: BandEnergiesResult
+    regions: RegionLevels
     region_db: list[float | None]
     transients: TransientsResult
     stereo: StereoResult
@@ -126,13 +128,14 @@ class _Measured:
 
 def _measure(ref: snapshot_schema.Track, audio: Audio) -> _Measured:
     blocks = band_blocks(audio)
-    regions = region_energies_db(blocks.whole_file).tolist()
+    regions = RegionLevels.from_blocks(blocks)
     return _Measured(
         ref=ref,
         loudness=LOUDNESS.measure(audio),
         crest=CREST.measure(audio),
         bands=energies_from_blocks(blocks, audio.sample_rate),
-        region_db=[None if math.isnan(v) else v for v in regions],
+        regions=regions,
+        region_db=[None if math.isnan(v) else v for v in regions.whole_file_db.tolist()],
         transients=TRANSIENTS.measure(audio),
         stereo=STEREO.measure(audio),
     )
@@ -223,6 +226,8 @@ def _measured_set(
                 correlation=m.stereo.correlation,
                 transient_rate=m.transients.rate_per_second,
                 transient_strength_db=m.transients.strength_db,
+                regions=m.regions,
+                gain_db=gains_db.get(m.ref.track_ref.lom_id, 0.0),
             )
             for m in measured
         ),
@@ -246,7 +251,8 @@ def build_report(
 ) -> MixReport:
     """A report on `tracks`, each a snapshot track and its audio, all at one rate and length.
 
-    `gains_db` maps a track's LOM id to the gain the summed mix applies to it (Decision 8)."""
+    `gains_db` maps a track's LOM id to the gain the summed mix and masking apply to it
+    (Decision 8)."""
     if not tracks:
         raise ValueError("no tracks to report on")
     audios = [audio for _, audio in tracks]
