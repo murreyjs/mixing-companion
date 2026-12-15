@@ -10,17 +10,13 @@ from __future__ import annotations
 
 import json
 import os
-import signal
 import socket
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 from uuid import UUID
 
 import anyio
@@ -31,77 +27,16 @@ import mixcompanion
 from mixcompanion.mcp_server.daemon import DEFAULT_PORT
 from tests.mcp.support import (
     GOLDEN,
+    LOCK,
+    START_TIMEOUT,
+    Daemon,
     check_conversation,
+    health_json,
     run_conversation,
+    serve,
+    start,
     store_f6_fixture,
 )
-
-COMMAND = str(Path(sys.executable).parent / "mixcompanion")
-START_TIMEOUT = 30.0
-STOP_TIMEOUT = 10.0
-LOCK = "daemon.json"
-
-
-@dataclass
-class Daemon:
-    process: subprocess.Popen[str]
-    home: Path
-
-    @property
-    def lock(self) -> dict[str, Any]:
-        return json.loads((self.home / LOCK).read_text(encoding="utf-8"))
-
-    @property
-    def port(self) -> int:
-        return int(self.lock["port"])
-
-    @property
-    def url(self) -> str:
-        return f"http://127.0.0.1:{self.port}/mcp"
-
-    def stop(self) -> int:
-        if self.process.poll() is None:
-            self.process.send_signal(signal.SIGTERM)
-        return self.process.wait(timeout=STOP_TIMEOUT)
-
-
-def _serve(home: Path, *args: str) -> subprocess.Popen[str]:
-    return subprocess.Popen(
-        [COMMAND, "serve", "--home", str(home), *args],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-
-
-def _health(port: int) -> dict[str, Any]:
-    with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as response:
-        return json.loads(response.read())
-
-
-def _wait_ready(process: subprocess.Popen[str], home: Path) -> None:
-    """Until `daemon.json` names this process and its port answers `/health`."""
-    deadline = time.monotonic() + START_TIMEOUT
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            _, err = process.communicate()
-            pytest.fail(f"serve exited {process.returncode}: {err}")
-        try:
-            lock = json.loads((home / LOCK).read_text(encoding="utf-8"))
-            if lock["pid"] == process.pid:
-                _health(int(lock["port"]))
-                return
-        except (OSError, ValueError, KeyError):
-            pass
-        time.sleep(0.1)
-    process.kill()
-    pytest.fail("serve didn't start in time")
-
-
-def _start(home: Path, *args: str) -> Daemon:
-    process = _serve(home, "--port", "0", *args)
-    _wait_ready(process, home)
-    return Daemon(process, home)
 
 
 @pytest.fixture
@@ -116,7 +51,7 @@ def fixture_id(home: Path) -> UUID:
 
 @pytest.fixture
 def daemon(home: Path, fixture_id: UUID) -> Iterator[Daemon]:
-    running = _start(home)
+    running = start(home)
     yield running
     running.stop()
 
@@ -158,7 +93,7 @@ def test_the_scripted_conversation_over_http(daemon: Daemon, fixture_id: UUID) -
 
 
 def test_reports_survive_a_daemon_restart(home: Path) -> None:
-    first = _start(home)
+    first = start(home)
 
     async def analyze() -> str:
         async with Client(first.url) as client:
@@ -171,7 +106,7 @@ def test_reports_survive_a_daemon_restart(home: Path) -> None:
 
     report_id = anyio.run(analyze)
     assert first.stop() == 0
-    second = _start(home)
+    second = start(home)
 
     async def get() -> bool:
         async with Client(second.url) as client:
@@ -195,7 +130,8 @@ def test_the_lock_records_port_pid_and_version(daemon: Daemon) -> None:
 
 
 def test_health_returns_the_version(daemon: Daemon) -> None:
-    assert _health(daemon.port) == {"service": "mixcompanion", "version": mixcompanion.__version__}
+    expected = {"service": "mixcompanion", "version": mixcompanion.__version__}
+    assert health_json(daemon.port) == expected
 
 
 def test_a_clean_stop_removes_the_lock(daemon: Daemon) -> None:
@@ -204,7 +140,7 @@ def test_a_clean_stop_removes_the_lock(daemon: Daemon) -> None:
 
 
 def test_a_second_serve_on_the_same_home_exits(daemon: Daemon) -> None:
-    second = _serve(daemon.home, "--port", "0")
+    second = serve(daemon.home, "--port", "0")
     _, err = second.communicate(timeout=START_TIMEOUT)
     assert second.returncode == 1
     assert "already running" in err
@@ -216,7 +152,7 @@ def test_a_lock_naming_a_dead_process_is_replaced(home: Path) -> None:
     home.mkdir(parents=True)
     stale = {"port": _free_port(), "pid": _dead_pid(), "version": "0.0.0"}
     (home / LOCK).write_text(json.dumps(stale), encoding="utf-8")
-    running = _start(home)
+    running = start(home)
     try:
         assert running.lock["pid"] == running.process.pid
     finally:
@@ -227,7 +163,7 @@ def test_a_lock_naming_a_live_process_that_doesn_t_answer_is_replaced(home: Path
     home.mkdir(parents=True)
     stale = {"port": _free_port(), "pid": os.getpid(), "version": "0.0.0"}
     (home / LOCK).write_text(json.dumps(stale), encoding="utf-8")
-    running = _start(home)
+    running = start(home)
     try:
         assert running.lock["pid"] == running.process.pid
     finally:
@@ -239,7 +175,7 @@ def test_a_port_taken_by_something_else_is_a_clear_error(home: Path) -> None:
         taken.bind(("127.0.0.1", 0))
         taken.listen()
         port = taken.getsockname()[1]
-        process = _serve(home, "--port", str(port))
+        process = serve(home, "--port", str(port))
         _, err = process.communicate(timeout=START_TIMEOUT)
     assert process.returncode == 1
     assert f"port {port}" in err

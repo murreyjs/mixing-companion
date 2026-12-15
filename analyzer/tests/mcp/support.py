@@ -1,4 +1,4 @@
-"""Shared by the in-process server tests and the HTTP daemon tests.
+"""Shared by the in-process server tests, the HTTP daemon tests and the stdio shim tests.
 
 Both run the same scripted conversation (`run_conversation`) against an MCP client: list the
 tools and the prompt, call all four tools, and check that every output validates against its
@@ -9,13 +9,20 @@ starts.
 
 from __future__ import annotations
 
+import json
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+import pytest
 from mcp import Client
-from mcp.types import CallToolResult, TextContent
+from mcp.types import CallToolResult, GetPromptResult, ListToolsResult, TextContent
 
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import MixReport
 from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import Snapshot
@@ -26,6 +33,10 @@ F6 = Path(__file__).resolve().parents[1] / "fixtures" / "f6"
 GOLDEN = REPO_ROOT / "tests" / "golden" / "audio"
 TRACKS = (GOLDEN / "drum_hits_soft.wav", GOLDEN / "drum_hits_strong.wav")
 REFERENCE = GOLDEN / "drum_pattern_noise.wav"
+COMMAND = str(Path(sys.executable).parent / "mixcompanion")
+START_TIMEOUT = 30.0
+STOP_TIMEOUT = 10.0
+LOCK = "daemon.json"
 F6_TOOLS = ["analyze_files", "get_report", "set_reference", "validate_suggestions"]
 
 ACCEPTED: dict[str, Any] = {
@@ -64,6 +75,8 @@ def output_errors(tool: str, result: CallToolResult) -> list[str]:
 class Conversation:
     tools: list[str]
     prompts: list[str]
+    listed: ListToolsResult
+    prompt: GetPromptResult
     analyze: CallToolResult
     summary: CallToolResult
     full: CallToolResult
@@ -74,8 +87,10 @@ class Conversation:
 
 async def run_conversation(client: Client, fixture_report_id: UUID) -> Conversation:
     """The scripted client: every F6 tool and the prompt, on golden audio and the F6 fixture."""
-    tools = [t.name for t in (await client.list_tools()).tools]
+    listed = await client.list_tools()
+    tools = [t.name for t in listed.tools]
     prompts = [p.name for p in (await client.list_prompts()).prompts]
+    prompt = await client.get_prompt("advice_rules")
     analyze = await client.call_tool("analyze_files", {"paths": [str(p) for p in TRACKS]})
     assert not analyze.is_error, text(analyze)
     assert analyze.structured_content is not None
@@ -88,7 +103,9 @@ async def run_conversation(client: Client, fixture_report_id: UUID) -> Conversat
         {"report_id": str(fixture_report_id), "suggestions": [ACCEPTED, UNKNOWN_FINDING]},
     )
     unknown_report = await client.call_tool("get_report", {"report_id": str(UUID(int=7))})
-    return Conversation(tools, prompts, analyze, summary, full, reference, validate, unknown_report)
+    return Conversation(
+        tools, prompts, listed, prompt, analyze, summary, full, reference, validate, unknown_report
+    )
 
 
 def check_conversation(conversation: Conversation) -> None:
@@ -113,3 +130,70 @@ def check_conversation(conversation: Conversation) -> None:
     assert results[1]["reasons"][0]["code"] == "unknown_finding"
     assert c.unknown_report.is_error
     assert "no report with id" in text(c.unknown_report)
+
+
+# --- running the daemon ---------------------------------------------------------------------
+
+
+@dataclass
+class Daemon:
+    process: subprocess.Popen[str]
+    home: Path
+
+    @property
+    def lock(self) -> dict[str, Any]:
+        return json.loads((self.home / LOCK).read_text(encoding="utf-8"))
+
+    @property
+    def port(self) -> int:
+        return int(self.lock["port"])
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/mcp"
+
+    def stop(self) -> int:
+        if self.process.poll() is None:
+            self.process.send_signal(signal.SIGTERM)
+        return self.process.wait(timeout=STOP_TIMEOUT)
+
+
+def serve(home: Path, *args: str) -> subprocess.Popen[str]:
+    """`mixcompanion serve` on `home`, in a subprocess."""
+    return subprocess.Popen(
+        [COMMAND, "serve", "--home", str(home), *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+
+def health_json(port: int) -> dict[str, Any]:
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as response:
+        return json.loads(response.read())
+
+
+def _wait_ready(process: subprocess.Popen[str], home: Path) -> None:
+    """Until `daemon.json` names this process and its port answers `/health`."""
+    deadline = time.monotonic() + START_TIMEOUT
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            _, err = process.communicate()
+            pytest.fail(f"serve exited {process.returncode}: {err}")
+        try:
+            lock = json.loads((home / LOCK).read_text(encoding="utf-8"))
+            if lock["pid"] == process.pid:
+                health_json(int(lock["port"]))
+                return
+        except (OSError, ValueError, KeyError):
+            pass
+        time.sleep(0.1)
+    process.kill()
+    pytest.fail("serve didn't start in time")
+
+
+def start(home: Path, *args: str) -> Daemon:
+    """A daemon on a free port, ready to answer."""
+    process = serve(home, "--port", "0", *args)
+    _wait_ready(process, home)
+    return Daemon(process, home)
