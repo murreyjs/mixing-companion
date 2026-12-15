@@ -49,16 +49,41 @@ Observing latency passes. The rack assumption fails, so Decision 5 is changed (a
   - C's clicks are at 22491, 44541, 66591 and so on: exactly +441, one click each time, at level 1.0.
   - `measure_alignment.py` reports C against A at +441.0.
   - The doubled level shows both chains arriving on the same sample. Live delays the shorter chain to match the longer one, so a rack's effective latency is its longest chain's total.
-- **The spike device's 4096 samples:** upstream probes aren't affected. To check with the Max editor closed: if the companion on the master adds 4096 samples (93 ms at 44.1 kHz) to the set, that matters for the Phase 8 device.
-- **`[node.script]` restarted** during the run (a new pid at the end of the log). Cause to confirm (a device save reloads it).
+- **The spike device's 4096 samples:** only while its Max editor was open. With the editor closed it reports 0, so a companion device on the master adds no latency in normal use.
+- **`[node.script]` restarts:** each time the device is saved, since saving reloads it. Expected.
 
 ## 3. Plug-in Format (Decision 6)
 
-Pending.
+**No property tells VST2 from VST3.** Both formats are `PluginDevice` with `type` 2, and `info` lists the same properties for both: `can_have_chains`, `can_have_drum_pads`, `class_display_name`, `class_name`, `is_active`, `latency_in_ms`, `latency_in_samples`, `name`, `presets`, `selected_preset_index` and `type`, plus the function `store_chosen_bank`.
+
+| Device | `class_display_name` | Parameters | `presets` |
+| --- | --- | --- | --- |
+| Track D, device 0: FabFilter Pro-Q 3 | FabFilter Pro-Q 3 | 1 (Device On only, not configured) | `["Default Setting"]` |
+| Track D, device 1: FabFilter Pro-Q 3 | FabFilter Pro-Q 3 | 1 | `["Default"]` |
+| MC Probe (VST3) | MC Probe | 2 | `["Default"]` |
+
+- **`presets`:** the two Pro-Q 3 instances differ only here, and that's the plug-in's own program name, not a format marker. It isn't used.
+- **Outcome:** Decision 6's fallback applies as written. `PluginDevice` is reported as `vst3`, and the schema description records the limitation. `AuPluginDevice` stays `au`. No change to approve.
+- **Also:** `latency_in_ms` exists alongside `latency_in_samples`.
 
 ## 4. Routing and Mixer (Decision 6)
 
-Pending.
+**PASS: Decision 6's sources hold.** The reader needs one parsing detail, below.
+
+- **Routing values:** `get("output_routing_type")` returns one JSON string wrapped in the property's name: `{"output_routing_type": {"display_name": "Master", "identifier": 0}}`, and the same for `output_routing_channel`. The reader parses it and reads `[name].display_name`. The spike read the top level, so it logged "undefined".
+
+| Track | Kind fields | Output type | Output channel | Sends |
+| --- | --- | --- | --- | --- |
+| A, B, C (audio) | `has_audio_input` 1 | Master | `""` | A −14.0 dB; B −46.0 and −11.2 dB; C −10.6 dB |
+| 4-Group | `is_foldable` 1, `can_be_armed` 0 | Master | `""` | −inf |
+| D (audio, in the group) | `is_grouped` 1, `group_track` id 185 | 4-Group | `""` | −inf |
+| E (MIDI, in the group, no instrument) | `has_midi_input` 1, `has_audio_output` 0, `group_track` id 185 | No Output | `""` | −inf |
+| Returns A and B | `can_be_armed` 0 | Master | `""` | 2 each, at −inf (return-to-return, disabled by default) |
+| Master | | none | none | 0 |
+
+- **Master:** `get` for `output_routing_type`, `output_routing_channel`, `mute`, `solo` and `muted_via_solo` returns a bare `0` instead of a value list, so the master doesn't have them. As Decision 6 says, mute and solo are `false`. Routing is left empty.
+- **Mixer:** `volume` and `panning` read with `str_for_value` (`0.0 dB`, `C`). Volume is 0 to 1 (0.85 is 0.0 dB), panning −1 to 1. Each send is named after its return, in return order, so a send's index is its return's index.
+- **Group parent:** `group_track` gives an id. The reader maps it to the group's `track_ref.index` from its own track list.
 
 ## 5. `[js]` Bundle and Environment
 
