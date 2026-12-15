@@ -208,10 +208,10 @@ MEDIUM.
 
 ### Success Criteria
 
-- [ ] `mixcompanion serve` serves the four tools and the prompt over HTTP on `127.0.0.1`.
-- [ ] The scripted HTTP client test passes, with every output validating against its schema.
-- [ ] `tools/inspect_mcp.sh` passes locally.
-- [ ] The `mcp` dependency has its `THIRD_PARTY.md` rows and the checker passes.
+- [x] `mixcompanion serve` serves the four tools and the prompt over HTTP on `127.0.0.1`.
+- [x] The scripted HTTP client test passes, with every output validating against its schema.
+- [x] `tools/inspect_mcp.sh` passes locally.
+- [x] The `mcp` dependency has its `THIRD_PARTY.md` rows and the checker passes.
 
 ### Explicitly Deferred
 
@@ -229,6 +229,19 @@ MEDIUM: FastMCP may infer its own schemas from function signatures. If it can't 
 ### Complexity
 
 MEDIUM.
+
+### Changes During Implementation
+
+Found on 2026-12-14, while writing the RED tests. Approved by the developer with the GREEN review on 2026-12-14:
+
+- **SDK version:** `mcp` is 2.3.0. FastMCP is now `MCPServer`, and it still builds tool schemas from function signatures. The server uses the SDK's low-level `Server` instead, the fallback this phase's Risk allows. The low-level server doesn't check tool arguments, so each tool checks them against its generated input model and returns a tool error when they don't fit.
+- **Bundled schemas:** the 2.x client checks every result against the tool's output schema and refuses a `$ref` that doesn't resolve inside it. The contracts `$ref` across files, so `mixcompanion.contracts.bundle` makes each one self-contained.
+  - Definitions from another file are named `<title>.<name>`, since mix-report and snapshot both define `Track`.
+  - `tools/codegen.sh` writes the bundled files to `contracts/generated/bundled/`, where the drift check covers them, and the server serves them from there.
+- **Dependencies:** `uvicorn`, `starlette` and `anyio` are imported directly, so they're direct dependencies with their own `THIRD_PARTY.md` rows, next to `mcp`. Imports use `mcp.types`, so `mcp-types` isn't a direct dependency.
+- **Daemon signals:** uvicorn raises SIGTERM or SIGINT again after its graceful shutdown. The daemon turns that into a normal exit, so the lock is removed and a clean stop exits 0.
+- **Coverage:** `[tool.coverage.run] patch = ["subprocess"]` measures the daemon the HTTP tests run in a subprocess.
+- **Inspector:** v1 is deprecated (end of life 2027-01-01), so `tools/inspect_mcp.sh` pins 2.19.0. Its schema portability check warns about `type: ["number", "null"]` in the mix report. That's valid JSON Schema, which Claude accepts, so the contract stays as is. The CI `contracts` job, which has Node, runs the script.
 
 ---
 
