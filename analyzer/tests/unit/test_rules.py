@@ -13,14 +13,17 @@ from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import Typ
 from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import TrackKind
 from mixcompanion.contracts.generated.snapshot.v0.track_ref_schema import TrackRef
 from mixcompanion.measures.crest import CREST
+from mixcompanion.measures.regions import REGIONS
 from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
+from mixcompanion.relations.masking import MASKING_VERSION, RegionLevels
 from mixcompanion.report.findings import Candidate
 from mixcompanion.report.mix import sum_tracks
 from mixcompanion.report.rules import (
     CORRELATION,
     CREST_TARGET,
     FINDINGS_VERSION,
+    MASKING,
     MIN_ONSET_RATE,
     RULES,
     TRANSIENT,
@@ -69,9 +72,10 @@ def test_constants_follow_decision_11() -> None:
     assert MIN_ONSET_RATE == 1.0
     assert (CORRELATION.target, CORRELATION.threshold) == (0.0, 0.2)
     assert (CREST_TARGET.target, CREST_TARGET.threshold) == (8.0, 0.0)
-    assert all(limits.span > 0 for limits in (TRANSIENT, CORRELATION, CREST_TARGET))
+    assert (MASKING.target, MASKING.threshold, MASKING.span) == (0.4, 0.0, 0.6)
+    assert all(limits.span > 0 for limits in (TRANSIENT, CORRELATION, CREST_TARGET, MASKING))
     assert FINDINGS_VERSION == "0.1.0"
-    assert len(RULES) == 3
+    assert len(RULES) == 4
 
 
 def test_a_quiet_set_has_no_finding() -> None:
@@ -199,3 +203,65 @@ def test_sum_needs_matching_tracks_and_gains() -> None:
         sum_tracks([], [])
     with pytest.raises(ValueError, match="gain"):
         sum_tracks([_audio([[0.1]])], [])
+
+
+# --- masking (Decisions 6 to 8) --------------------------------------------------------------
+
+BASS = TrackRef(lom_id=-3, index=2, name="Bass")
+R63 = [r.label for r in REGIONS].index("63")
+
+
+def _levels(blocks_db: list[float], region: int | None = None) -> RegionLevels:
+    """`blocks_db` in `region` (every region when None); the others silent (NaN)."""
+    blocks = np.full((len(REGIONS), len(blocks_db)), np.nan)
+    rows = slice(None) if region is None else region
+    blocks[rows] = blocks_db
+    whole = np.nanmax(blocks, axis=1, initial=-np.inf)
+    return RegionLevels(blocks_db=blocks, whole_file_db=np.where(np.isinf(whole), np.nan, whole))
+
+
+def _masking(*tracks: TrackMeasures) -> list[Candidate]:
+    return [c for c in run_rules(MeasuredSet(tracks=tracks, mix=_mix())) if c.type is Type.masking]
+
+
+def test_masking_fires_on_a_pair_overlapping_in_a_region() -> None:
+    kick = _track(KICK, regions=_levels([-20.0] * 10, R63))
+    bass = _track(BASS, regions=_levels([-22.0] * 8 + [-40.0] * 2, R63))
+    (finding,) = _masking(kick, bass)
+    assert finding.tracks == (KICK, BASS)
+    assert (finding.measure, finding.unit) == ("band_overlap", "ratio")
+    assert (finding.compare_kind, finding.compare_value) == ("target", MASKING.target)
+    assert finding.value == pytest.approx(0.8)
+    assert finding.region == REGIONS[R63]
+    assert finding.measure_version == MASKING_VERSION
+    assert finding.key() == "masking:band_overlap:-3+-1:63"
+    assert finding.severity() == pytest.approx((0.8 - 0.4) / 0.6)
+
+
+def test_masking_is_quiet_at_or_below_its_target() -> None:
+    kick = _track(KICK, regions=_levels([-20.0] * 10, R63))
+    bass = _track(BASS, regions=_levels([-22.0] * 4 + [-40.0] * 6, R63))
+    assert _masking(kick, bass) == []
+
+
+def test_masking_names_one_finding_per_pair_and_region() -> None:
+    a = _track(KICK, regions=_levels([-20.0] * 4))
+    b = _track(KEYS, regions=_levels([-21.0] * 4))
+    c = _track(BASS, regions=_levels([-22.0] * 4))
+    found = _masking(a, b, c)
+    assert len(found) == 3 * len(REGIONS)
+    assert len({f.key() for f in found}) == len(found)
+
+
+def test_masking_skips_the_master_and_tracks_without_levels() -> None:
+    kick = _track(KICK, regions=_levels([-20.0] * 4, R63))
+    master = _track(MASTER, TrackKind.master, regions=_levels([-20.0] * 4, R63))
+    unmeasured = _track(KEYS)
+    assert _masking(kick, master, unmeasured) == []
+
+
+def test_masking_applies_each_tracks_gain() -> None:
+    kick = _track(KICK, regions=_levels([-20.0] * 4, R63))
+    bass = _track(BASS, regions=_levels([-20.0] * 4, R63))
+    assert len(_masking(kick, bass)) == 1
+    assert _masking(kick, replace(bass, gain_db=-20.0)) == []
