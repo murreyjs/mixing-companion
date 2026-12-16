@@ -266,9 +266,9 @@ Found on 2026-12-14, while writing the RED tests. Approved by the developer with
 
 ### Success Criteria
 
-- [ ] Claude Desktop's and Claude Code's current transport support is recorded in Decision 1.
-- [ ] The scripted stdio client test passes, and its results match the HTTP test's.
-- [ ] The shim starts, reuses and fails cleanly as tested.
+- [x] Claude Desktop's and Claude Code's current transport support is recorded in Decision 1.
+- [x] The scripted stdio client test passes, and its results match the HTTP test's.
+- [x] The shim starts, reuses and fails cleanly as tested.
 
 ### Explicitly Deferred
 
@@ -286,6 +286,18 @@ MEDIUM: proxying through the SDK's client and server classes may not pass struct
 ### Complexity
 
 MEDIUM.
+
+### Changes During Implementation
+
+Approved by the developer with the RED and GREEN reviews on 2026-12-14 and 2026-12-15:
+
+- **Lazy start and retry:** the shim finds or starts the daemon on the first request, not at launch, so the client's handshake is never held up. Each request gets its own short HTTP session. If connecting fails, the shim looks again, starting a daemon if none answers, and retries once, so a daemon that stopped is started again.
+- **No daemon:** the tools and the prompt are still listed from the shim's own copy of the package (`tool_list()` and `prompt_list()`, now module-level in `server.py`), so the model can call a tool and show the user the error. Getting the prompt is an MCP error.
+- **Paths:** `~` is expanded as well as relative paths made absolute (Decision 7).
+- **`--port`:** only used to start a daemon. A running one is found by its lock, on any port. When two shims start daemons at once, the one whose daemon exits uses the one that won the lock.
+- **Zombies:** the shim is the parent of a daemon it starts, so a background thread waits on it. A daemon that stops while the shim runs is reaped.
+- **Coverage:** the `omit` pattern is anchored (`*/src/mixcompanion/contracts/generated/*`). The relative one stopped matching in a subprocess started in another folder.
+- **Test helpers:** the daemon start helpers moved from `test_http.py` to `tests/mcp/support.py`, and `Conversation` also records the full tool listing and the prompt.
 
 ---
 
