@@ -304,7 +304,7 @@ def test_reference_constants_follow_decision_11() -> None:
     assert REFERENCE_DELTA.threshold == 3.0
     assert LOUDNESS_REFERENCE.threshold == 2.0
     assert CREST_REFERENCE.threshold == 2.0
-    assert WIDTH_REFERENCE.threshold == 0.1
+    assert WIDTH_REFERENCE.threshold == 0.05
     limits = (REFERENCE_DELTA, LOUDNESS_REFERENCE, CREST_REFERENCE, WIDTH_REFERENCE)
     assert all(lim.target == 0.0 and lim.span > 0 for lim in limits)
 

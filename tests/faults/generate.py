@@ -471,11 +471,30 @@ def wav_bytes(samples: Signal) -> bytes:
 
 @dataclass(frozen=True)
 class CaseFiles:
-    """The files `write_case` wrote: tracks in TRACK_NAMES order, the master and the reference."""
+    """The files `write_mix` wrote: tracks in the mix's order (TRACK_NAMES for a case), the master
+    and the reference."""
 
     tracks: list[Path]
     master: Path
     reference: Path | None
+
+
+def write_mix(mix: Mix, reference_audio: Signal | None, folder: Path) -> CaseFiles:
+    """Writes `mix` to `folder` as one WAV per track (named by its key), Master.wav and, when
+    given, reference.wav."""
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def write(stem: str, samples: Signal) -> Path:
+        path = folder / f"{stem}.wav"
+        path.write_bytes(wav_bytes(samples))
+        return path
+
+    tracks = [write(name, track) for name, track in mix.tracks.items()]
+    return CaseFiles(
+        tracks=tracks,
+        master=write(MASTER, mix.master),
+        reference=None if reference_audio is None else write(REFERENCE, reference_audio),
+    )
 
 
 def write_case(name: str, out_dir: Path) -> CaseFiles:
@@ -484,22 +503,7 @@ def write_case(name: str, out_dir: Path) -> CaseFiles:
     if name not in cases:
         raise KeyError(f"no case named {name!r}; cases: {', '.join(cases)}")
     case = cases[name]
-    folder = out_dir / name
-    folder.mkdir(parents=True, exist_ok=True)
-
-    def write(stem: str, samples: Signal) -> Path:
-        path = folder / f"{stem}.wav"
-        path.write_bytes(wav_bytes(samples))
-        return path
-
-    mix = case.mix()
-    tracks = [write(n, mix.tracks[n]) for n in TRACK_NAMES]
-    ref = case.reference()
-    return CaseFiles(
-        tracks=tracks,
-        master=write(MASTER, mix.master),
-        reference=None if ref is None else write(REFERENCE, ref),
-    )
+    return write_mix(case.mix(), case.reference(), out_dir / name)
 
 
 def main(argv: list[str] | None = None) -> int:

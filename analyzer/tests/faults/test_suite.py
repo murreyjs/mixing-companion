@@ -5,7 +5,10 @@ Each case is written to disk and run through `mixcompanion analyze` with the fix
 (and `--reference` when the case has one), exactly as a user would. A fault case passes when its
 expected finding is the highest-severity finding of its type, on the expected tracks and region,
 at or above the suite's severity threshold. A control passes when no finding reaches that
-threshold.
+threshold. Every report's keys are unique and follow Decision 4's format.
+
+Masking expectations run as their own test, a strict xfail until masking can pass (Decision 6),
+so the controls still gate every other rule.
 """
 
 from __future__ import annotations
@@ -17,52 +20,38 @@ from typing import Any
 import pytest
 from faults import generate as gen
 
-from mixcompanion.cli import main
 from mixcompanion.measures.regions import REGIONS
-from tests.schemas import MIX_REPORT_ID, REPO_ROOT, schema_errors
+from tests.faults.run import FAULTS_DIR, analyze
+from tests.unit.test_findings import KEY_PATTERN
 
-FAULTS_DIR = REPO_ROOT / "tests" / "faults"
-SNAPSHOT = FAULTS_DIR / "snapshot.json"
 EXPECTED: dict[str, Any] = json.loads((FAULTS_DIR / "expected.json").read_text(encoding="utf-8"))
 THRESHOLD: float = EXPECTED["severity_threshold"]
 
-# Turned on as the pieces land: findings in Phases 4-6, tuning in Phase 7.
-_NO_FINDINGS_YET = pytest.mark.xfail(strict=True, reason="finding rules are tuned in F5 Phase 7")
-# Decision 6's starting values flag Keys+Pad (500) and Bass+Pad (250) on the clean mix.
-_MASKING_UNTUNED = pytest.mark.xfail(strict=True, reason="masking tuning lands in F5 Phase 7")
+# Masking can't pass the suite with the level-proximity placeholder (goals.md Decision 6, Phase 7
+# note, and Open Questions): the clean mix's Keys+Pad (500) overlaps as much as the boosted
+# Kick+Bass (63). The masking expectations stay strict xfails until a masking model that can
+# tell them apart lands; every other expectation is checked for real.
+_MASKING_DEFERRED = pytest.mark.xfail(
+    strict=True, reason="masking placeholder can't separate the suite (Decision 6, Phase 7)"
+)
+
+MASKING = "masking"
 
 
-# Faults whose finding already ranks top at the starting values (Phase 6).
-_PASSING = {"squash_kick", "compress_master", "flip_keys_polarity", "keys_high_mid_hump", "hot_mix"}
-
-
-def _param(case: gen.Case) -> Any:
-    if case.name in _PASSING:
-        return pytest.param(case, id=case.name)
-    if case.fault is not None:
-        return pytest.param(case, id=case.name, marks=_NO_FINDINGS_YET)
-    return pytest.param(case, id=case.name, marks=_MASKING_UNTUNED)
+def _params(*, masking: bool) -> list[Any]:
+    """The cases whose expectations are masking ones (`masking=True`) or not, as test params.
+    A control has both: no masking finding and no other finding at the threshold."""
+    params: list[Any] = []
+    for case in gen.CASES:
+        expected: list[dict[str, Any]] = EXPECTED["cases"][case.name]
+        is_masking = any(e["type"] == MASKING for e in expected)
+        if not expected or is_masking == masking:
+            params.append(pytest.param(case, id=case.name))
+    return params
 
 
 def _analyze(case: gen.Case, tmp_path: Path) -> dict[str, Any]:
-    files = gen.write_case(case.name, tmp_path)
-    out = tmp_path / "report.json"
-    args = [
-        "analyze",
-        *map(str, files.tracks),
-        "--master",
-        str(files.master),
-        "--snapshot",
-        str(SNAPSHOT),
-        "--out",
-        str(out),
-    ]
-    if files.reference is not None:
-        args += ["--reference", str(files.reference)]
-    assert main(args) == 0
-    report: dict[str, Any] = json.loads(out.read_text(encoding="utf-8"))
-    assert schema_errors(MIX_REPORT_ID, report) == []
-    return report
+    return analyze(gen.write_case(case.name, tmp_path), tmp_path)
 
 
 def _band(label: str) -> list[float]:
@@ -86,12 +75,32 @@ def _check_top(findings: list[dict[str, Any]], expected: dict[str, Any]) -> None
     assert top["severity"] >= THRESHOLD, top
 
 
-@pytest.mark.parametrize("case", [_param(c) for c in gen.CASES])
-def test_case(case: gen.Case, tmp_path: Path) -> None:
-    findings: list[dict[str, Any]] = _analyze(case, tmp_path)["findings"]
-    expected: list[dict[str, Any]] = EXPECTED["cases"][case.name]
-    if not expected:
-        loud = [f for f in findings if f["severity"] >= THRESHOLD]
+def _check_keys(findings: list[dict[str, Any]]) -> None:
+    keys = [f["key"] for f in findings]
+    assert len(set(keys)) == len(keys), keys
+    for key in keys:
+        assert KEY_PATTERN.match(key), key
+
+
+def _check(case: gen.Case, findings: list[dict[str, Any]], *, masking: bool) -> None:
+    expected = [e for e in EXPECTED["cases"][case.name] if (e["type"] == MASKING) == masking]
+    if not EXPECTED["cases"][case.name]:
+        loud = [
+            f for f in findings if f["severity"] >= THRESHOLD and (f["type"] == MASKING) == masking
+        ]
         assert loud == [], loud
     for entry in expected:
         _check_top(findings, entry)
+
+
+@pytest.mark.parametrize("case", _params(masking=False))
+def test_case(case: gen.Case, tmp_path: Path) -> None:
+    findings: list[dict[str, Any]] = _analyze(case, tmp_path)["findings"]
+    _check_keys(findings)
+    _check(case, findings, masking=False)
+
+
+@_MASKING_DEFERRED
+@pytest.mark.parametrize("case", _params(masking=True))
+def test_masking_case(case: gen.Case, tmp_path: Path) -> None:
+    _check(case, _analyze(case, tmp_path)["findings"], masking=True)
