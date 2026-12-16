@@ -83,6 +83,8 @@ Each schema has at least a minimal and a full valid fixture. Each invalid fixtur
 
 Python and TypeScript must each report an error at that pointer. This stops an invalid fixture from passing for the wrong reason.
 
+Fixture values only illustrate shape; the schema doesn't check them against the analyzer. The hand-written mix report fixtures from F2 predate the [octave regions](../findings.md#octave-regions), so their `band_hz` values don't match a region's real edges: `full.json` gives region 63 as 60–120 Hz, but it spans 44.7–89.1 Hz. Use `default-summary.json` for values the analyzer would produce.
+
 ### Probe frame fixtures
 
 Binary frames are in `{valid,invalid}/probe-protocol/v0/frame/`. Each `<case>.bin` is a byte stream with a `<case>.expected.json` sidecar:
