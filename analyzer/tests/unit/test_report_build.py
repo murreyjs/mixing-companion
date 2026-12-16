@@ -485,7 +485,7 @@ def test_a_reference_like_the_mix_sets_meta_and_raises_no_reference_finding() ->
     track, master = _sine(channels=2), _sine(channels=2)
     report, _ = _report([track, master], master=True, reference=_ref(master, "refs/a.wav"))
     assert report.meta.reference is not None
-    assert report.meta.reference.path == "refs/a.wav"
+    assert report.meta.reference.path == str(Path("refs/a.wav"))  # the OS's own separator
     assert report.meta.reference.loudness_match_gain_db == 0.0
     assert [f for f in report.findings if f.compare_to.root.kind == "reference"] == []
 
