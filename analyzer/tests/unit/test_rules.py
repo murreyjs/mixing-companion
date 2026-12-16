@@ -25,6 +25,7 @@ from mixcompanion.report.rules import (
     CORRELATION,
     CREST_REFERENCE,
     CREST_TARGET,
+    DEFERRED_RULES,
     FINDINGS_VERSION,
     LOUDNESS_REFERENCE,
     MASKING,
@@ -36,6 +37,7 @@ from mixcompanion.report.rules import (
     MeasuredSet,
     MixMeasures,
     TrackMeasures,
+    masking_rule,
     run_rules,
 )
 
@@ -81,7 +83,9 @@ def test_constants_follow_decision_11() -> None:
     assert (MASKING.target, MASKING.threshold, MASKING.span) == (0.4, 0.0, 0.6)
     assert all(limits.span > 0 for limits in (TRANSIENT, CORRELATION, CREST_TARGET, MASKING))
     assert FINDINGS_VERSION == "0.1.0"
-    assert len(RULES) == 8
+    assert len(RULES) == 7
+    assert masking_rule not in RULES
+    assert list(DEFERRED_RULES) == [masking_rule]
 
 
 def test_a_quiet_set_has_no_finding() -> None:
@@ -226,8 +230,17 @@ def _levels(blocks_db: list[float], region: int | None = None) -> RegionLevels:
     return RegionLevels(blocks_db=blocks, whole_file_db=np.where(np.isinf(whole), np.nan, whole))
 
 
-def _masking(*tracks: TrackMeasures) -> list[Candidate]:
-    return [c for c in run_rules(MeasuredSet(tracks=tracks, mix=_mix())) if c.type is Type.masking]
+def _masking(*tracks: TrackMeasures, masking: bool = True) -> list[Candidate]:
+    measured = MeasuredSet(tracks=tracks, mix=_mix())
+    return [c for c in run_rules(measured, masking=masking) if c.type is Type.masking]
+
+
+def test_masking_is_off_unless_asked_for() -> None:
+    """Phase 9: the placeholder fires on the clean mix, so the default rule set leaves it out."""
+    kick = _track(KICK, regions=_levels([-20.0] * 10, R63))
+    bass = _track(BASS, regions=_levels([-22.0] * 10, R63))
+    assert _masking(kick, bass, masking=False) == []
+    assert len(_masking(kick, bass)) == 1
 
 
 def test_masking_fires_on_a_pair_overlapping_in_a_region() -> None:

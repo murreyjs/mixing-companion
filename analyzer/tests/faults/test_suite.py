@@ -7,8 +7,10 @@ expected finding is the highest-severity finding of its type, on the expected tr
 at or above the suite's severity threshold. A control passes when no finding reaches that
 threshold. Every report's keys are unique and follow Decision 4's format.
 
-Masking expectations run as their own test, a strict xfail until masking can pass (Decision 6),
-so the controls still gate every other rule.
+Masking is off in reports (Phase 9), so no default report may carry a masking finding. The masking
+expectations run as their own test on a report built with masking on (`analyze_with_masking`), a
+strict xfail until a masking model can pass (Decision 6), so the controls still gate every other
+rule.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import pytest
 from faults import generate as gen
 
 from mixcompanion.measures.regions import REGIONS
-from tests.faults.run import FAULTS_DIR, analyze
+from tests.faults.run import FAULTS_DIR, analyze, analyze_with_masking
 from tests.unit.test_findings import KEY_PATTERN
 
 EXPECTED: dict[str, Any] = json.loads((FAULTS_DIR / "expected.json").read_text(encoding="utf-8"))
@@ -32,7 +34,9 @@ THRESHOLD: float = EXPECTED["severity_threshold"]
 # Kick+Bass (63). The masking expectations stay strict xfails until a masking model that can
 # tell them apart lands; every other expectation is checked for real.
 _MASKING_DEFERRED = pytest.mark.xfail(
-    strict=True, reason="masking placeholder can't separate the suite (Decision 6, Phase 7)"
+    strict=True,
+    raises=AssertionError,
+    reason="masking placeholder can't separate the suite (Decision 6, Phase 7)",
 )
 
 MASKING = "masking"
@@ -98,9 +102,11 @@ def test_case(case: gen.Case, tmp_path: Path) -> None:
     findings: list[dict[str, Any]] = _analyze(case, tmp_path)["findings"]
     _check_keys(findings)
     _check(case, findings, masking=False)
+    assert [f for f in findings if f["type"] == MASKING] == []  # masking is off (Phase 9)
 
 
 @_MASKING_DEFERRED
 @pytest.mark.parametrize("case", _params(masking=True))
 def test_masking_case(case: gen.Case, tmp_path: Path) -> None:
-    _check(case, _analyze(case, tmp_path)["findings"], masking=True)
+    findings = analyze_with_masking(gen.write_case(case.name, tmp_path))["findings"]
+    _check(case, findings, masking=True)

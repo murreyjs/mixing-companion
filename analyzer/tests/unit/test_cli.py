@@ -79,7 +79,6 @@ def test_every_measure_version_is_a_placeholder(golden_report: dict[str, Any]) -
         "bands",
         "transients",
         "stereo",
-        "masking",
         "reference_delta",
         "findings",
     }

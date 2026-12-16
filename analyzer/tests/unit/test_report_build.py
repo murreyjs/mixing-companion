@@ -131,7 +131,6 @@ def test_report_meta_is_filled_from_the_snapshot_registry_and_injected_clock() -
     assert meta.snapshot_hash == snapshot_hash(snapshot)
     assert list(meta.measure_versions) == [
         *(m.name for m in REGISTRY),
-        "masking",
         "reference_delta",
         "findings",
     ]
@@ -297,7 +296,6 @@ def _squashed(seconds: float = 2.0) -> Audio:
 
 def test_finding_versions_are_placeholders_at_0_1_0() -> None:
     assert FINDING_VERSIONS == {
-        "masking": "0.1.0",
         "reference_delta": "0.1.0",
         "findings": "0.1.0",
     }
@@ -406,12 +404,23 @@ def _low_noise(seed: int, seconds: float = 2.0) -> Audio:
     return Audio(samples=(0.1 * mono / np.sqrt(np.mean(mono**2)))[:, None], sample_rate=RATE)
 
 
-def test_the_masking_version_is_the_relations() -> None:
-    assert FINDING_VERSIONS["masking"] == MASKING_VERSION
+def test_masking_is_off_by_default() -> None:
+    """Phase 9: no masking finding and no masking version unless `masking=True`."""
+    report, _ = _report([_low_noise(1), _low_noise(2)])
+    assert [f for f in report.findings if f.type.value == "masking"] == []
+    assert "masking" not in report.meta.measure_versions
+
+
+def test_with_masking_the_version_is_the_relations() -> None:
+    report, _ = _report([_low_noise(1), _low_noise(2)], masking=True)
+    versions = report.meta.measure_versions
+    assert list(versions)[-3:] == ["masking", "reference_delta", "findings"]
+    assert versions["masking"].version == MASKING_VERSION
+    assert versions["masking"].status.value == "placeholder"
 
 
 def test_two_tracks_in_the_same_region_get_a_masking_finding() -> None:
-    report, snapshot = _report([_low_noise(1), _low_noise(2)])
+    report, snapshot = _report([_low_noise(1), _low_noise(2)], masking=True)
     (finding,) = [f for f in report.findings if f.type.value == "masking"]
     assert finding.tracks == [t.track_ref for t in snapshot.tracks]
     assert finding.key == "masking:band_overlap:-2+-1:63"
@@ -426,7 +435,7 @@ def test_two_tracks_in_the_same_region_get_a_masking_finding() -> None:
 def test_masking_skips_the_master() -> None:
     a, b = _low_noise(1), _low_noise(2)
     master = Audio(samples=a.samples + b.samples, sample_rate=RATE)
-    report, snapshot = _report([a, b, master], master=True)
+    report, snapshot = _report([a, b, master], master=True, masking=True)
     findings = [f for f in report.findings if f.type.value == "masking"]
     master_ref = snapshot.tracks[-1].track_ref
     assert [f.key for f in findings] == ["masking:band_overlap:-2+-1:63"]
@@ -437,7 +446,8 @@ def test_gains_db_applies_to_masking() -> None:
     a, b = _low_noise(1), _low_noise(2)
     _, snapshot = _report([a, b])
     quieter = {snapshot.tracks[1].track_ref.lom_id: -20.0}
-    report, _ = _report([a, b], gains_db=quieter)
+    assert [f for f in _report([a, b], masking=True)[0].findings if f.type.value == "masking"]
+    report, _ = _report([a, b], gains_db=quieter, masking=True)
     assert [f for f in report.findings if f.type.value == "masking"] == []
 
 

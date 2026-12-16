@@ -11,13 +11,15 @@ from typing import Any
 import pytest
 from faults import generate as gen
 
-from tests.faults.run import analyze
+from tests.faults.run import analyze, analyze_with_masking
 
 Sized = Callable[[gen.Mix, float], gen.Mix]
 
 
-def _findings(mix: gen.Mix, folder: Path) -> list[dict[str, Any]]:
+def _findings(mix: gen.Mix, folder: Path, *, masking: bool = False) -> list[dict[str, Any]]:
     files = gen.write_mix(mix, gen.reference(gen.REFERENCE_SEED), folder)
+    if masking:  # masking is off in reports (Phase 9); its case turns it on
+        return analyze_with_masking(files)["findings"]
     return analyze(files, folder)["findings"]
 
 
@@ -53,7 +55,9 @@ SIZED = [
         "masking:band_overlap:11+14:63",
         id="bass_boost_kick_region",
         marks=pytest.mark.xfail(
-            strict=True, reason="masking placeholder can't separate the suite (Decision 6)"
+            strict=True,
+            raises=AssertionError,
+            reason="masking placeholder can't separate the suite (Decision 6)",
         ),
     ),
 ]
@@ -64,7 +68,10 @@ def test_key_is_stable_as_the_fault_grows(
     fault: Sized, type_: str, sizes: tuple[float, ...], key: str, tmp_path: Path
 ) -> None:
     clean = gen.clean_mix(gen.CLEAN_SEED)
-    tops = [_top(_findings(fault(clean, s), tmp_path / str(s)), type_) for s in sizes]
+    masking = type_ == "masking"
+    tops = [
+        _top(_findings(fault(clean, s), tmp_path / str(s), masking=masking), type_) for s in sizes
+    ]
     assert [t["key"] for t in tops] == [key] * len(sizes)
     severities = [t["severity"] for t in tops]
     assert severities == sorted(severities) and len(set(severities)) == len(severities), severities
