@@ -148,8 +148,8 @@ A throwaway spike patch in `tests/live/spikes/` (a `[js]` script and a `[node.sc
 
 ### Success Criteria
 
-- [ ] All seven checks have recorded results.
-- [ ] Every Decision they bear on is confirmed, or changed in goals.md with the developer's approval.
+- [x] All seven checks have recorded results.
+- [x] Every Decision they bear on is confirmed, or changed in goals.md with the developer's approval. Decisions 2 and 6 are confirmed. Decisions 5, 7 and 8 were changed, and Decision 15 was added, all approved on 2026-12-14 and 2026-12-16 (`phase-3-results.md`).
 
 ### Explicitly Deferred
 
@@ -180,8 +180,14 @@ LOW to MEDIUM.
 - **Live API interface** (`src/lom/live.ts`): a small interface over `LiveAPI` with `get(path, prop)`, `getChildren`, `call` and `observe`, and one implementation for Max's `LiveAPI`. All `src/lom/` code uses the interface.
 - **Read-only wrapper** (`src/lom/readonly.ts`): wraps the interface and throws on any `set` or `call` not on Decision 7's list. It's the only way the rest of `src/lom/` reaches Live.
 - **Fake LiveAPI** (`test/fakes/fake-live.ts`): reads a fake tree from `companion/fixtures/lom/<name>.json`, answers `get`, `call` (`str_for_value` from a display map in the tree) and child lists, records every call, and can change a property and fire its observers (used in Phase 5).
-- **Fake trees:** empty set, small mixed set (audio, MIDI, group with children, two returns with sends, master), plug-ins with exposed parameters (VST3, AU), and probes (plain, after a Compressor with 480 samples latency, inside a rack, duplicated tag). Shapes follow Phase 3's findings.
-- **Reader** (`src/lom/snapshot.ts`): builds the generated `Snapshot` type by Decision 6's sources, including `latency_samples`. ES5 only: plain objects and arrays, no `Map` or `Set`.
+- **Fake trees:** empty set, small mixed set (audio, MIDI, group with children, two returns with sends, master), plug-ins with exposed parameters (VST3, AU), and probes (plain, after a Compressor with 480 samples latency, inside a two-chain rack, after that rack, duplicated tag). Shapes follow Phase 3's findings: the wrapped routing JSON, a rack that reports 0 latency, and the master's missing properties.
+- **Reader** (`src/lom/snapshot.ts`): builds the generated `Snapshot` type by Decision 6's sources, including `latency_samples`. ES5 only: plain objects and arrays, no `Map` or `Set`. Phase 3 details:
+  - Routing comes from `JSON.parse(raw)[property].display_name`.
+  - The master has no routing, mute or solo.
+  - `PluginDevice` is reported as `vst3`.
+  - The read re-points one shared object by path, not by id.
+- **Slices** (Decision 7): the full read runs as a resumable job that a `Task` advances a few milliseconds at a time. The scheduler sits behind the Live API interface, so tests run it to completion synchronously.
+- **Diagnostics plumbing** (Decision 15): the `diagnostic` schema and fixtures go into device-protocol 0.2.0, then codegen. `src/lom/diagnostics.ts` deduplicates codes, keeps counts and first and last times, and limits each code to one message a minute. Phase 4's checks: `D5.rack_reports_latency`, `D6.unknown_class`, `D6.routing_shape`, `D6.untested_version`, `D8.snapshot_large` and `D7.full_read_slow`.
 - **Entry point:** `main.ts` builds the snapshot on `bang` from `live.thisdevice` and sends it as a `snapshot` message at revision 0 through outlet 0 as JSON text.
 
 ### Dependencies
@@ -194,12 +200,15 @@ LOW to MEDIUM.
 - The wrapper throws on a disallowed `set` and `call`, and allows each listed one.
 - A full read of every fake tree records no `set` or `call` outside the list.
 - `check:es5` passes on the bundle.
+- The sliced read gives the same snapshot as reading in one pass, and no slice runs longer than its budget on the fake clock.
+- Each Phase 4 diagnostic fires on a tree built to break its limit, and stays quiet on the standard trees. Deduplication and the one-a-minute limit work.
 
 ### Success Criteria
 
 - [ ] Each fake tree's snapshot validates and equals its expected file.
 - [ ] The read-only tests pass.
 - [ ] The `[js]` bundle passes `check:es5`.
+- [ ] The sliced read and the Phase 4 diagnostics tests pass.
 
 ### Explicitly Deferred
 
@@ -228,9 +237,9 @@ MEDIUM.
 ### Approach
 
 - **Observers** (`src/lom/observe.ts`): registers Decision 7's observers. Each callback marks a dirty item (a parameter, a track's mixer, a track's device list, the track lists, the set info). Structural changes drop and re-register the affected observers.
-- **Flush:** a `Task` (behind the Live API interface, so tests drive it) runs at most every 100 ms when something is dirty. It re-reads the dirty parts into a new snapshot.
+- **Flush:** a `Task` (behind the Live API interface, so tests drive it) runs at most every 100 ms when something is dirty. Parameter values come from the callbacks, and display strings from `str_for_value` on each observer's own object (Decision 7). Structural changes re-read the affected parts, and registering or releasing observers runs in slices.
 - **Diff** (`src/lom/diff.ts`): compares old and new snapshots and emits RFC 6902 `add`, `remove` and `replace`, with arrays diffed by position. JSON Pointer escaping for `~` and `/` in names. Each flush with a non-empty diff sends one `snapshot_patch` with `base_revision` and `revision` = base + 1.
-- **Probe map** (`src/lom/probes.ts`): finds probes by Decision 3, decodes the tag by Decision 2 (display string first, then value), and sums the latency before each one (Decision 5). Sends `probe_map` on load and whenever an entry changes. Probes in racks are logged, not mapped. Two probes with the same tag are both sent, and the service reports the clash.
+- **Probe map** (`src/lom/probes.ts`): finds probes by Decision 3, decodes the tag by Decision 2 (display string first, then value), and sums the effective latency before each one, where a rack's is its longest chain's total (Decision 5, updated 2026-12-14). Sends `probe_map` on load and whenever an entry changes. Probes in racks are logged, not mapped. Two probes with the same tag are both sent, and the service reports the clash.
 
 ### Dependencies
 
@@ -242,7 +251,7 @@ MEDIUM.
 - One parameter change gives exactly one `replace`.
 - Several changes within 100 ms give one patch and one revision.
 - Each patch case is written to `schemas/fixtures/`-style files under `companion/fixtures/patches/` (old, patch, new), which Phase 6's Python store also replays.
-- Probe map: tags from display strings and from 0–1 and real-range values, the 480-sample offset after the Compressor, a rack probe left out, a duplicated tag sent twice, and a new `probe_map` after a latency change.
+- Probe map: tags from display strings and from 0–1 and real-range values, the 480-sample offset after the Compressor, the longest-chain offset after a two-chain rack (and a new map when a chain's latency changes), a rack probe left out, a duplicated tag sent twice, and a new `probe_map` after a latency change.
 - The read-only check over every case.
 
 ### Success Criteria
@@ -250,10 +259,11 @@ MEDIUM.
 - [ ] Every patch case applies to give the fresh snapshot.
 - [ ] Coalescing and revision numbering behave as stated.
 - [ ] The probe map tests pass, including the latency change.
+- [ ] `D2.tag_fallback`, `D7.callback_rate` and `D7.flush_slow` fire in tests.
 
 ### Explicitly Deferred
 
-- Sending over the link (Phase 7). The Phase 3 cost fallback, unless Phase 3 chose it.
+- Sending over the link (Phase 7). The cost fallback was dropped in Phase 3 (Decision 7).
 
 ### Rationale
 
@@ -281,7 +291,8 @@ HIGH.
 - **Store** (`session/store.py`): holds the snapshot, its revision, its hash (`snapshot_hash`) and the latest probe map. It takes a full `snapshot` (replaces), or a `snapshot_patch` (applies if `base_revision` matches, then validates with the generated model, and otherwise asks for a full snapshot). `snapshot_output(detail)` builds the `SnapshotOutput` model: the summary has tempo, time signature, loop and each track's ref, kind and device names.
 - **Probe-map join** (`session/probes.py`): given probe-map entries and the connected probes' handshakes (UUID and tag), returns `{probe_instance_id: (track_ref, latency_offset_samples)}`, and lists tags with no connected probe, connected probes with no entry, and tag clashes.
 - **Server** (`session/link.py`): `websockets` server on `127.0.0.1:47801`. It requires `hello` first, validates each message with the generated `DeviceMessage` model, feeds the store, and has `send_command(message) -> ack or error` with a timeout, matched by `correlation_id`. A new connection replaces the old one.
-- **CLI:** `mixcompanion session serve [--port N] [--snapshot-out PATH] [--probe-map-out PATH]` runs the server and writes the files on every change (atomically, through a temp file and rename). Ctrl-C stops it cleanly.
+- **CLI:** `mixcompanion session serve [--port N] [--snapshot-out PATH] [--probe-map-out PATH] [--diagnostics-out PATH]` runs the server and writes the files on every change (atomically, through a temp file and rename). Ctrl-C stops it cleanly.
+- **Diagnostics** (Decision 15): `session/diagnostics.py` appends the device's `diagnostic` messages and the service's own to the JSONL file. The service raises `D2.tag_unmatched` and `D7.patch_rejected`. `mixcompanion session diagnostics PATH` prints one line per code: count, first and last seen, worst observed value against the limit.
 
 ### Dependencies
 
@@ -294,7 +305,8 @@ HIGH.
 - Replays every `companion/fixtures/patches/` case and gets the same result as the TS side.
 - Join: matched, missing, extra and clashing probes.
 - Server (in-process client with `websockets`): `hello` is required first. A message that fails validation is logged and the connection closed, since `error` is a device-to-service message only. Command round trips work, including the timeout, and a new connection replaces the old one.
-- CLI: `main(argv)` writes both files from a scripted client.
+- CLI: `main(argv)` writes all three files from a scripted client, and `session diagnostics` summarizes a fixture file.
+- `D2.tag_unmatched` and `D7.patch_rejected` fire in tests.
 
 ### Success Criteria
 
@@ -328,7 +340,7 @@ MEDIUM.
 
 ### Approach
 
-- **Node link** (`src/link/`): `client.ts` connects with `ws` to `ws://127.0.0.1:47801`, reconnects with exponential backoff (up to 5 s), sends `hello` with the device, Live and Max versions, and validates every message both ways with Ajv against `device-message` and `service-message`. A failing service message is answered with `error` `invalid_message` (when it has a `correlation_id`) and not passed on. `max.ts` is the thin Max API adapter (`max-api` is only present in Max, so it's loaded lazily and faked in tests). On connect, it asks `[js]` for a full snapshot and probe map, so a service restart gets the current state.
+- **Node link** (`src/link/`): `client.ts` connects with `ws` to `ws://127.0.0.1:47801`, reconnects with exponential backoff (up to 5 s), sends `hello` with the device, Live and Max versions, and validates every message both ways with Ajv against `device-message` and `service-message`. A failing service message is answered with `error` `invalid_message` (when it has a `correlation_id`) and not passed on. Messages between `[js]` and Node cross as chunks of at most 8,192 UTF-16 code units, each carrying the message id, index and count (Decision 8). An incomplete message is dropped with an `error` and `D8.chunk_incomplete`, and a running total of bytes crossed raises `D8.bytes_crossed`. `max.ts` is the thin Max API adapter (`max-api` is only present in Max, so it's loaded lazily and faked in tests). On connect, it asks `[js]` for a full snapshot and probe map, so a service restart gets the current state.
 - **`[js]` dispatcher** (`src/lom/commands.ts`): handles `request_snapshot`, `set_loop`, `play`, `stop` and `status`, and answers any other type with `unknown_command`. Live API failures become `live_api_error`. Every success sends `ack`, and `request_snapshot` sends the snapshot with the request's `correlation_id`.
 - **Transport state:** observers on `is_playing`, `loop`, `loop_start` and `loop_length` send `transport_state` with `current_song_time` at that moment.
 
@@ -340,6 +352,7 @@ MEDIUM.
 
 - Dispatcher under the fake LOM: each allowed command makes exactly its allowed `set` or `call`, every other type (including made-up writes such as `set_parameter`) gets `unknown_command`, and a thrown Live API error gives `live_api_error`.
 - Link unit tests with a fake Max adapter: validation both ways, `invalid_message`, and backoff timing with a fake clock.
+- Chunking: a 1 MB snapshot with multibyte characters splits and reassembles intact both ways, no chunk exceeds 32,767 bytes of UTF-8, and a missing or duplicated chunk gives `D8.chunk_incomplete`.
 - **Integration** (companion test that starts `mixcompanion session serve` with `uv run`): fake `[js]` plus the real link against the real Python server. `hello`, full snapshot, patches, a dropped patch triggering `request_snapshot`, the probe map join, every command round trip, and reconnect after a server restart. Skipped with a message when `uv` isn't available.
 - The link bundle runs its smoke test under Node 16 when `nvm` has it, and the result is recorded.
 
@@ -384,6 +397,7 @@ MEDIUM.
   3. Change the Compressor's Lookahead and check the probe map's offset changes.
   4. Run play, stop and set loop once from a scripted client.
   5. Restart the service and check the device reconnects and resends.
+  6. Run `mixcompanion session diagnostics` on the session's file: nothing at `warn` on the test set, apart from findings recorded in `phase-8-results.md`.
 - Record the §6 Q12 numbers again on the large set from Phase 3, now with the real device, in `phase-8-results.md`.
 
 ### Dependencies

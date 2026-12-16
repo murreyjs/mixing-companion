@@ -65,6 +65,7 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
 - **REQ-12: Device patch.** `companion/device/` holds the `.maxpat` source that loads the `[js]` bundle and the `[node.script]` bundle, with a minimal status display. A development `.amxd` is made from it in Max (Decision 13).
 - **REQ-13: Live test set.** `tests/live/` has a Live 11 set with known devices (built-in, VST3 and probes, including one probe after a latency-adding device) and its expected snapshot and probe map. A script compares a captured snapshot with the expected file, ignoring session-specific LOM ids (Decision 14).
 - **REQ-14: MCP `snapshot`.** If F6's server has merged before Phase 9, register the `snapshot` tool on it with `snapshot_output`. Otherwise defer the registration to F6 (Decision 12).
+- **REQ-15: Assumption checks.** The device and the service check Decision 15's limits, send and record `diagnostic` messages, and `mixcompanion session diagnostics` summarizes them (Decision 15).
 
 ### Non-Functional Requirements
 
@@ -72,7 +73,7 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
 - **ES5.** `dist/lom/companion.js` passes `npm run check:es5`. `src/lom/` uses no `Map`, `Set`, `Promise` or other post-ES5 runtime features (ADR-007).
 - **Node 16.6.** `dist/link/` runs on Node 16.6. Every runtime npm dependency supports Node 16, and a test runs the link bundle under Node 16 (Decision 9).
 - **Probe unchanged on the audio thread.** The Probe ID change touches parameter setup only. pluginval and the bit-exact harness test still pass.
-- **Snapshot cost (§6 Q12).** The time for a full read and the CPU cost of observing are measured on a large set (at least 32 tracks and 150 devices) and recorded. Target, not a gate: a full read under 2 s on that set, and no audible dropouts while observing.
+- **Snapshot cost (§6 Q12).** The time for a full read and the CPU cost of observing are measured on a large set (at least 32 tracks and 150 devices) and recorded. Target, not a gate: no audible dropouts while observing, and no blocking slice longer than 20 ms. The earlier target of a full read under 2 s was dropped on 2026-12-16: Phase 3 measured about 11 s, so full reads run in slices instead (Decision 7).
 - **Patches stay small.** One parameter change gives one `replace` operation, not a rewrite of the track.
 - **Types.** Message and snapshot types come from the generated contracts (`companion/src/contracts/`, `mixcompanion.contracts.generated`). No hand-written duplicates.
 - Every new dependency has a `THIRD_PARTY.md` row, and `tools/check_third_party.py` passes.
@@ -88,6 +89,7 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
 - **Probe map tests:** tag decoding from the display string and from the value, the offset sum, probes inside racks ignored, and a duplicated tag reported.
 - **Link tests:** the Node client and the Python server talk over a real localhost socket in an integration test: `hello`, full snapshot, patches, a revision gap that triggers `request_snapshot`, an invalid message, reconnect after the server restarts, and every command round trip.
 - **Python store tests:** the RFC 6902 Appendix A examples, revision checks, the probe-map join, and `snapshot_output` validated against `snapshot-output.schema.json`.
+- **Assumption check tests:** each Decision 15 check fires on a fake tree, or a scripted input, that breaks its limit, and stays quiet on the standard trees. The service records and summarizes them.
 - **Probe tests:** Catch2's identity test now expects the parameter to be automatable. The host-write test still passes. pluginval at strictness 5 and the harness host test pass.
 - **In Live** (manual, macOS, master muted): Phase 3's spike checks and Phase 8's expected-snapshot comparison.
 
@@ -99,7 +101,8 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
 - `companion/README.md`: the `[js]` and `[node.script]` halves, the read-only wrapper, how to build and load the device, and the link port.
 - `schemas/probe-protocol/v0/PROTOCOL.md`: the Probe ID parameter is now automatable.
 - `tests/live/README.md`: the test set, the smoke checklist and the comparison script.
-- Analyzer README: `mixcompanion session serve`.
+- Analyzer README: `mixcompanion session serve` and `mixcompanion session diagnostics`.
+- `docs/contracts/README.md` also: the `diagnostic` message and its codes.
 
 ## Success Criteria
 
@@ -111,6 +114,7 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
 - [ ] `snapshot_output` returns the summary and full snapshot, validated against the MCP output schema. The MCP tool is registered, or its registration is deferred to F6 and recorded in `docs/IMPLEMENTATION.md`.
 - [ ] `tests/contracts/run.sh` and `tools/codegen.sh --check` pass after the schema bumps.
 - [ ] Companion build, tests, lint, typecheck and `check:es5`, analyzer pytest, ruff and pyright, the probe's Catch2 tests and pluginval, and `tools/check_third_party.py` pass.
+- [ ] Every Decision 15 check fires in a test, and `mixcompanion session diagnostics` summarizes a recorded file.
 - [ ] §6 Q12 has measured numbers, and the Decisions below hold or any change is recorded here.
 
 ## Decisions
@@ -141,7 +145,11 @@ The developer pre-approved this plan's gates on 2026-12-13 and left open choices
    - **Coalescing:** an observer only marks what changed. A Max `Task` flushes at most every 100 ms. Value changes re-read just those parameters. Structural changes (a track or device added, removed or moved) re-read the affected track, or the whole track list, and re-register its observers.
    - **Patches:** each flush diffs the previous snapshot with the new one and emits only `add`, `remove` and `replace`. Arrays of tracks and devices are diffed by position (a move becomes replaces, which is correct if not minimal). One flush is one patch and one revision.
    - **Read-only wrapper (REQ-4):** `set` is allowed only on `song.loop_start`, `song.loop_length` and `song.loop`. `call` is allowed only for `start_playing`, `stop_playing` and the read-only `str_for_value`, `get_major_version`, `get_minor_version` and `get_bugfix_version`.
-   - **Cost fallback:** if Phase 3 finds per-parameter observers too costly on a large set (§6 Q12), parameter values are re-read on a timer for the selected track only, and everywhere else on `request_snapshot`. The developer chooses at the Phase 3 decision point.
+   - **Cost fallback:** if Phase 3 finds per-parameter observers too costly on a large set (§6 Q12), parameter values are re-read on a timer for the selected track only, and everywhere else on `request_snapshot`. The developer chooses at the Phase 3 decision point. *(Dropped on 2026-12-16; see the update below.)*
+   - **Updated 2026-12-16 (Phase 3): per-parameter observers stay, with three refinements.** On a set with 41 tracks, 174 devices and 5,471 parameters (`phase-3-results.md`, check 7), registering every observer took 12.5 s, releasing them 2.9 s, and a full read about 11 s. 836 callbacks a second during automated playback left Live's CPU meter unchanged at 33–34%. *(agent's recommendation; approved by the developer on 2026-12-16)*
+     1. **Slices:** registering and releasing observers and full reads run as `Task` slices of a few milliseconds each, never one blocking loop. Long blocks reach Live's UI: the busy spinner appeared once during the spike's walks.
+     2. **Callback values:** a value callback uses the value it carries. The display string comes from `str_for_value` on the observer's own `LiveAPI` object, with no re-pointing. Re-pointing a shared object costs about 0.24 ms by path and about 1 ms by id, against about 0.1 ms for each read. The two callbacks that registration fires (`id`, then the value) count as the first read.
+     3. **No timer fallback:** the cost fallback above is dropped. A value-only re-read of every parameter takes about 6 s on that set, and the observers cost nothing measurable.
 8. **`[js]` to `[node.script]`:** every device-protocol message crosses as one JSON string in a Max message, both ways. Max dictionaries are lossy for this (booleans become 0 or 1, and single-item arrays can collapse), so they aren't used. Max interns every symbol and never frees it, so each full snapshot leaks its size once. Patches are small, and full snapshots are sent only on load and on request, so the leak should stay small. Phase 3 measures the largest string that crosses and the memory growth over a session. If either is a problem, the fallback is to chunk the JSON. *(agent's judgement; approved by the developer on 2026-12-13)*
    - **Updated 2026-12-16 (Phase 3): chunking is required.** A string in a Max message is capped at 32,767 bytes of UTF-8 in both directions, and Max truncates silently (`phase-3-results.md`, check 6). Every device-protocol message crosses as one or more chunks of at most 8,192 UTF-16 code units, under the cap even at 4 bytes a character. Each chunk carries the message id, its index and the chunk count. The receiver reassembles them before parsing and validating, and drops an incomplete message with an `error`. Patches almost always fit in one chunk. The leak measured about 50 MB for 65 MB of distinct strings, roughly one copy per string, which is acceptable at full-snapshot rates. A file handoff (no leak, no cap) stays the alternative if real snapshots are much larger than 1 MB. *(agent's recommendation; approved by the developer on 2026-12-16)*
 9. **Link runtime:** the Node half uses `ws` 8 (MIT, supports Node ≥ 10) as the WebSocket client and `ajv` 8 with `ajv-formats` (MIT) for runtime validation (F2 left runtime validation in `src/link/` for F7). Rollup bundles `src/link/` with these dependencies and the schemas into one CommonJS file, `dist/link/link.js`, so the device needs no `npm install` in Max. A test runs the bundle under Node 16 when available locally, and the link's unit tests run on the build's Node 22. *(agent's judgement; approved by the developer on 2026-12-13)*
@@ -154,6 +162,28 @@ The developer pre-approved this plan's gates on 2026-12-13 and left open choices
 12. **MCP `snapshot` waits for F6.** The tool needs F6's server, which isn't merged (Appendix A). F7 provides `SnapshotStore.snapshot_output(detail)`, which builds the `SnapshotOutput` model and is tested against `snapshot-output.schema.json`, so the tool is a few lines for F6. If F6 merges before Phase 9, Phase 9 registers the tool. Otherwise the registration and the "Usable: the validator checks against your real set" check move to F6, recorded in `docs/IMPLEMENTATION.md` §3. *(agent's judgement; approved by the developer on 2026-12-13)*
 13. **Device build:** the `.maxpat` source is committed. A development `.amxd` is made by opening it in Max and saving it as a device, following `companion/README.md`, and loads the bundles from `companion/dist/`. Scripting the `.amxd` build and freezing it are F12. *(agent's judgement; approved by the developer on 2026-12-13)*
 14. **Expected-snapshot comparison:** `tools/compare_snapshot.py ACTUAL EXPECTED` replaces every `lom_id` with a placeholder (LOM ids don't survive a reload, §4.3), compares numbers within 1e-6 and everything else exactly, and prints a path-by-path diff. The `.als` test set is the developer's own and contains no third-party audio. *(agent's judgement; approved by the developer on 2026-12-13)*
+15. **Assumption checks (added 2026-12-16, after Phase 3):** Phase 3 changed two decisions and left several limits that only real sets will test. Code that relies on one of those limits checks it. When a check fails, the product carries on and records a diagnostic. *(proposed by the developer, designed by the agent; approved by the developer on 2026-12-16)*
+   - **Message:** device-protocol gets a `diagnostic` message: `code` (such as `D8.snapshot_large`), `decision` (the decision it guards), `severity` (`info` or `warn`), `observed`, `limit`, an optional `detail`, and `count`, `first_seen` and `last_seen`. The device sends a code the first time it fires, then at most once a minute with the updated count. It goes into device-protocol 0.2.0, which hasn't left this branch, so no further bump.
+   - **Service:** the service records the device's diagnostics and its own in `diagnostics.jsonl` (`mixcompanion session serve --diagnostics-out PATH`). `mixcompanion session diagnostics PATH` prints one line per code. Nothing leaves the machine.
+   - **Checks.** Each one lands in the phase that builds the code it guards, with a test that makes it fire:
+
+     | Phase | Code | Fires when |
+     | --- | --- | --- |
+     | 4 | `D5.rack_reports_latency` | a rack's own `latency_in_samples` isn't 0 (Live's behavior changed) |
+     | 4 | `D6.unknown_class` | a `class_name` outside the known built-in, plug-in and Max for Live classes |
+     | 4 | `D6.routing_shape` | routing JSON isn't wrapped as `{"<property>": {"display_name": …}}` |
+     | 4 | `D6.untested_version` (info) | Live or Max isn't 11.3.43 or 8.5.8, the Phase 3 versions |
+     | 4 | `D8.snapshot_large` | a full snapshot is over 1 MB of JSON |
+     | 4 | `D7.full_read_slow` | a full read takes longer than 20 s from start to end |
+     | 5 | `D2.tag_fallback` | Probe ID's display string doesn't parse, so the value is used |
+     | 5 | `D7.callback_rate` | more than 1,000 callbacks a second, sustained for 10 s |
+     | 5 | `D7.flush_slow` | a flush takes more than 50 ms |
+     | 6 | `D2.tag_unmatched` | a probe-map tag matches no connected probe, or two probes share a tag |
+     | 6 | `D7.patch_rejected` | a patch is rejected for its revision or its result, so a full snapshot is requested |
+     | 7 | `D8.chunk_incomplete` | a chunked message doesn't complete |
+     | 7 | `D8.bytes_crossed` | more than 50 MB of strings have crossed `[js]` and `[node.script]` in a session (the leak estimate) |
+
+   - **Passed on:** F8 compares each probe's measured offset with its predicted one (`D5.offset_mismatch`), the strongest check of Decision 5.
 
 ## Open Questions
 

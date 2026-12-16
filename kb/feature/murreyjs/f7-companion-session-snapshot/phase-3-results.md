@@ -2,7 +2,7 @@
 
 **Author:** Joseph Murrey<br>
 **Date Started:** 2026-12-14<br>
-**Status:** in progress
+**Status:** completed
 
 ---
 
@@ -157,8 +157,10 @@ At about 120 bytes of JSON for each parameter, a full snapshot of this set is ab
 - **Decision 2 (identity):** confirmed. Live lists the automatable Probe ID, and the display string decodes to the handshake tag on all three probes.
 - **Decision 5 (latency):** changed and approved on 2026-12-14. A rack's latency is its longest chain's total, not its own `latency_in_samples`.
 - **Decision 6 (sources):** confirmed. `PluginDevice` is reported as `vst3`, since no property tells VST2 from VST3. Routing values are read from `[name].display_name`. The master has no routing, mute or solo.
-- **Decision 7 (observers):** confirmed for per-parameter observers. Refinements pending the developer's approval:
+- **Decision 7 (observers):** confirmed for per-parameter observers, with refinements approved on 2026-12-16:
   1. Registering, releasing and full reads run in `Task` slices, never one blocking loop.
   2. A value callback uses the value it carries. The display string comes from `str_for_value` on the observer's own object, with no re-pointing.
   3. The cost fallback (a timer re-read outside the selected track) is dropped. One pass takes 6 s on this set.
 - **Decision 8 (transport):** changed and approved on 2026-12-16. Chunks of at most 8,192 UTF-16 code units.
+- **Decision 15 (assumption checks):** added and approved on 2026-12-16, at the developer's suggestion. The limits found here are checked in real use and recorded as local diagnostics.
+- **Follow-up:** the probe build signs before it writes `moduleinfo.json`, so the bundle it produces fails `codesign --verify` (Setup Notes, check 5).
