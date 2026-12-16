@@ -6,7 +6,7 @@ The quality gate for relations and findings until the listening experiment happe
 
 | File | What it is |
 | --- | --- |
-| `generate.py` | The seeded generator: the clean mix, the reference, the faults, `CASES` and `write_case`. It uses numpy and scipy only and imports no analyzer code. Its docstring is the full spec of every source and fault. |
+| `generate.py` | The seeded generator: the clean mix, the reference, the faults, `CASES`, `write_case` and `write_mix`. It uses numpy and scipy only and imports no analyzer code. Its docstring is the full spec of every source and fault. |
 | `expected.json` | Per case, the finding that must rank top of its type, written before the rules (TDD), plus the suite's `severity_threshold`. A control expects an empty list. |
 | `snapshot.json` | A Live snapshot of the generated set, for F6's validator and F10's eval. |
 
@@ -42,11 +42,30 @@ The clean master peaks near −8 dBFS, so the hot-mix case still doesn't clip. T
 | `clean_no_reference` | none, no reference | nothing at or above the threshold |
 | `clean_other_seed` | none, another seed | nothing at or above the threshold |
 
-Every fault case uses the reference. A fault of size 0 (`gain_db=0` or `side_gain_db=0`) returns the clean mix, which is how F9 "applies the fix".
+Every fault case uses the reference. The faults that take a size (`bass_boost_kick_region` and `keys_high_mid_hump` take `gain_db`, `narrow_master` takes `side_gain_db`) are what the key stability tests grow. A fault of size 0 (`gain_db=0` or `side_gain_db=0`) returns the clean mix, which is how F9 "applies the fix".
+
+## Status
+
+Every case passes except masking. The masking placeholder can't tell the 6 dB bass boost from the clean mix's Keys and Pad, which overlap at similar levels in 500 ([findings.md § Masking](../../docs/findings.md#masking), F5 goals.md Decision 6). So these are strict xfails, and they turn into failures, which flags them, once masking passes:
+
+- `bass_boost_kick_region`
+- the "no masking finding" check on the three controls
+- the bass boost in the key stability test
+
+The controls still gate every other rule.
 
 ## Running
 
-The regression tests are in `analyzer/tests/faults/`. `test_suite.py` writes each case and runs `mixcompanion analyze` on it with `snapshot.json`:
+The regression tests are in `analyzer/tests/faults/`:
+
+| Test file | What it checks |
+| --- | --- |
+| `test_suite.py` | Writes each case, runs `mixcompanion analyze` on it with `snapshot.json`, and checks the expected top finding, or for a control that nothing reaches the threshold. Masking expectations run as their own strict-xfail test. It also checks that every key follows the key format and is unique. |
+| `test_stability.py` | A fault's key stays the same as it grows, with severity rising: the Keys 4 kHz boost at 6, 9 and 12 dB and the narrowed master at −6, −9 and −12 dB. Two runs give the same findings. |
+| `test_budget.py` | The size budget: 16 tracks from three seeds at varied gains, 4 s, plus master and a reference. The default report must be at most 12 KB compact with 12 findings. |
+| `test_generator.py`, `test_fixtures.py` | The generator's determinism and faults, `expected.json` and `snapshot.json`. |
+
+`run.py` holds the shared step: run `analyze` on written files and check the report against the schema.
 
 ```sh
 cd analyzer && uv run pytest tests/faults
@@ -58,6 +77,8 @@ To write the cases out, for F6, F10 or a manual `mixcompanion analyze`:
 uv run --project analyzer python tests/faults/generate.py --out /tmp/faults            # all cases
 uv run --project analyzer python tests/faults/generate.py --out /tmp/faults hot_mix    # one case
 ```
+
+In F5, `pytest tests/faults` took about 110 s on the developer's Mac, over the 60 s target, which is recorded rather than gated.
 
 Each case lands in `<out>/<case>/` as `Kick.wav` … `Pad.wav`, `Master.wav` and, when the case has one, `reference.wav`, all 32-bit float. The file names match `snapshot.json`, so you can pass the files with `--snapshot tests/faults/snapshot.json` and the master with `--master`.
 
@@ -72,3 +93,10 @@ Each case lands in `<out>/<case>/` as `Kick.wav` … `Pad.wav`, `Master.wav` and
 - Master: Glue Compressor, then Utility
 
 The devices are neutral, so they don't describe the faults. The class names (`Compressor2`, `DrumBuss`, `Eq8`, `StereoGain`, `GlueCompressor`) and the parameter names and ranges are written from knowledge of the Live 11 API. They haven't been checked against a capture. Only EQ Eight's ±15 dB band gains are pinned by a test. Once F7's companion can dump a real snapshot, replace the device entries with a capture of the same devices.
+
+## Reuse in F6 and F10
+
+- **F6** can run `analyze_files` on written cases. Its validator tests use `snapshot.json` for a suggestion on the wrong track or a value outside a parameter's range.
+- **F9** can apply a fix by calling a fault with size 0, then match findings before and after by key.
+- **F10** can write the cases with `generate.py --out` and use `expected.json` as the ground truth for its eval.
+- `write_mix(mix, reference, folder)` writes any `Mix`, such as a fault at another size or a set built from several seeds. `write_case(name, out_dir)` is the same for a named case.
