@@ -13,12 +13,16 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
+import anyio
 import pytest
+from mcp import Client
 
 import mixcompanion.cli as cli
+import mixcompanion.mcp_server.shim as shim
 from mixcompanion.cli import main
 from mixcompanion.mcp_server.daemon import DEFAULT_PORT, LOCK, DaemonError, DaemonInfo
-from mixcompanion.mcp_server.shim import absolute_arguments, ensure_daemon
+from mixcompanion.mcp_server.shim import absolute_arguments, build_shim, ensure_daemon
+from tests.mcp.support import text
 
 CWD = Path("/work/session")
 HOME = Path.home()
@@ -145,6 +149,52 @@ def test_a_daemon_that_doesn_t_answer_in_time_is_stopped(tmp_path: Path) -> None
         ensure_daemon(tmp_path, 0, timeout=0.0)
     assert "didn't answer" in str(caught.value)
     assert not (tmp_path / LOCK).exists()
+
+
+class _ExitedChild:
+    """A daemon process that exited at once, as one does when another daemon took the lock."""
+
+    returncode = 1
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        pass
+
+    def poll(self) -> int:
+        return self.returncode
+
+
+def test_a_daemon_another_shim_started_first_is_used(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Two shims start daemons at once: one gets the lock and the other exits. The shim whose
+    daemon exited uses the one that won."""
+    winner = DaemonInfo(port=47999, pid=4242, version="0.0.0-other")
+    answers = iter([None, None, winner])
+
+    def running_daemon(home: Path) -> DaemonInfo | None:
+        return next(answers)
+
+    monkeypatch.setattr(shim, "running_daemon", running_daemon)
+    monkeypatch.setattr(shim.subprocess, "Popen", _ExitedChild)
+    assert ensure_daemon(tmp_path, 0) == winner
+
+
+def test_a_daemon_whose_mcp_endpoint_fails_is_a_tool_error(
+    other_version: DaemonInfo, tmp_path: Path
+) -> None:
+    """`/health` answers, but `/mcp` doesn't. The shim tries twice, then says it can't reach
+    the daemon."""
+
+    async def call() -> str:
+        async with Client(build_shim(tmp_path, 1, CWD)) as client:
+            result = await client.call_tool("get_report", {"report_id": "x"})
+            assert result.is_error
+            return text(result)
+
+    message = anyio.run(call)
+    assert f"can't reach the mixcompanion daemon at http://127.0.0.1:{other_version.port}/mcp" in (
+        message
+    )
 
 
 # --- the mcp command ------------------------------------------------------------------------

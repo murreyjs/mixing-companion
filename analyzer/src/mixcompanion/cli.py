@@ -3,6 +3,7 @@
     mixcompanion analyze FILE... [--snapshot PATH | --tempo BPM] [--master FILE] [--goal TEXT]
                          [--detail {summary,full}] [--out PATH] [--snapshot-out PATH]
     mixcompanion serve [--port N] [--home PATH]
+    mixcompanion mcp [--port N] [--home PATH]
 
 `analyze` prints the mix report as indented JSON, or writes it to `--out`. Warnings and errors
 go to stderr. Exits 0 on success, 1 when the files or snapshot can't be analyzed, and 2 on a
@@ -12,6 +13,9 @@ usage error.
 default, 0 for any free port), with its reports under `--home` (`$MIXCOMPANION_HOME`, or
 `~/.mixcompanion`). It runs until stopped, and exits 1 if it can't start: a daemon is already
 running for that home, or the port is taken.
+
+`mcp` is the stdio shim that Claude Desktop launches: MCP over stdin and stdout, forwarded to
+the daemon for `--home`. It starts the daemon, detached and on `--port`, if none is running.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from pathlib import Path
 
 from mixcompanion.audio import AudioError
 from mixcompanion.mcp_server.daemon import DEFAULT_PORT, DaemonError, serve
+from mixcompanion.mcp_server.shim import run as run_shim
 from mixcompanion.report.build import report_json
 from mixcompanion.service.core import run_analysis
 from mixcompanion.service.store import default_home
@@ -64,12 +69,15 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument("--out", type=Path, help="write the report here instead of stdout")
     analyze.add_argument("--snapshot-out", type=Path, help="write the snapshot used here")
     daemon = commands.add_parser("serve", help="run the MCP server (the daemon) on 127.0.0.1")
-    daemon.add_argument(
-        "--port", type=_port, default=DEFAULT_PORT, help=f"port (default {DEFAULT_PORT}, 0: any)"
-    )
-    daemon.add_argument(
-        "--home", type=Path, help="data folder (default $MIXCOMPANION_HOME or ~/.mixcompanion)"
-    )
+    shim = commands.add_parser("mcp", help="MCP over stdio, forwarded to the daemon")
+    for command, port_help in [
+        (daemon, f"port (default {DEFAULT_PORT}, 0: any)"),
+        (shim, f"port to start the daemon on if none is running (default {DEFAULT_PORT})"),
+    ]:
+        command.add_argument("--port", type=_port, default=DEFAULT_PORT, help=port_help)
+        command.add_argument(
+            "--home", type=Path, help="data folder (default $MIXCOMPANION_HOME or ~/.mixcompanion)"
+        )
     return parser
 
 
@@ -102,6 +110,9 @@ def _analyze(args: argparse.Namespace) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.command == "mcp":
+        run_shim(args.home or default_home(), args.port)
+        return 0
     if args.command == "serve":
         try:
             serve(args.home or default_home(), args.port)

@@ -65,7 +65,16 @@ from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import Mix
 from mixcompanion.mcp_server.schemas import TOOLS, tool_schema
 from mixcompanion.service.core import Service, ServiceError
 
-__all__ = ["ADVICE_RULES", "HOST", "build_app", "build_server"]
+__all__ = [
+    "ADVICE_RULES",
+    "HOST",
+    "build_app",
+    "build_server",
+    "new_server",
+    "prompt",
+    "prompt_list",
+    "tool_list",
+]
 
 NAME = "mixcompanion"
 HOST = "127.0.0.1"
@@ -192,6 +201,47 @@ def _arguments_error(tool: str, error: ValidationError) -> str:
     return f"invalid arguments for {tool}: " + "; ".join(problems)
 
 
+def tool_list() -> ListToolsResult:
+    """The tools as clients see them. The shim lists them too when the daemon can't be reached."""
+    return ListToolsResult(
+        tools=[
+            Tool(
+                name=t.name,
+                description=t.description,
+                input_schema=tool_schema(t.name, "input"),
+                output_schema=tool_schema(t.name, "output"),
+                annotations=ToolAnnotations(read_only_hint=t.read_only),
+            )
+            for t in _TOOLS.values()
+        ]
+    )
+
+
+def prompt_list() -> ListPromptsResult:
+    return ListPromptsResult(
+        prompts=[
+            Prompt(
+                name=PROMPT,
+                title="Mixing advice rules",
+                description="How to give mixing advice from a report: cite findings, agree "
+                "on the goal, and show only suggestions validate_suggestions accepted.",
+            )
+        ]
+    )
+
+
+def prompt(name: str) -> GetPromptResult:
+    if name != PROMPT:
+        raise MCPError(INVALID_PARAMS, f"unknown prompt: {name}")
+    message = PromptMessage(role="user", content=TextContent(type="text", text=ADVICE_RULES))
+    return GetPromptResult(description="Mixing advice rules", messages=[message])
+
+
+def new_server(**handlers: Any) -> Server[Any]:
+    """A server named and described as this service, with the given `on_*` handlers."""
+    return Server(NAME, version=mixcompanion.__version__, instructions=INSTRUCTIONS, **handlers)
+
+
 def build_server(service: Service) -> Server[Any]:
     """The MCP server around one service."""
     lock = threading.Lock()
@@ -204,18 +254,7 @@ def build_server(service: Service) -> Server[Any]:
     async def list_tools(
         _: ServerRequestContext[Any], __: PaginatedRequestParams | None
     ) -> ListToolsResult:
-        return ListToolsResult(
-            tools=[
-                Tool(
-                    name=t.name,
-                    description=t.description,
-                    input_schema=tool_schema(t.name, "input"),
-                    output_schema=tool_schema(t.name, "output"),
-                    annotations=ToolAnnotations(read_only_hint=t.read_only),
-                )
-                for t in _TOOLS.values()
-            ]
-        )
+        return tool_list()
 
     async def call_tool(
         _: ServerRequestContext[Any], params: CallToolRequestParams
@@ -238,29 +277,14 @@ def build_server(service: Service) -> Server[Any]:
     async def list_prompts(
         _: ServerRequestContext[Any], __: PaginatedRequestParams | None
     ) -> ListPromptsResult:
-        return ListPromptsResult(
-            prompts=[
-                Prompt(
-                    name=PROMPT,
-                    title="Mixing advice rules",
-                    description="How to give mixing advice from a report: cite findings, agree "
-                    "on the goal, and show only suggestions validate_suggestions accepted.",
-                )
-            ]
-        )
+        return prompt_list()
 
     async def get_prompt(
         _: ServerRequestContext[Any], params: GetPromptRequestParams
     ) -> GetPromptResult:
-        if params.name != PROMPT:
-            raise MCPError(INVALID_PARAMS, f"unknown prompt: {params.name}")
-        message = PromptMessage(role="user", content=TextContent(type="text", text=ADVICE_RULES))
-        return GetPromptResult(description="Mixing advice rules", messages=[message])
+        return prompt(params.name)
 
-    return Server(
-        NAME,
-        version=mixcompanion.__version__,
-        instructions=INSTRUCTIONS,
+    return new_server(
         on_list_tools=list_tools,
         on_call_tool=call_tool,
         on_list_prompts=list_prompts,

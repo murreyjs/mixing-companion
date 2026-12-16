@@ -21,6 +21,7 @@ from uuid import UUID
 import anyio
 import pytest
 from mcp import Client, StdioServerParameters
+from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult
 
 from mixcompanion.mcp_server.daemon import read_lock, running_daemon
@@ -206,21 +207,27 @@ def test_a_daemon_that_stops_is_started_again(home: Path) -> None:
 
 
 def test_a_port_taken_by_something_else_is_a_tool_error_not_a_hang(home: Path) -> None:
-    """The tools are still listed, so the model can call one and show the user the error."""
+    """The tools and the prompt are still listed, so the model can call a tool and show the user
+    the error. Getting the prompt needs the daemon, so it's an error too."""
     with socket.socket() as taken:
         taken.bind(("127.0.0.1", 0))
         taken.listen()
         port = taken.getsockname()[1]
 
-        async def converse() -> tuple[list[str], CallToolResult]:
+        async def converse() -> tuple[list[str], list[str], CallToolResult, str]:
             with anyio.fail_after(START_TIMEOUT):
                 async with _shim(home, port) as client:
                     names = sorted(t.name for t in (await client.list_tools()).tools)
+                    prompts = [p.name for p in (await client.list_prompts()).prompts]
                     result = await client.call_tool("get_report", {"report_id": str(UUID(int=7))})
-                    return names, result
+                    with pytest.raises(MCPError) as caught:
+                        await client.get_prompt("advice_rules")
+                    return names, prompts, result, str(caught.value)
 
-        names, result = anyio.run(converse)
+        names, prompts, result, prompt_error = anyio.run(converse)
     assert names == F6_TOOLS
+    assert prompts == ["advice_rules"]
+    assert f"port {port}" in prompt_error
     assert result.is_error
     message = text(result)
     assert f"port {port}" in message
