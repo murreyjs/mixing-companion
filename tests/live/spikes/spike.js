@@ -485,6 +485,51 @@ function walk() {
     log("walk: tracks=" + all.tracks + " devices=" + all.devices + " params=" + all.params.length +
         " enumerate=" + (t1 - t0) + " ms read=" + (now() - t1) + " ms (" +
         ((now() - t1) / Math.max(1, all.params.length)).toFixed(3) + " ms/param) sink=" + sink);
+    walkById(all.params);
+}
+
+// The same reads by object id instead of by path, then a refresh: value and display only.
+function walkById(paths) {
+    var a = api();
+    var ids = [];
+    var t0 = now();
+    var t1;
+    var i;
+    var v;
+    var sink = 0;
+    var n = paths.length;
+    for (i = 0; i < n; i++) {
+        a.path = paths[i];
+        ids.push(Number(a.id));
+    }
+    t1 = now();
+    log("walk by id: resolved " + n + " ids in " + (t1 - t0) + " ms");
+    for (i = 0; i < n; i++) {
+        a.id = ids[i];
+        v = flat(a.get("value"));
+        sink += String(flat(a.get("name"))).length + String(flat(a.get("min"))).length;
+        sink += String(flat(a.get("max"))).length + String(flat(a.get("is_quantized"))).length;
+        sink += String(flat(a.call("str_for_value", v))).length;
+    }
+    log("walk by id, full read: " + (now() - t1) + " ms (" + ((now() - t1) / Math.max(1, n)).toFixed(3) +
+        " ms/param) sink=" + sink);
+    t1 = now();
+    sink = 0;
+    for (i = 0; i < n; i++) {
+        a.id = ids[i];
+        v = flat(a.get("value"));
+        sink += String(flat(a.call("str_for_value", v))).length;
+    }
+    log("walk by id, value and display only: " + (now() - t1) + " ms (" +
+        ((now() - t1) / Math.max(1, n)).toFixed(3) + " ms/param) sink=" + sink);
+    t1 = now();
+    sink = 0;
+    for (i = 0; i < n; i++) {
+        a.id = ids[i];
+        sink += String(flat(a.get("value"))).length;
+    }
+    log("walk by id, value only: " + (now() - t1) + " ms (" + ((now() - t1) / Math.max(1, n)).toFixed(3) +
+        " ms/param) sink=" + sink);
 }
 
 var obs = [];

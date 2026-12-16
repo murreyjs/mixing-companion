@@ -118,8 +118,46 @@ The payload is JSON with a padding string of quotes, backslashes, commas, semico
 
 ## 7. Cost (§6 Q12, Decision 7)
 
-Pending.
+**PASS for per-parameter observers. FAIL for timer re-reads and for blocking loops.** Decision 7 holds, with three refinements, listed under Decisions.
+
+- **Set:** the small set plus 32 copies of one audio track: a looping click clip; EQ Eight, Compressor, Saturator, Auto Filter and Utility; and arrangement automation on Auto Filter Frequency and Utility Gain. 41 tracks (38 plus 2 returns and the master), 174 devices, 5,471 parameters, at 85 BPM with the transport loop on and the master volume down.
+
+### Full Read (`walk`)
+
+| Pass | Time | Per parameter |
+| --- | --- | --- |
+| List every parameter's path | 112–160 ms | |
+| Full read by path: name, value, min, max, `is_quantized` and `str_for_value`, re-pointing the shared object's path for each read | 10.7–12.1 s (seven runs back to back) | 1.95–2.21 ms |
+| Resolve each path to its id | 1.3 s | 0.24 ms |
+| Full read by id: one `id` re-point, then six reads | 9.0 s | 1.64 ms |
+| Value and `str_for_value` by id | 6.9 s | 1.25 ms |
+| Value only by id | 6.0 s | 1.10 ms |
+
+- **Costs per operation:** re-pointing by `id` costs about 1 ms, re-pointing by `path` about 0.24 ms, and each `get` or `call` after that about 0.1 ms.
+- **The seven runs:** the first was clicked several times by accident. `[js]` handles one message at a time, so they queued and ran one after another, each timing only itself. They agree within about 10%.
+
+### Observers (`observe_all`)
+
+| Measure | Result |
+| --- | --- |
+| Register a value observer on every parameter | 5,471 in 12.5 s (2.3 ms each), with 10,942 callbacks during registration (`id`, then the value, for each) |
+| Callbacks during 70 s of playback | 58,450, or 836 a second, from 64 automated parameters: about 13 a second each |
+| Release them all | 2.9 s |
+| Live's CPU meter, 60 s of playback | 33–35% without observers, 33–34% with them. No dropouts heard |
+
+- **What the CPU meter shows:** the audio engine's load. `[js]` runs on Max's thread, so the meter shows observers don't affect audio. It doesn't measure how busy Max's thread was.
+
+### Snapshot Size Estimate
+
+At about 120 bytes of JSON for each parameter, a full snapshot of this set is about 650 KB: roughly 80 chunks under Decision 8.
 
 ## Decisions
 
-Pending: one line for each of Decisions 2, 5, 6, 7 and 8, confirmed or changed with the developer's approval.
+- **Decision 2 (identity):** confirmed. Live lists the automatable Probe ID, and the display string decodes to the handshake tag on all three probes.
+- **Decision 5 (latency):** changed and approved on 2026-12-14. A rack's latency is its longest chain's total, not its own `latency_in_samples`.
+- **Decision 6 (sources):** confirmed. `PluginDevice` is reported as `vst3`, since no property tells VST2 from VST3. Routing values are read from `[name].display_name`. The master has no routing, mute or solo.
+- **Decision 7 (observers):** confirmed for per-parameter observers. Refinements pending the developer's approval:
+  1. Registering, releasing and full reads run in `Task` slices, never one blocking loop.
+  2. A value callback uses the value it carries. The display string comes from `str_for_value` on the observer's own object, with no re-pointing.
+  3. The cost fallback (a timer re-read outside the selected track) is dropped. One pass takes 6 s on this set.
+- **Decision 8 (transport):** changed and approved on 2026-12-16. Chunks of at most 8,192 UTF-16 code units.
