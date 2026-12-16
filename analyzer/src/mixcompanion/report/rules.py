@@ -4,7 +4,11 @@ This docstring is the spec for any native port (ADR-005). Each rule maps the mea
 candidates (see `report.findings`); a rule raises a candidate only when the value is on the bad
 side of its target, and ranking drops those within the threshold (severity 0). The constants
 were tuned against the fault suite in F5 Phase 7 (goals.md Decisions 6 and 11). Changing one
-bumps `FINDINGS_VERSION`. Masking can't pass the suite yet and is a strict xfail there.
+bumps `FINDINGS_VERSION`.
+
+**Masking is off by default (F5 Phase 9).** The placeholder can't pass the fault suite and
+fires on a clean mix, so `masking_rule` is in `DEFERRED_RULES`, not `RULES`, and runs only with
+`run_rules(masking=True)`. F5b (Masking model) turns it back on once a model passes the suite.
 
 - **The mix (Decision 1):** the master track when the set has one; otherwise the non-master
   tracks summed with their gains (`report.mix`), whose findings name every summed track.
@@ -16,8 +20,8 @@ bumps `FINDINGS_VERSION`. Masking can't pass the suite yet and is a strict xfail
   0.2, so it fires below -0.2; span 0.5.
 - **crest** (`crest_db`, dB, vs a target of 8 dB): the mix, when its crest is below the target
   (over-compressed) and no reference is set. Threshold 0, span 4 dB.
-- **masking** (`band_overlap`, ratio, vs a target of `MASKING.target` = 0.4): every pair of
-  non-master tracks with region levels, per octave region whose overlap ratio
+- **masking** (deferred; `band_overlap`, ratio, vs a target of `MASKING.target` = 0.4): every
+  pair of non-master tracks with region levels, per octave region whose overlap ratio
   (`relations.masking`, each track's `gain_db` applied) is above the target. The finding names
   the pair, in set order, and the region. Threshold 0, span 0.6, so full overlap is severity 1.
 
@@ -344,7 +348,6 @@ RULES: tuple[Rule, ...] = (
     transient_rule,
     correlation_rule,
     crest_target_rule,
-    masking_rule,
     reference_delta_rule,
     loudness_reference_rule,
     crest_reference_rule,
@@ -352,6 +355,11 @@ RULES: tuple[Rule, ...] = (
 )
 
 
-def run_rules(measured: MeasuredSet) -> list[Candidate]:
-    """Every rule's candidates, in rule order."""
-    return [candidate for rule in RULES for candidate in rule(measured)]
+DEFERRED_RULES: tuple[Rule, ...] = (masking_rule,)
+"""Rules that run only when asked for (Phase 9): they can't pass the fault suite yet."""
+
+
+def run_rules(measured: MeasuredSet, *, masking: bool = False) -> list[Candidate]:
+    """Every rule's candidates, in rule order, then the deferred masking rule's when `masking`."""
+    rules = (*RULES, *DEFERRED_RULES) if masking else RULES
+    return [candidate for rule in rules for candidate in rule(measured)]

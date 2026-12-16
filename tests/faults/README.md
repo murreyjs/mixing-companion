@@ -52,6 +52,8 @@ Every case passes except masking. The masking placeholder can't tell the 6 dB ba
 - the "no masking finding" check on the three controls
 - the bass boost in the key stability test
 
+Masking is also off in reports (F5 Phase 9), so every case's default report must have no masking finding. The masking xfails build their report with masking on, through `analyze_with_masking` in `run.py`, and count only an assertion failure as expected. F5b (Masking model) in IMPLEMENTATION.md §3 owns the fix.
+
 The controls still gate every other rule.
 
 ## Running
@@ -60,12 +62,12 @@ The regression tests are in `analyzer/tests/faults/`:
 
 | Test file | What it checks |
 | --- | --- |
-| `test_suite.py` | Writes each case, runs `mixcompanion analyze` on it with `snapshot.json`, and checks the expected top finding, or for a control that nothing reaches the threshold. Masking expectations run as their own strict-xfail test. It also checks that every key follows the key format and is unique. |
+| `test_suite.py` | Writes each case, runs `mixcompanion analyze` on it with `snapshot.json`, and checks the expected top finding, or for a control that nothing reaches the threshold. It checks that no default report has a masking finding. Masking expectations run as their own strict-xfail test, with masking on. It also checks that every key follows the key format and is unique. |
 | `test_stability.py` | A fault's key stays the same as it grows, with severity rising: the Keys 4 kHz boost at 6, 9 and 12 dB and the narrowed master at −6, −9 and −12 dB. Two runs give the same findings. |
 | `test_budget.py` | The size budget: 16 tracks from three seeds at varied gains, 4 s, plus master and a reference. The default report must be at most 12 KB compact with 12 findings. |
 | `test_generator.py`, `test_fixtures.py` | The generator's determinism and faults, `expected.json` and `snapshot.json`. |
 
-`run.py` holds the shared step: run `analyze` on written files and check the report against the schema.
+`run.py` holds the shared step: run `analyze` on written files and check the report against the schema. `analyze_with_masking` builds the same report in process with masking on.
 
 ```sh
 cd analyzer && uv run pytest tests/faults

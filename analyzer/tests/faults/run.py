@@ -14,7 +14,7 @@ from mixcompanion.audio import read_set
 from mixcompanion.cli import main
 from mixcompanion.relations.reference import measure_reference
 from mixcompanion.report.build import build_report, report_json
-from mixcompanion.session.offline import load_snapshot, match_tracks
+from mixcompanion.session.offline import load_snapshot, match_tracks, synthetic_snapshot
 from tests.schemas import MIX_REPORT_ID, REPO_ROOT, schema_errors
 
 FAULTS_DIR = REPO_ROOT / "tests" / "faults"
@@ -38,11 +38,20 @@ def analyze(
     return report
 
 
-def analyze_with_masking(files: gen.CaseFiles, *, snapshot: Path = SNAPSHOT) -> dict[str, Any]:
+def analyze_with_masking(
+    files: gen.CaseFiles, *, snapshot: Path | None = SNAPSHOT
+) -> dict[str, Any]:
     """The default report `analyze` gives, plus the masking rule (`build_report(masking=True)`).
     The CLI has no switch for it, so this mirrors the CLI's steps in process."""
     audio_set = read_set([*files.tracks, files.master])
-    loaded = load_snapshot(snapshot)
+    if snapshot is None:
+        loaded = synthetic_snapshot(
+            files.tracks,
+            master=files.master,
+            length_seconds=audio_set.frames / audio_set.sample_rate,
+        )
+    else:
+        loaded = load_snapshot(snapshot)
     tracks = match_tracks(files.tracks, loaded, master=files.master)
     reference = None if files.reference is None else measure_reference(files.reference)
     built = build_report(

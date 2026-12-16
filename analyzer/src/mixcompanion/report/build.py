@@ -15,6 +15,8 @@ length, with beats from the snapshot's tempo.
 - **Reference (Decisions 9 and 10):** with a `reference`, the mix's levels are compared to it
   and `meta.reference` holds its path and the loudness-match gain, rounded to 0.01 dB. When
   either loudness is None there is no comparison and `meta.reference` is left out.
+- **Masking (Phase 9):** off unless `masking=True`, since the placeholder fires on a clean mix.
+  `meta.measure_versions` lists `masking` only when it ran.
 - **Rounding (Decision 13):** values are rounded only here, at the report boundary: dB and LUFS
   to 0.01, onset rate to 0.01, width and correlation to 0.001. Measures and rules use full
   precision.
@@ -83,12 +85,12 @@ WARN_CUT_SECONDS = 0.010
 
 Detail = Literal["summary", "full"]
 FINDING_VERSIONS: dict[str, str] = {
-    "masking": MASKING_VERSION,
     "reference_delta": REFERENCE_VERSION,
     "findings": FINDINGS_VERSION,
 }
 """The relations and the rule set in `meta.measure_versions` (Decision 16), listed whether or not
-a reference is set, so every 0.3.0 report carries them."""
+a reference is set, so every 0.3.0 report carries them. `masking` goes before them only when it
+ran (Phase 9)."""
 
 
 def build_section(*, frames: int, sample_rate: int, tempo: float) -> Section:
@@ -283,13 +285,15 @@ def build_report(
     detail: Detail = "summary",
     gains_db: Mapping[int, float] | None = None,
     reference: ReferenceSummary | None = None,
+    masking: bool = False,
     clock: Callable[[], datetime] = _now,
     new_id: Callable[[], UUID] = uuid4,
 ) -> MixReport:
     """A report on `tracks`, each a snapshot track and its audio, all at one rate and length.
 
     `gains_db` maps a track's LOM id to the gain the summed mix and masking apply to it
-    (Decision 8). `reference` is a measured reference file (`relations.reference`)."""
+    (Decision 8). `reference` is a measured reference file (`relations.reference`). `masking`
+    runs the deferred masking rule (Phase 9)."""
     if not tracks:
         raise ValueError("no tracks to report on")
     audios = [audio for _, audio in tracks]
@@ -301,11 +305,13 @@ def build_report(
     measured_set = _measured_set(measured, audios, gains_db or {}, reference)
     meta_fields: dict[str, Any] = {} if goal is None else {"goal": goal}
     meta_fields.update(_reference_meta(measured_set, reference))
+    finding_versions = {"masking": MASKING_VERSION} if masking else {}
+    finding_versions.update(FINDING_VERSIONS)
     versions = measure_versions()
     versions.update(
         {
             name: MeasureVersion(version=version, status=Status.placeholder)
-            for name, version in FINDING_VERSIONS.items()
+            for name, version in finding_versions.items()
         }
     )
     meta = Meta(
@@ -320,7 +326,7 @@ def build_report(
         capture=Capture(mode=Mode.offline, probes=[]),
         **meta_fields,
     )
-    candidates = run_rules(measured_set)
+    candidates = run_rules(measured_set, masking=masking)
     return MixReport(
         schema_version=SCHEMA_VERSION,
         meta=meta,

@@ -5,7 +5,7 @@ The analyzer turns per-track measurements ([measurements.md](measurements.md)) i
 | Piece | Module | Version entry in `meta.measure_versions` |
 | --- | --- | --- |
 | [Octave regions](#octave-regions) | [`measures/regions.py`](../analyzer/src/mixcompanion/measures/regions.py) | none (a layout, not a measurement) |
-| [Masking](#masking) | [`relations/masking.py`](../analyzer/src/mixcompanion/relations/masking.py) | `masking` 0.1.0 |
+| [Masking](#masking) | [`relations/masking.py`](../analyzer/src/mixcompanion/relations/masking.py) | `masking` 0.1.0, only when masking runs (off in reports, see [Masking](#masking)) |
 | [Reference](#reference) | [`relations/reference.py`](../analyzer/src/mixcompanion/relations/reference.py) | `reference_delta` 0.1.0 |
 | [Finding rules](#finding-rules) | [`report/rules.py`](../analyzer/src/mixcompanion/report/rules.py) | `findings` 0.1.0 |
 | [Keys, ranking and rounding](#keys-ranking-and-rounding) | [`report/findings.py`](../analyzer/src/mixcompanion/report/findings.py) | covered by `findings` |
@@ -47,7 +47,9 @@ A band-energy overlap over time, for every unordered pair of non-master tracks a
 - **Overlap:** a block where both tracks are active and within ±6 dB of each other, edge included.
 - **Ratio:** overlapping blocks over blocks where either track is active. There's no ratio when either track is never active in the region.
 
-**Status:** these are the starting values, and masking doesn't pass the fault suite yet. At the suite's 6 dB bass boost, the bass sits about 8 dB under the kick's peaks in 63. That's the same relation the clean mix's Pad has to the Keys' note onsets in 500, so a level-proximity measure scores the clean Keys+Pad pair like the fault. No denominator, window or floor tried in F5 separated them (F5 goals.md Decision 6). The suite's masking cases are strict xfails. Treat masking findings as unvalidated until a better model lands (§6 Q10).
+**Status:** these are the starting values, and masking doesn't pass the fault suite yet. At the suite's 6 dB bass boost, the bass sits about 8 dB under the kick's peaks in 63. That's the same relation the clean mix's Pad has to the Keys' note onsets in 500, so a level-proximity measure scores the clean Keys+Pad pair like the fault. No denominator, window or floor tried in F5 separated them (F5 goals.md Decision 6). The suite's masking cases are strict xfails.
+
+**Off in reports (F5 Phase 9):** because the placeholder fires on a clean mix (Keys+Pad in 500, Bass+Pad in 250), reports don't run it. The rule is in `DEFERRED_RULES` and runs only with `build_report(masking=True)` or `run_rules(masking=True)`, which the suite's masking xfails use. The CLI has no switch for it. A report lists `masking` in `meta.measure_versions` only when it ran. F5b (Masking model) in IMPLEMENTATION.md §3 owns the fix and turns it back on (§6 Q10).
 
 ## Reference
 
@@ -68,7 +70,7 @@ Each rule raises a candidate when a value is on the bad side of its target. Agai
 | `transient` | `strength_db` | dB | each non-master track with at least 1 onset per second | target 6 dB, fires below | 0 | 4 dB |
 | `stereo` | `correlation` | ratio | each stereo track, the master included, or the summed mix | target 0, fires below | 0.2 | 0.5 |
 | `crest` | `crest_db` | dB | the mix, only without a reference | target 8 dB, fires below | 0 | 4 dB |
-| `masking` | `band_overlap` | ratio | each pair of non-master tracks, per region | target 0.4, fires above | 0 | 0.6 |
+| `masking` (off in reports) | `band_overlap` | ratio | each pair of non-master tracks, per region | target 0.4, fires above | 0 | 0.6 |
 | `reference_delta` | `energy_db` | dB | the mix, per region | the reference plus the gain | 3 dB | 6 dB |
 | `loudness` | `integrated_lufs` | LUFS | the mix | the reference | 2 LU | 4 LU |
 | `crest` | `crest_db` | dB | the mix | the reference | 2 dB | 4 dB |
@@ -90,4 +92,4 @@ Each rule raises a candidate when a value is on the bad side of its target. Agai
 
 ## Size budget
 
-The default report for 16 tracks plus master, with a reference and a full list of 12 findings, is at most 12 KB of compact JSON (§4.1). `analyzer/tests/faults/test_budget.py` builds that set from the fault suite's sources and checks it. In F5 it came to 10,151 bytes. The default report stays small because it leaves out band energies and caps the findings. `--detail full` (F6's `get_report(detail=full)`) has no budget.
+The default report for 16 tracks plus master, with a reference and a full list of 12 findings, is at most 12 KB of compact JSON (§4.1). `analyzer/tests/faults/test_budget.py` builds that set from the fault suite's sources and checks it, with masking on so the list fills with the largest findings (two tracks and a band each). In F5 it came to 10,215 bytes. The default report stays small because it leaves out band energies and caps the findings. `--detail full` (F6's `get_report(detail=full)`) has no budget.

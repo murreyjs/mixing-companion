@@ -141,7 +141,14 @@ The order puts the riskiest unknowns (getting time-aligned audio out of Live) ea
 - **Goal:** pairwise masking, reference delta, ranked findings with stable keys, and the synthetic-fault suite as regression tests.
 - **Touches:** A, T
 - **Done when:** every fault class in the suite (§5) shows up as a top-ranked finding of the right type, on the right track(s) and band; a clean control set produces no finding above the severity threshold; and the report stays under its size budget (a few KB) for a 16-track set.
-- *Update, Dec 16, 2026:* F5 is done apart from masking. Every non-masking fault ranks top of its type at severity 0.25 or more, and the clean controls raise no other finding at that level, with and without a reference. The 16-track default report is about 10 KB. Masking is deferred: the level-proximity placeholder can't tell the 6 dB bass boost from the clean mix's own overlaps, so its suite cases are strict xfails (§6 Q10, [findings.md § Masking](findings.md#masking)).
+- *Update, Dec 16, 2026:* F5 is done apart from masking. Every non-masking fault ranks top of its type at severity 0.25 or more, and the clean controls raise no other finding at that level, with and without a reference. The 16-track default report is about 10 KB. Masking is deferred: the level-proximity placeholder can't tell the 6 dB bass boost from the clean mix's own overlaps, so its suite cases are strict xfails (§6 Q10, [findings.md § Masking](findings.md#masking)). Because the placeholder also fires on the clean mix, masking is off in reports until F5b passes the suite.
+
+### F5b. Masking model
+
+- *Added Dec 16, 2026 (F5 Phase 9):* owns the masking follow-up from F5. Due before F10, whose eval would otherwise score advice built on masking findings.
+- **Goal:** a masking model that passes the fault suite, then masking back on in reports.
+- **Touches:** A, T
+- **Done when:** the masking suite cases (the bass boost in the kick's region, "no masking finding" on the three controls, and the masking key-stability case) pass with their xfails removed; masking is back in the default rule set and in `meta.measure_versions`; and the change and its version bump are in [findings.md](findings.md#masking). The model has to tell a sparse part under a sustained one from two sustained parts at similar levels, or the generated mix changes for reasons of its own, or both (§6 Q10).
 
 ### F6. MCP server, offline mode, and validator
 
@@ -292,7 +299,7 @@ Listening, when it comes back, adds what none of these can tell you: whether a m
 
 10. **Masking model.** The placeholder will be band-energy overlap over time. A partial-loudness or excitation-pattern model is the likely upgrade; choose once listening is possible.
 
-    *Update, Dec 16, 2026 (F5):* the placeholder is in [findings.md § Masking](findings.md#masking): per pair and octave region, the share of 100 ms blocks where both tracks are active and within ±6 dB of each other. It doesn't pass the fault suite. At a 6 dB bass boost the bass sits about 8 dB under the kick's peaks, the same relation the clean mix's Pad has to the Keys' onsets, so the two score alike. No denominator, window or floor tried separated them. The masking cases are strict xfails, and masking findings aren't validated. Still open: a model that tells a sparse track under a sustained one from two sustained parts at similar levels, a cleaner generated mix (for its own reasons), or both.
+    *Update, Dec 16, 2026 (F5):* the placeholder is in [findings.md § Masking](findings.md#masking): per pair and octave region, the share of 100 ms blocks where both tracks are active and within ±6 dB of each other. It doesn't pass the fault suite. At a 6 dB bass boost the bass sits about 8 dB under the kick's peaks, the same relation the clean mix's Pad has to the Keys' onsets, so the two score alike. No denominator, window or floor tried separated them. The masking cases are strict xfails, and masking is off in reports (F5 Phase 9). F5b owns the fix (§3). Still open: a model that tells a sparse track under a sustained one from two sustained parts at similar levels, a cleaner generated mix (for its own reasons), or both.
 
 ### Session
 
