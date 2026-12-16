@@ -398,6 +398,52 @@ MEDIUM to HIGH.
 
 ---
 
+## Phase 9: Masking off in reports, and an owner for the follow-up
+
+### Goals
+
+- Reports carry no masking findings until a masking model passes the fault suite. On the clean mix the placeholder raises Keys+Pad (500) and Bass+Pad (250) at or above 0.25, and the LLM would cite those as findings (ADR-002).
+- The masking follow-up has a named feature in `docs/IMPLEMENTATION.md` §3, not only an open question.
+
+### Approach
+
+- `report/rules.py`: take `masking_rule` out of `RULES` and into `DEFERRED_RULES`. `run_rules` takes a keyword `masking=False` that adds the deferred rule. The rule, the relation and their constants stay as they are.
+- `report/build.py`: `build_report` takes `masking=False` and passes it on. `meta.measure_versions` lists `masking` only when masking ran, so a report never claims a relation it didn't use. The CLI gets no flag.
+- `findings` stays 0.1.0 within this branch, as in Phase 7, since no committed report recorded the old rule set.
+- Fault suite: default reports (the CLI path) must have no masking finding on any case or control. The masking expectations and the masking key-stability case build their report with `masking=True` through a helper in `tests/faults/run.py`, so they stay strict xfails that test the model.
+- Docs: `docs/findings.md`, the `rules.py` and `build.py` docstrings, `tests/faults/README.md`, and dated notes in `docs/IMPLEMENTATION.md` §3 (F5 entry and a new F5b), §4.1 and §6 Q10.
+- Owner: a new feature, **F5b. Masking model**, listed in §3 after F5 and due before F10, whose eval would otherwise score advice built on masking findings. Done when its masking cases pass the suite with the xfails removed and masking is back on in reports.
+
+### Dependencies
+
+- Phases 4, 5 and 7.
+
+### Testing
+
+- Unit: `run_rules` gives no masking candidate by default and gives one with `masking=True`. `build_report` gives no masking finding and no `masking` version by default, and gives both with `masking=True`.
+- Fault suite: every case and control's default report has no masking finding. The masking xfails still fail for the model's reasons.
+- The full analyzer suite stays green.
+
+### Success Criteria
+
+- [ ] Default reports carry no masking findings and no `masking` version entry, and the opt-in path still runs the rule.
+- [ ] The masking suite cases and key-stability case remain strict xfails through the opt-in path.
+- [ ] `docs/IMPLEMENTATION.md` names F5b as the owner, and the docs describe masking as off in reports.
+
+### Rationale
+
+Shipping a rule known to fire on a clean mix puts false findings in front of the LLM and into F6's validator, F9's deltas and F10's eval. Turning it off costs nothing that works today, and keeping the opt-in path keeps the suite honest about the model.
+
+### Risk
+
+LOW. A default-off keyword argument. F6's `build_report` calls keep working.
+
+### Complexity
+
+LOW.
+
+---
+
 ## Risk Mitigation
 
 ### Parallel schema bump in F6
