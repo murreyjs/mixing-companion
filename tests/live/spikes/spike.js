@@ -567,6 +567,54 @@ function reset_log() {
     outlet(0, "reset_log");
 }
 
+// Node to [js]: [node.script] builds the payload, so the size isn't capped by the
+// [js] to [node.script] direction (32,767 bytes, found by `sizes`).
+var gen = null;
+
+function nodegen(kb, n) {
+    gen = { kb: kb || 100, left: n || 1, ok: 0, bad: 0, lens: {} };
+    log("== nodegen " + gen.left + " x " + gen.kb + " KB from node");
+    outlet(0, "gen", gen.kb, gen.left);
+}
+
+function gen_back(s) {
+    var str = String(s);
+    var body = null;
+    var why = "";
+    try {
+        body = JSON.parse(str);
+    } catch (e) {
+        why = "JSON.parse failed";
+    }
+    if (body !== null && (body.pad.length !== body.n || hash(body.pad) !== body.h)) {
+        why = "pad or hash differs";
+    }
+    if (why === "") {
+        gen.ok++;
+    } else {
+        gen.bad++;
+    }
+    gen.lens[str.length] = true;
+    gen.left--;
+    if (gen.left <= 0 || why !== "") {
+        log("nodegen " + gen.kb + " KB: ok=" + gen.ok + " bad=" + gen.bad + " got_len=" + str.length +
+            (why ? " " + why + " tail=" + str.substring(str.length - 60) : " intact"));
+    }
+}
+
+// `build` set multi-word message boxes as one symbol ("soak 100 100"), so split them here.
 function anything() {
-    log("unknown message: " + messagename);
+    var parts = String(messagename).split(" ");
+    var args = parts.slice(1).concat(arrayfromargs(arguments));
+    var i;
+    for (i = 0; i < args.length; i++) {
+        args[i] = Number(args[i]);
+    }
+    if (parts[0] === "soak") {
+        soak(args[0], args[1]);
+    } else if (parts[0] === "nodegen") {
+        nodegen(args[0], args[1]);
+    } else {
+        log("unknown message: " + messagename);
+    }
 }

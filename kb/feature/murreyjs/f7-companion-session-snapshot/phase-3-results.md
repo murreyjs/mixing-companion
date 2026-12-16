@@ -100,7 +100,21 @@ Observing latency passes. The rack assumption fails, so Decision 5 is changed (a
 
 ## 6. Message Size (Decision 8)
 
-Pending.
+**FAIL for single strings: a Max message carries at most 32,767 bytes of UTF-8, in both directions, and anything longer is truncated without an error.** Decision 8 now requires chunking (approved 2026-12-16).
+
+The payload is JSON with a padding string of quotes, backslashes, commas, semicolons, braces, `$1`, `#0`, a tab, and Latin, CJK and emoji characters.
+
+| Test | Result |
+| --- | --- |
+| `sizes` 10 KB (11,515 characters, 13,045 bytes), `[js]` to Node and back | Intact, every character preserved. 101 ms the first time, 13 ms the second |
+| `sizes` 100 KB and 1 MB, `[js]` to Node | Node got 28,897 characters, exactly 32,767 bytes. Truncated |
+| `nodegen 1000 1`: 1 MB (1,228,849 bytes) from Node to `[js]` | `[js]` got 28,681 characters. Truncated |
+| `soak 1000 30`, `[js]` to Node and back | 1,000 round trips, each cut to 32,767 bytes (30 KB of this text is over the cap). Mean 3.0 ms, max 22 ms, 4.6 s in total |
+
+- **Memory:** Live went from 1.29 GB to 1.34 GB in Activity Monitor across `nodegen` and the soak, about 65 MB of distinct strings (32 MB each way). That's roughly one copy kept per string, as expected from Max interning symbols for good.
+- **Speed:** about 3 ms for a 32 KB round trip, so roughly 10 MB/s. Not a constraint.
+- **Spike bug:** `build` set multi-word message boxes as one symbol (`soak 100 100`), so the first soak clicks logged `unknown message`. `spike.js` now splits them.
+- **`[node.script]`** restarted 17 times while the device was edited and saved. Each save reloads it.
 
 ## 7. Cost (§6 Q12, Decision 7)
 

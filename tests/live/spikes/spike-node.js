@@ -48,4 +48,26 @@ maxApi.addHandler("echo", (...args) => {
   maxApi.outlet("echo_back", s);
 });
 
+// The same payload as spike.js's payload(): JSON with a tricky padding string and its hash.
+const TRICKY = "q\"uo\\te, comma; semi {brace} [bracket] $1 #0 éüß 日本 🎛 tab\t ";
+
+function hash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) {
+    h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+maxApi.addHandler("gen", async (kb, n) => {
+  let pad = TRICKY;
+  while (pad.length < kb * 1024) pad += pad;
+  pad = pad.substring(0, kb * 1024);
+  for (let seq = 0; seq < n; seq++) {
+    const s = JSON.stringify({ seq, kb, n: pad.length, h: hash(pad), pad });
+    if (seq === 0) write(`node gen: ${n} x len=${s.length} bytes=${Buffer.byteLength(s)}`);
+    await maxApi.outlet("gen_back", s);
+  }
+});
+
 write(`spike-node ready: node ${process.version} pid ${process.pid} rss=${process.memoryUsage().rss}`);
