@@ -135,6 +135,7 @@ The payload is JSON with a padding string of quotes, backslashes, commas, semico
 
 - **Costs per operation:** re-pointing by `id` costs about 1 ms, re-pointing by `path` about 0.24 ms, and each `get` or `call` after that about 0.1 ms.
 - **The seven runs:** the first was clicked several times by accident. `[js]` handles one message at a time, so they queued and ran one after another, each timing only itself. They agree within about 10%.
+- **Responsiveness:** across about 80 s of walks back to back, Live didn't visibly freeze. The macOS busy spinner appeared once, briefly. A full read blocks Max's thread, and long blocks reach Live's UI. That's why the reader slices its work.
 
 ### Observers (`observe_all`)
 
