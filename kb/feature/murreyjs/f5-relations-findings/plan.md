@@ -426,9 +426,9 @@ MEDIUM to HIGH.
 
 ### Success Criteria
 
-- [ ] Default reports carry no masking findings and no `masking` version entry, and the opt-in path still runs the rule.
-- [ ] The masking suite cases and key-stability case remain strict xfails through the opt-in path.
-- [ ] `docs/IMPLEMENTATION.md` names F5b as the owner, and the docs describe masking as off in reports.
+- [x] Default reports carry no masking findings and no `masking` version entry, and the opt-in path still runs the rule.
+- [x] The masking suite cases and key-stability case remain strict xfails through the opt-in path.
+- [x] `docs/IMPLEMENTATION.md` names F5b as the owner, and the docs describe masking as off in reports.
 
 ### Rationale
 
