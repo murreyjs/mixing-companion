@@ -512,7 +512,8 @@ def test_a_silent_reference_leaves_meta_empty_and_raises_nothing() -> None:
 
 def test_crest_compares_to_the_reference_when_one_is_set() -> None:
     limited = _limited()
-    report, _ = _report([_sine(channels=2), limited], master=True, reference=_ref(_sine(2.0)))
+    # Clicks have a far higher crest than the clipped noise, so the mix reads as squashed.
+    report, _ = _report([_sine(channels=2), limited], master=True, reference=_ref(_clicks()))
     (crest,) = _of(report, "crest")
     assert crest.compare_to.root.kind == "reference"
 

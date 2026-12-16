@@ -278,7 +278,7 @@ def test_masking_applies_each_tracks_gain() -> None:
 R4000 = [r.label for r in REGIONS].index("4000")
 
 
-def _levels(
+def _ref_levels(
     lufs: float | None = -14.0,
     crest_db: float | None = 10.0,
     width: float | None = 0.3,
@@ -310,11 +310,11 @@ def test_reference_constants_follow_decision_11() -> None:
 
 
 def test_matching_reference_raises_nothing() -> None:
-    assert [c for c in _run_ref(_levels(), _levels()) if c.severity() > 0] == []
+    assert [c for c in _run_ref(_ref_levels(), _ref_levels()) if c.severity() > 0] == []
 
 
 def test_no_reference_raises_no_reference_finding() -> None:
-    candidates = _run_ref(_levels(lufs=-6.0, regions=[-10.0] * len(REGIONS)), None)
+    candidates = _run_ref(_ref_levels(lufs=-6.0, regions=[-10.0] * len(REGIONS)), None)
     assert [c for c in candidates if c.compare_kind == "reference"] == []
 
 
@@ -322,8 +322,8 @@ def test_no_reference_raises_no_reference_finding() -> None:
 def test_no_loudness_on_either_side_raises_no_reference_finding(
     mix_lufs: float | None, reference_lufs: float | None
 ) -> None:
-    mix = _levels(lufs=mix_lufs, crest_db=4.0, width=0.0, regions=[-10.0] * len(REGIONS))
-    candidates = _run_ref(mix, _levels(lufs=reference_lufs))
+    mix = _ref_levels(lufs=mix_lufs, crest_db=4.0, width=0.0, regions=[-10.0] * len(REGIONS))
+    candidates = _run_ref(mix, _ref_levels(lufs=reference_lufs))
     assert [c for c in candidates if c.compare_kind == "reference"] == []
 
 
@@ -331,7 +331,9 @@ def test_no_loudness_on_either_side_raises_no_reference_finding(
 def test_reference_delta_fires_per_region_either_way(hump_db: float) -> None:
     regions = [-30.0] * len(REGIONS)
     regions[R4000] += hump_db
-    candidates = _run_ref(_levels(regions=regions), _levels(lufs=-17.0, regions=[-33.0] * 10))
+    candidates = _run_ref(
+        _ref_levels(regions=regions), _ref_levels(lufs=-17.0, regions=[-33.0] * 10)
+    )
     (finding,) = _firing(candidates, Type.reference_delta)
     assert finding.region == REGIONS[R4000]
     assert (finding.measure, finding.unit) == ("energy_db", "dB")
@@ -353,7 +355,7 @@ def test_reference_delta_is_quiet_within_its_threshold_and_skips_silent_regions(
     regions[0] = float("nan")
     reference = [-30.0] * len(REGIONS)
     reference[1] = float("nan")
-    candidates = _run_ref(_levels(regions=regions), _levels(regions=reference))
+    candidates = _run_ref(_ref_levels(regions=regions), _ref_levels(regions=reference))
     assert _firing(candidates, Type.reference_delta) == []
     labels = {c.region.label for c in candidates if c.region and c.type is Type.reference_delta}
     assert REGIONS[0].label not in labels
@@ -361,7 +363,7 @@ def test_reference_delta_is_quiet_within_its_threshold_and_skips_silent_regions(
 
 
 def test_loudness_fires_against_the_raw_reference_loudness() -> None:
-    (finding,) = _firing(_run_ref(_levels(lufs=-8.0), _levels(lufs=-14.0)), Type.loudness)
+    (finding,) = _firing(_run_ref(_ref_levels(lufs=-8.0), _ref_levels(lufs=-14.0)), Type.loudness)
     assert (finding.measure, finding.unit) == ("integrated_lufs", "LUFS")
     assert (finding.value, finding.compare_kind, finding.compare_value) == (
         -8.0,
@@ -373,14 +375,14 @@ def test_loudness_fires_against_the_raw_reference_loudness() -> None:
     )
     assert finding.measure_version == LOUDNESS.version
     assert finding.key() == "loudness:integrated_lufs:-1000"
-    assert _firing(_run_ref(_levels(lufs=-20.0), _levels(lufs=-14.0)), Type.loudness)
-    assert _firing(_run_ref(_levels(lufs=-15.9), _levels(lufs=-14.0)), Type.loudness) == []
+    assert _firing(_run_ref(_ref_levels(lufs=-20.0), _ref_levels(lufs=-14.0)), Type.loudness)
+    assert _firing(_run_ref(_ref_levels(lufs=-15.9), _ref_levels(lufs=-14.0)), Type.loudness) == []
 
 
 def test_crest_compares_to_the_reference_instead_of_the_target() -> None:
     # The mix's crest of 5 dB is below the 8 dB target, but with a reference only the reference
     # comparison runs, so the key stays unique.
-    candidates = _run_ref(_levels(crest_db=5.0), _levels(crest_db=10.0), crest_db=5.0)
+    candidates = _run_ref(_ref_levels(crest_db=5.0), _ref_levels(crest_db=10.0), crest_db=5.0)
     (finding,) = _firing(candidates, Type.crest)
     assert (finding.compare_kind, finding.compare_value) == ("reference", 10.0)
     assert finding.value == 5.0
@@ -390,12 +392,14 @@ def test_crest_compares_to_the_reference_instead_of_the_target() -> None:
     assert finding.measure_version == CREST.version
     assert finding.key() == "crest:crest_db:-1000"
     assert [c for c in candidates if c.type is Type.crest and c.compare_kind == "target"] == []
-    assert _firing(_run_ref(_levels(crest_db=14.0), _levels(crest_db=10.0)), Type.crest)
-    assert _firing(_run_ref(_levels(crest_db=11.9), _levels(crest_db=10.0)), Type.crest) == []
+    assert _firing(_run_ref(_ref_levels(crest_db=14.0), _ref_levels(crest_db=10.0)), Type.crest)
+    assert (
+        _firing(_run_ref(_ref_levels(crest_db=11.9), _ref_levels(crest_db=10.0)), Type.crest) == []
+    )
 
 
 def test_width_fires_against_the_reference_width() -> None:
-    (finding,) = _firing(_run_ref(_levels(width=0.1), _levels(width=0.3)), Type.stereo)
+    (finding,) = _firing(_run_ref(_ref_levels(width=0.1), _ref_levels(width=0.3)), Type.stereo)
     assert (finding.measure, finding.unit) == ("width", "ratio")
     assert (finding.compare_kind, finding.compare_value) == ("reference", 0.3)
     assert finding.severity() == pytest.approx(
@@ -403,14 +407,14 @@ def test_width_fires_against_the_reference_width() -> None:
     )
     assert finding.measure_version == STEREO.version
     assert finding.key() == "stereo:width:-1000"
-    assert _firing(_run_ref(_levels(width=0.5), _levels(width=0.3)), Type.stereo)
-    assert _firing(_run_ref(_levels(width=0.35), _levels(width=0.3)), Type.stereo) == []
-    assert _firing(_run_ref(_levels(width=None), _levels(width=0.3)), Type.stereo) == []
+    assert _firing(_run_ref(_ref_levels(width=0.5), _ref_levels(width=0.3)), Type.stereo)
+    assert _firing(_run_ref(_ref_levels(width=0.35), _ref_levels(width=0.3)), Type.stereo) == []
+    assert _firing(_run_ref(_ref_levels(width=None), _ref_levels(width=0.3)), Type.stereo) == []
 
 
 def test_reference_findings_on_a_summed_mix_name_every_track() -> None:
-    mix = _levels(lufs=-8.0, crest_db=5.0, width=0.0, regions=[-20.0] * len(REGIONS))
-    candidates = _run_ref(mix, _levels(), master=False, crest_db=5.0)
+    mix = _ref_levels(lufs=-8.0, crest_db=5.0, width=0.0, regions=[-20.0] * len(REGIONS))
+    candidates = _run_ref(mix, _ref_levels(), master=False, crest_db=5.0)
     reference_findings = [c for c in candidates if c.compare_kind == "reference"]
     assert {c.type for c in reference_findings} == {
         Type.loudness,

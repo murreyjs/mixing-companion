@@ -15,15 +15,28 @@ are starting values, tuned against the fault suite in F5 Phase 7. Changing one b
   with a correlation below the target, and the summed mix when there is no master. Threshold
   0.2, so it fires below -0.2; span 0.5.
 - **crest** (`crest_db`, dB, vs a target of 8 dB): the mix, when its crest is below the target
-  (over-compressed). Threshold 0, span 4 dB. Phase 6 limits it to sets without a reference.
+  (over-compressed) and no reference is set. Threshold 0, span 4 dB.
 - **masking** (`band_overlap`, ratio, vs a target of `MASKING.target` = 0.4): every pair of
   non-master tracks with region levels, per octave region whose overlap ratio
   (`relations.masking`, each track's `gain_db` applied) is above the target. The finding names
   the pair, in set order, and the region. Threshold 0, span 0.6, so full overlap is severity 1.
+
+Against the reference (Decision 10): these run only when a reference is set and both the mix and
+the reference have an integrated loudness (`relations.reference`). Each compares the mix to the
+reference in either direction, since too much and too little are both a mismatch, and names the
+mix's tracks.
+
+- **reference_delta** (`energy_db`, dB): per region with energy on both sides, the mix's region
+  energy against the reference's plus the loudness-match gain. Threshold 3 dB, span 6 dB.
+- **loudness** (`integrated_lufs`, LUFS): the raw integrated loudness. Threshold 2 LU, span 4.
+- **crest** (`crest_db`, dB): the raw crest. Threshold 2 dB, span 4 dB. It replaces the crest
+  target, so the crest key stays unique.
+- **stereo** (`width`, ratio): the raw width, when both sides have one. Threshold 0.1, span 0.2.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -33,10 +46,12 @@ from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import Typ
 from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import TrackKind
 from mixcompanion.contracts.generated.snapshot.v0.track_ref_schema import TrackRef
 from mixcompanion.measures.crest import CREST
-from mixcompanion.measures.regions import REGIONS
+from mixcompanion.measures.loudness import LOUDNESS
+from mixcompanion.measures.regions import REGIONS, Region
 from mixcompanion.measures.stereo import STEREO
 from mixcompanion.measures.transients import TRANSIENTS
 from mixcompanion.relations.masking import MASKING_VERSION, RegionLevels, overlap_ratios
+from mixcompanion.relations.reference import REFERENCE_VERSION, Levels, reference_delta
 from mixcompanion.report.findings import Candidate
 
 FINDINGS_VERSION = "0.1.0"
@@ -57,6 +72,11 @@ MIN_ONSET_RATE = 1.0
 CORRELATION = Limits(target=0.0, threshold=0.2, span=0.5)
 CREST_TARGET = Limits(target=8.0, threshold=0.0, span=4.0)
 MASKING = Limits(target=0.4, threshold=0.0, span=0.6)
+REFERENCE_DELTA = Limits(target=0.0, threshold=3.0, span=6.0)
+LOUDNESS_REFERENCE = Limits(target=0.0, threshold=2.0, span=4.0)
+CREST_REFERENCE = Limits(target=0.0, threshold=2.0, span=4.0)
+WIDTH_REFERENCE = Limits(target=0.0, threshold=0.1, span=0.2)
+"""For comparisons with the reference, `target` is the delta aimed for (none)."""
 
 
 @dataclass(frozen=True)
@@ -76,18 +96,23 @@ class TrackMeasures:
 
 @dataclass(frozen=True)
 class MixMeasures:
-    """The mix's values: the master's, or the summed tracks' (`is_master` False)."""
+    """The mix's values: the master's, or the summed tracks' (`is_master` False). `levels` is
+    what the reference rules compare; None when no reference is set."""
 
     tracks: tuple[TrackRef, ...]
     is_master: bool
     crest_db: float | None
     correlation: float | None
+    levels: Levels | None = None
 
 
 @dataclass(frozen=True)
 class MeasuredSet:
+    """The tracks, the mix and the reference's levels, if a reference is set."""
+
     tracks: tuple[TrackMeasures, ...]
     mix: MixMeasures
+    reference: Levels | None = None
 
 
 Rule = Callable[[MeasuredSet], list[Candidate]]
@@ -153,7 +178,7 @@ def correlation_rule(measured: MeasuredSet) -> list[Candidate]:
 
 def crest_target_rule(measured: MeasuredSet) -> list[Candidate]:
     mix = measured.mix
-    if mix.crest_db is None:
+    if mix.crest_db is None or measured.reference is not None:
         return []
     return _below_target(
         Type.crest, "crest_db", mix.tracks, mix.crest_db, CREST_TARGET, "dB", CREST.version
@@ -189,7 +214,141 @@ def masking_rule(measured: MeasuredSet) -> list[Candidate]:
     return out
 
 
-RULES: tuple[Rule, ...] = (transient_rule, correlation_rule, crest_target_rule, masking_rule)
+def _vs_reference(
+    kind: Type,
+    measure: str,
+    tracks: tuple[TrackRef, ...],
+    value: float,
+    reference_value: float,
+    limits: Limits,
+    unit: str,
+    version: str,
+    region: Region | None = None,
+) -> Candidate:
+    return Candidate(
+        type=kind,
+        measure=measure,
+        tracks=tracks,
+        value=value,
+        compare_kind="reference",
+        compare_value=reference_value,
+        unit=unit,
+        threshold=limits.threshold,
+        span=limits.span,
+        measure_version=version,
+        region=region,
+    )
+
+
+def _matched(measured: MeasuredSet) -> tuple[Levels, Levels, float] | None:
+    """The mix's and reference's levels and the gain, when there's a reference to compare to."""
+    mix, reference = measured.mix.levels, measured.reference
+    if mix is None or reference is None:
+        return None
+    delta = reference_delta(mix, reference)
+    return None if delta is None else (mix, reference, delta.loudness_match_gain_db)
+
+
+def reference_delta_rule(measured: MeasuredSet) -> list[Candidate]:
+    matched = _matched(measured)
+    if matched is None:
+        return []
+    mix, reference, gain = matched
+    out: list[Candidate] = []
+    for region, value, ref in zip(
+        REGIONS, mix.region_db.tolist(), reference.region_db.tolist(), strict=True
+    ):
+        if math.isnan(value) or math.isnan(ref):
+            continue
+        out.append(
+            _vs_reference(
+                Type.reference_delta,
+                "energy_db",
+                measured.mix.tracks,
+                value,
+                ref + gain,
+                REFERENCE_DELTA,
+                "dB",
+                REFERENCE_VERSION,
+                region,
+            )
+        )
+    return out
+
+
+def loudness_reference_rule(measured: MeasuredSet) -> list[Candidate]:
+    matched = _matched(measured)
+    if matched is None:
+        return []
+    mix, reference, _ = matched
+    if mix.integrated_lufs is None or reference.integrated_lufs is None:  # pragma: no cover
+        return []  # _matched already needs both; this narrows the types.
+    return [
+        _vs_reference(
+            Type.loudness,
+            "integrated_lufs",
+            measured.mix.tracks,
+            mix.integrated_lufs,
+            reference.integrated_lufs,
+            LOUDNESS_REFERENCE,
+            "LUFS",
+            LOUDNESS.version,
+        )
+    ]
+
+
+def crest_reference_rule(measured: MeasuredSet) -> list[Candidate]:
+    matched = _matched(measured)
+    if matched is None:
+        return []
+    mix, reference, _ = matched
+    if mix.crest_db is None or reference.crest_db is None:  # pragma: no cover
+        return []  # A loudness (which _matched needs) means audio, so a crest.
+    return [
+        _vs_reference(
+            Type.crest,
+            "crest_db",
+            measured.mix.tracks,
+            mix.crest_db,
+            reference.crest_db,
+            CREST_REFERENCE,
+            "dB",
+            CREST.version,
+        )
+    ]
+
+
+def width_reference_rule(measured: MeasuredSet) -> list[Candidate]:
+    matched = _matched(measured)
+    if matched is None:
+        return []
+    mix, reference, _ = matched
+    if mix.width is None or reference.width is None:
+        return []
+    return [
+        _vs_reference(
+            Type.stereo,
+            "width",
+            measured.mix.tracks,
+            mix.width,
+            reference.width,
+            WIDTH_REFERENCE,
+            "ratio",
+            STEREO.version,
+        )
+    ]
+
+
+RULES: tuple[Rule, ...] = (
+    transient_rule,
+    correlation_rule,
+    crest_target_rule,
+    masking_rule,
+    reference_delta_rule,
+    loudness_reference_rule,
+    crest_reference_rule,
+    width_reference_rule,
+)
 
 
 def run_rules(measured: MeasuredSet) -> list[Candidate]:

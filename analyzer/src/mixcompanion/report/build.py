@@ -12,6 +12,9 @@ length, with beats from the snapshot's tempo.
 - **`detail="full"`:** each summary has its 31 band energies, each track gets a `detail` with
   its short-term loudness series (100 ms hop), band energies and ten region energies, and up to
   50 findings are kept, with the same ids as in the default report.
+- **Reference (Decisions 9 and 10):** with a `reference`, the mix's levels are compared to it
+  and `meta.reference` holds its path and the loudness-match gain, rounded to 0.01 dB. When
+  either loudness is None there is no comparison and `meta.reference` is left out.
 - **Rounding (Decision 13):** values are rounded only here, at the report boundary: dB and LUFS
   to 0.01, onset rate to 0.01, width and correlation to 0.001. Measures and rules use full
   precision.
@@ -38,6 +41,7 @@ from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import (
     Meta,
     MixReport,
     Mode,
+    Reference,
     Section,
     Series,
     Status,
@@ -55,6 +59,13 @@ from mixcompanion.measures.regions import REGIONS
 from mixcompanion.measures.stereo import STEREO, StereoResult
 from mixcompanion.measures.transients import TRANSIENTS, TransientsResult
 from mixcompanion.relations.masking import MASKING_VERSION, RegionLevels
+from mixcompanion.relations.reference import (
+    REFERENCE_VERSION,
+    Levels,
+    ReferenceSummary,
+    measure_levels,
+    reference_delta,
+)
 from mixcompanion.report.findings import DEFAULT_CAP, MAX_FINDINGS, rank
 from mixcompanion.report.mix import sum_tracks
 from mixcompanion.report.rules import (
@@ -73,11 +84,11 @@ WARN_CUT_SECONDS = 0.010
 Detail = Literal["summary", "full"]
 FINDING_VERSIONS: dict[str, str] = {
     "masking": MASKING_VERSION,
-    "reference_delta": "0.1.0",
+    "reference_delta": REFERENCE_VERSION,
     "findings": FINDINGS_VERSION,
 }
-"""The relations and the rule set in `meta.measure_versions` (Decision 16). The reference delta
-lands in Phase 6; its version is listed from the start so every 0.3.0 report carries it."""
+"""The relations and the rule set in `meta.measure_versions` (Decision 16), listed whether or not
+a reference is set, so every 0.3.0 report carries them."""
 
 
 def build_section(*, frames: int, sample_rate: int, tempo: float) -> Section:
@@ -194,28 +205,42 @@ def _mix(
     measured: Sequence[_Measured],
     audios: Sequence[Audio],
     gains_db: Mapping[int, float],
+    with_levels: bool,
 ) -> MixMeasures:
-    """Decision 1: the master's values, or those of the other tracks summed with their gains."""
+    """Decision 1: the master's values, or those of the other tracks summed with their gains.
+    The levels for the reference rules are filled only `with_levels`."""
     for m in measured:
         if m.ref.kind is snapshot_schema.TrackKind.master:
+            levels = Levels(
+                integrated_lufs=m.loudness.integrated_lufs,
+                crest_db=m.crest.crest_db,
+                width=m.stereo.width,
+                region_db=m.regions.whole_file_db,
+            )
             return MixMeasures(
                 tracks=(m.ref.track_ref,),
                 is_master=True,
                 crest_db=m.crest.crest_db,
                 correlation=m.stereo.correlation,
+                levels=levels if with_levels else None,
             )
     refs = tuple(m.ref.track_ref for m in measured)
     summed = sum_tracks(audios, [gains_db.get(r.lom_id, 0.0) for r in refs])
+    levels = measure_levels(summed) if with_levels else None
     return MixMeasures(
         tracks=refs,
         is_master=False,
-        crest_db=CREST.measure(summed).crest_db,
+        crest_db=levels.crest_db if levels else CREST.measure(summed).crest_db,
         correlation=STEREO.measure(summed).correlation,
+        levels=levels,
     )
 
 
 def _measured_set(
-    measured: Sequence[_Measured], audios: Sequence[Audio], gains_db: Mapping[int, float]
+    measured: Sequence[_Measured],
+    audios: Sequence[Audio],
+    gains_db: Mapping[int, float],
+    reference: ReferenceSummary | None,
 ) -> MeasuredSet:
     return MeasuredSet(
         tracks=tuple(
@@ -231,8 +256,19 @@ def _measured_set(
             )
             for m in measured
         ),
-        mix=_mix(measured, audios, gains_db),
+        mix=_mix(measured, audios, gains_db, with_levels=reference is not None),
+        reference=None if reference is None else reference.levels,
     )
+
+
+def _reference_meta(measured: MeasuredSet, reference: ReferenceSummary | None) -> dict[str, Any]:
+    if reference is None or measured.mix.levels is None or measured.reference is None:
+        return {}
+    delta = reference_delta(measured.mix.levels, measured.reference)
+    if delta is None:
+        return {}
+    gain = round(delta.loudness_match_gain_db, 2)
+    return {"reference": Reference(path=str(reference.path), loudness_match_gain_db=gain)}
 
 
 def _now() -> datetime:
@@ -246,13 +282,14 @@ def build_report(
     goal: str | None = None,
     detail: Detail = "summary",
     gains_db: Mapping[int, float] | None = None,
+    reference: ReferenceSummary | None = None,
     clock: Callable[[], datetime] = _now,
     new_id: Callable[[], UUID] = uuid4,
 ) -> MixReport:
     """A report on `tracks`, each a snapshot track and its audio, all at one rate and length.
 
     `gains_db` maps a track's LOM id to the gain the summed mix and masking apply to it
-    (Decision 8)."""
+    (Decision 8). `reference` is a measured reference file (`relations.reference`)."""
     if not tracks:
         raise ValueError("no tracks to report on")
     audios = [audio for _, audio in tracks]
@@ -260,7 +297,10 @@ def build_report(
         raise ValueError("tracks have different sample rates")
     if len({a.frames for a in audios}) > 1:
         raise ValueError("tracks have different lengths; cut them to the shortest first")
+    measured = [_measure(ref, audio) for ref, audio in tracks]
+    measured_set = _measured_set(measured, audios, gains_db or {}, reference)
     meta_fields: dict[str, Any] = {} if goal is None else {"goal": goal}
+    meta_fields.update(_reference_meta(measured_set, reference))
     versions = measure_versions()
     versions.update(
         {
@@ -280,8 +320,7 @@ def build_report(
         capture=Capture(mode=Mode.offline, probes=[]),
         **meta_fields,
     )
-    measured = [_measure(ref, audio) for ref, audio in tracks]
-    candidates = run_rules(_measured_set(measured, audios, gains_db or {}))
+    candidates = run_rules(measured_set)
     return MixReport(
         schema_version=SCHEMA_VERSION,
         meta=meta,

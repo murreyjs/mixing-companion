@@ -32,7 +32,13 @@ _NO_FINDINGS_YET = pytest.mark.xfail(strict=True, reason="finding rules are tune
 _MASKING_UNTUNED = pytest.mark.xfail(strict=True, reason="masking tuning lands in F5 Phase 7")
 
 
+# Faults whose finding already ranks top at the starting values (Phase 6).
+_PASSING = {"squash_kick", "compress_master", "flip_keys_polarity", "keys_high_mid_hump", "hot_mix"}
+
+
 def _param(case: gen.Case) -> Any:
+    if case.name in _PASSING:
+        return pytest.param(case, id=case.name)
     if case.fault is not None:
         return pytest.param(case, id=case.name, marks=_NO_FINDINGS_YET)
     return pytest.param(case, id=case.name, marks=_MASKING_UNTUNED)
