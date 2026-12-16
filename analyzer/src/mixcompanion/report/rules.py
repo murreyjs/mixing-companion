@@ -3,8 +3,8 @@
 This docstring is the spec for any native port (ADR-005). Each rule maps the measured set to
 candidates (see `report.findings`); a rule raises a candidate only when the value is on the bad
 side of its target, and ranking drops those within the threshold (severity 0). The constants
-are starting values, tuned against the fault suite in F5 Phase 7. Changing one bumps
-`FINDINGS_VERSION`.
+were tuned against the fault suite in F5 Phase 7 (goals.md Decisions 6 and 11). Changing one
+bumps `FINDINGS_VERSION`. Masking can't pass the suite yet and is a strict xfail there.
 
 - **The mix (Decision 1):** the master track when the set has one; otherwise the non-master
   tracks summed with their gains (`report.mix`), whose findings name every summed track.
@@ -31,7 +31,8 @@ mix's tracks.
 - **loudness** (`integrated_lufs`, LUFS): the raw integrated loudness. Threshold 2 LU, span 4.
 - **crest** (`crest_db`, dB): the raw crest. Threshold 2 dB, span 4 dB. It replaces the crest
   target, so the crest key stays unique.
-- **stereo** (`width`, ratio): the raw width, when both sides have one. Threshold 0.1, span 0.2.
+- **stereo** (`width`, ratio): the raw width, when both sides have one. Threshold 0.05, span
+  0.2 (Phase 7: a typical width is about 0.15, so 0.1 let two thirds of the image go first).
 """
 
 from __future__ import annotations
@@ -75,7 +76,7 @@ MASKING = Limits(target=0.4, threshold=0.0, span=0.6)
 REFERENCE_DELTA = Limits(target=0.0, threshold=3.0, span=6.0)
 LOUDNESS_REFERENCE = Limits(target=0.0, threshold=2.0, span=4.0)
 CREST_REFERENCE = Limits(target=0.0, threshold=2.0, span=4.0)
-WIDTH_REFERENCE = Limits(target=0.0, threshold=0.1, span=0.2)
+WIDTH_REFERENCE = Limits(target=0.0, threshold=0.05, span=0.2)
 """For comparisons with the reference, `target` is the delta aimed for (none)."""
 
 

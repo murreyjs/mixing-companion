@@ -1,8 +1,12 @@
 """Masking placeholder: band-energy overlap over time per pair of tracks and per octave region
 (F5 REQ-4, goals.md Decisions 6 to 8; §6 Q10). Version 0.1.0, placeholder.
 
-This docstring is the spec for any native port (ADR-005). The constants are starting values,
-tuned against the fault suite in F5 Phase 7 and then fixed here.
+This docstring is the spec for any native port (ADR-005). The constants are Decision 6's
+starting values. F5 Phase 7 found no denominator, window or floor that passes the fault suite:
+at a 6 dB bass boost the bass sits about 8 dB under the kick's peaks in 63, the same relation
+the clean mix's Pad has to the Keys' onsets in 500, so a level-proximity measure scores both
+alike. The constants stay as they are until a model that tells them apart (§6 Q10), and the
+suite's masking cases are strict xfails.
 
 - **Input:** per track, its ten region energies (`measures.regions`) per 100 ms block and for
   the whole file, in dB with NaN for silence, and an optional `gain_db` (default 0) added to the
