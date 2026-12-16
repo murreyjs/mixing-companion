@@ -389,8 +389,8 @@ MEDIUM to HIGH.
 
 ### Success Criteria
 
-- [ ] The docs are written and `check-md` passes on them.
-- [ ] Every goals.md Success Criterion holds when checked locally.
+- [x] The docs are written and `check-md` passes on them.
+- [x] Every goals.md Success Criterion holds when checked locally. *Masking parts of criteria 1 and 2 deferred (goals.md Decision 6 Phase 7 note).*
 
 ### Explicitly Deferred
 
