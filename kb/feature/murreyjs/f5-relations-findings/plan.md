@@ -299,8 +299,8 @@ MEDIUM.
 
 ### Success Criteria
 
-- [ ] Reference unit tests pass.
-- [ ] `--reference` works, and its report validates against the schema.
+- [x] Reference unit tests pass.
+- [x] `--reference` works, and its report validates against the schema.
 
 ### Explicitly Deferred
 
