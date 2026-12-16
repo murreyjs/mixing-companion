@@ -1,11 +1,13 @@
 """The `mixcompanion` command (F4 REQ-9, goals.md Decision 14).
 
     mixcompanion analyze FILE... [--snapshot PATH | --tempo BPM] [--master FILE] [--goal TEXT]
-                         [--detail {summary,full}] [--out PATH] [--snapshot-out PATH]
+                         [--reference FILE] [--detail {summary,full}] [--out PATH]
+                         [--snapshot-out PATH]
 
 Prints the mix report as indented JSON, or writes it to `--out`. Warnings and errors go to
-stderr. Exits 0 on success, 1 when the files or snapshot can't be analyzed, and 2 on a usage
-error.
+stderr. A reference without a measurable loudness (silent, or a silent mix) gets a warning and
+no reference comparison. Exits 0 on success, 1 when the files, snapshot or reference can't be
+analyzed, and 2 on a usage error.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from mixcompanion.audio import AudioError, read_set
+from mixcompanion.relations.reference import measure_reference
 from mixcompanion.report.build import build_report, report_json, trim_warnings
 from mixcompanion.session.offline import (
     DEFAULT_TEMPO,
@@ -47,6 +50,9 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument(
         "--tempo", type=_tempo, help=f"tempo without a snapshot (default {DEFAULT_TEMPO:g} BPM)"
     )
+    analyze.add_argument(
+        "--reference", type=Path, metavar="FILE", help="a reference mix to compare against"
+    )
     analyze.add_argument("--goal", help="the mix goal, stored verbatim in the report")
     analyze.add_argument("--detail", choices=("summary", "full"), default="summary")
     analyze.add_argument("--out", type=Path, help="write the report here instead of stdout")
@@ -75,12 +81,20 @@ def _analyze(args: argparse.Namespace) -> None:
     else:
         snapshot = load_snapshot(args.snapshot)
     tracks = match_tracks(files, snapshot, master=master)
+    reference = None if args.reference is None else measure_reference(args.reference)
     report = build_report(
         list(zip(tracks, audio_set.audios, strict=True)),
         snapshot,
         goal=args.goal,
         detail=args.detail,
+        reference=reference,
     )
+    if reference is not None and report.meta.reference is None:
+        print(
+            f"warning: {reference.path}: no loudness to match (the reference or the mix is "
+            "silent); no reference comparison",
+            file=sys.stderr,
+        )
     if args.snapshot_out is not None:
         _write(args.snapshot_out, snapshot_json(snapshot))
     text = report_json(report)

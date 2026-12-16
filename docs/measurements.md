@@ -1,6 +1,6 @@
 # Measurements
 
-The analyzer measures each track with the five measurements below (F4). Each is a module in [`analyzer/src/mixcompanion/measures/`](../analyzer/src/mixcompanion/measures/). The module docstring is the detailed spec: every window, filter and constant. A native port (F11) works from the docstring and the [golden tests](../tests/golden/README.md) (ADR-005). This page is the overview, and if it ever disagrees with a docstring, the docstring wins.
+The analyzer measures each track with the five measurements below (F4). How tracks are compared with each other and with a reference, and how findings come from that, is in [findings.md](findings.md) (F5). Each is a module in [`analyzer/src/mixcompanion/measures/`](../analyzer/src/mixcompanion/measures/). The module docstring is the detailed spec: every window, filter and constant. A native port (F11) works from the docstring and the [golden tests](../tests/golden/README.md) (ADR-005). This page is the overview, and if it ever disagrees with a docstring, the docstring wins.
 
 Every measurement is a **placeholder** until the listening experiment validates it (IMPLEMENTATION.md §6 Q19). The report says so in `meta.measure_versions`, where every entry has `status: placeholder`.
 
@@ -51,7 +51,8 @@ Energy in 31 third-octave bands. `BANDS` in `bands.py` is the shared band layout
 - **Filters:** a 6th-order Butterworth band-pass per band (three second-order sections, −3 dB at both edges), run from zero state over each channel. It's a filter bank rather than an FFT because a filter bank runs per block, which ports straight to the probe's feature mode (F11).
 - **Near Nyquist:** a band's upper edge is cut to `0.999 · rate/2`. A band whose lower edge is at or above that cut has no filter. At 48 kHz no band is cut. At 44.1 kHz the 20 kHz band's upper edge is cut to 22028 Hz.
 - **Energy:** `10·log10(mean(y²))` of the filtered signal over the whole file, all channels pooled. A full-scale sine at a band center reads −3.01 dB.
-- **Report:** each `band_energies` entry gives `low_hz` and `high_hz` (the filter's edges, rounded to 0.1 Hz) and `energy_db`, in the order of the table below.
+- **Blocks (F5):** the same filtered signal also gives a mean square per 100 ms block (the loudness hop), all channels pooled. A partial last block keeps its true length, so the whole-file mean square is the length-weighted mean of the block values. The whole-file energy is still computed directly, so it is unchanged from F4. Masking and the ten octave regions use the blocks ([findings.md](findings.md#octave-regions)).
+- **Report:** each `band_energies` entry gives `low_hz` and `high_hz` (the filter's edges, rounded to 0.1 Hz) and `energy_db`, in the order of the table below. Since mix report 0.3.0, the default report leaves `summary.band_energies` empty, for the size budget. `--detail full` fills it and adds `detail.band_energies` and `detail.region_energies`.
 - **Units:** dBFS.
 - **`null` cases:** a band's `energy_db` is `null` when the band has no filter, the file is empty, or its mean square is below −200 dBFS.
 
@@ -117,5 +118,5 @@ Both values cover the whole file.
 - **Without a snapshot:** the analyzer builds a synthetic one with one `audio` track per file, in argument order. Each track has index = position, name = file stem, and `lom_id = −(index + 1)`, which is negative so it can't collide with a real LOM id. The mixer is at unity gain and center pan, there are no sends or devices, and output goes to Master. `--master FILE` adds that file as the `master` track (index 0, `lom_id` −1000), listed last as in Live. The set's tempo is `--tempo`, default 120 BPM.
 - **With `--snapshot`:** each file matches the snapshot track whose name equals its stem, case-sensitively first and then case-insensitively. A file that matches no track or more than one, and two files that match the same track, are errors. `--master` matches the snapshot's one `master` track whatever its name. The tempo comes from the snapshot, so `--tempo` is refused.
 - **Section:** from 0 to the files' common length. Files of different lengths are cut to the shortest, with a warning on stderr when more than 10 ms is cut. Beats come from seconds and the tempo.
-- **Report:** `capture.mode` is `offline`, `findings` is empty until F5, and `meta.snapshot_hash` is the hash of the snapshot used ([hash rule](contracts/README.md#snapshot-hash)). `--snapshot-out PATH` writes that snapshot, so a later run can reuse it.
-- **Fader and pan:** each file is measured as it is. Applying the snapshot's fader and pan is F5's and F8's job (§6 Q3).
+- **Report:** `capture.mode` is `offline`, `findings` holds the ranked findings ([findings.md](findings.md)), and `meta.snapshot_hash` is the hash of the snapshot used ([hash rule](contracts/README.md#snapshot-hash)). `--snapshot-out PATH` writes that snapshot, so a later run can reuse it.
+- **Fader and pan:** each file is measured as it is. F5's relations and the summed mix take a gain per track, which is 0 dB offline. F8 sets it from the snapshot's fader, and decides about pan (§6 Q3).

@@ -22,7 +22,7 @@ The golden tests in `tests/golden/` check every measurement against [generated a
 
 ```sh
 uv run mixcompanion analyze FILE... [--snapshot PATH | --tempo BPM] [--master FILE]
-                                    [--goal TEXT] [--detail {summary,full}]
+                                    [--reference FILE] [--goal TEXT] [--detail {summary,full}]
                                     [--out PATH] [--snapshot-out PATH]
 ```
 
@@ -37,18 +37,19 @@ uv run --project analyzer mixcompanion analyze tests/golden/audio/*.wav --out re
 | `FILE...` | The tracks to measure: WAV, AIFF or FLAC, mono or stereo, all at one sample rate. Files of different lengths are cut to the shortest. |
 | `--snapshot PATH` | A Live snapshot to match the files to by track name. Without it, the analyzer makes one track per file. |
 | `--tempo BPM` | The tempo when there's no snapshot (default 120). Not allowed with `--snapshot`. |
-| `--master FILE` | The master (mix) file. |
+| `--master FILE` | The master (mix) file. Without it, the mix is the tracks summed. |
+| `--reference FILE` | A reference mix to compare against: WAV, AIFF or FLAC, at any sample rate and length. It's loudness-matched to the mix before the tonal comparison. |
 | `--goal TEXT` | The mix goal, stored in the report as given. |
-| `--detail full` | Also add each track's short-term loudness series. The default is `summary`. |
+| `--detail full` | Also add each track's short-term loudness series, its 31 band energies and ten region energies, and up to 50 findings instead of 12. The default is `summary`. |
 | `--out PATH` | Write the report here instead of stdout. |
 | `--snapshot-out PATH` | Write the snapshot that was used, so a later run can pass it to `--snapshot`. |
 
-The report is printed as indented JSON. Warnings (such as files cut by more than 10 ms) and errors go to stderr. Every measurement is marked `placeholder`, and `findings` stays empty until F5.
+The report is printed as indented JSON. Warnings (such as files cut by more than 10 ms) and errors go to stderr. Every measurement, relation and rule is marked `placeholder`. `findings` holds the ranked findings: what each rule checks, the key format and the size budget are in [docs/findings.md](../docs/findings.md). A reference with no measurable loudness (or a silent mix) gets a warning and no reference comparison.
 
 | Exit status | Meaning |
 | --- | --- |
 | 0 | The report was written. |
-| 1 | The files or snapshot couldn't be analyzed: a file is missing or unreadable, has more than two channels, or has a different sample rate, or a file matches no snapshot track. |
+| 1 | The files, snapshot or reference couldn't be analyzed: a file is missing or unreadable, has more than two channels, or has a different sample rate, or a file matches no snapshot track. |
 | 2 | Usage error, such as a missing file argument or `--tempo` with `--snapshot`. |
 
 What each measurement computes, and how files map to tracks, is in [docs/measurements.md](../docs/measurements.md).

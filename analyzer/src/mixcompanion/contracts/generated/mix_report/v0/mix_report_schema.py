@@ -337,7 +337,7 @@ class TrackSummary(BaseModel):
     transients: TransientStats
     band_energies: list[BandEnergy]
     """
-    Energy per frequency band.
+    Energy per frequency band. Empty in the default report since 0.3.0 (§4.1 budget); filled by get_report with detail=full.
     """
 
 
@@ -350,6 +350,14 @@ class TrackDetail(BaseModel):
         extra="forbid",
     )
     short_term_lufs: Series
+    band_energies: list[BandEnergy] | None = None
+    """
+    Energy in each of the 31 third-octave bands, lowest first. Added in 0.3.0.
+    """
+    region_energies: list[BandEnergy] | None = None
+    """
+    Energy in each of the ten octave regions findings use, lowest first. Added in 0.3.0.
+    """
 
 
 class TrackComparison(BaseModel):
@@ -501,7 +509,7 @@ class Finding(BaseModel):
     band_hz: Band | None = None
     measure: Annotated[str, Field(pattern="^[a-z][a-z0-9_]*$")]
     """
-    Measurement name, as in meta.measure_versions.
+    The quantity the finding is about, such as crest_db, band_overlap or energy_db. Snake_case.
     """
     value: float
     """
@@ -522,7 +530,7 @@ class Finding(BaseModel):
     """
     measure_version: Annotated[str, Field(pattern="^\\d+\\.\\d+\\.\\d+$")]
     """
-    Version of the measurement that produced the finding.
+    Version of the measurement or relation that produced the finding, as in meta.measure_versions.
     """
 
 
