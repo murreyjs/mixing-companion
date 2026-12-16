@@ -344,10 +344,10 @@ MEDIUM.
 
 ### Success Criteria
 
-- [ ] Every fault case passes and every control has no finding at or above 0.25.
-- [ ] The 16-track default report is at most 12 KB compact and validates.
-- [ ] Keys are stable across fault sizes and runs.
-- [ ] The final constants are recorded in goals.md and the module docstrings.
+- [x] Every fault case passes and every control has no finding at or above 0.25. *Masking deferred: its cases are strict xfails (goals.md Decision 6 Phase 7 note, Open Questions §6 Q10).*
+- [x] The 16-track default report is at most 12 KB compact and validates.
+- [x] Keys are stable across fault sizes and runs.
+- [x] The final constants are recorded in goals.md and the module docstrings.
 
 ### Explicitly Deferred
 
