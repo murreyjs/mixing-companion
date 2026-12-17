@@ -24,6 +24,8 @@ Two TDD cycles, so each GREEN stays reviewable:
 ### Key Technical Decisions
 
 - **`diagnostic` fields:** `code` matches `^D[0-9]+\.[a-z0-9_]+$`, and `decision` is the decision's number. `observed` and `limit` are a number or a string, since a class name or a version is a string. The schema says so with `anyOf`, because Ajv's strict mode rejects a type list. `first_seen` and `last_seen` are RFC 3339 UTC times from the device's clock, to the second: the Python model writes fractions back as microseconds, so a millisecond time wouldn't round-trip byte for byte, and the one-a-minute limit doesn't need them.
+- **A rack's `latency_samples` is its effective latency** (approved by the developer on 2026-12-16): the longest chain's total, by Decision 5's rule, not Live's own value for the rack, which is 0. The snapshot is what Claude and the validator read. The schema's description of the field changes to say so.
+- **Live API interface:** `getChildren` returns the children's paths, and the reader works by path, never by id. `observe` joins the interface in Phase 5, which first uses it. `Diagnostics.flush()` exists now, and Phase 5 calls it on a timer.
 - **Stubs in RED:** the 4b tests import modules that must exist for `tsc` to compile. The RED commit adds them with their final signatures, each throwing "not implemented", so the tests fail on behavior, not on compiling.
 
 ## Testing
@@ -32,7 +34,7 @@ See the plan's Phase 4 Testing section.
 
 ## Commits
 
-- [ ] 4a RED: `test(contracts): add failing test cases for the diagnostic message (TDD RED)`
-- [ ] 4a GREEN: `feat(contracts): add the diagnostic message to device-protocol 0.2.0 (TDD GREEN)`
-- [ ] 4b RED: `test(companion): add failing test cases for the read-only full snapshot (TDD RED)`
+- [x] 4a RED: `test(contracts): add failing test cases for the diagnostic message (TDD RED)`
+- [x] 4a GREEN: `feat(contracts): add the diagnostic message to device-protocol 0.2.0 (TDD GREEN)`
+- [x] 4b RED: `test(companion): add failing test cases for the read-only full snapshot (TDD RED)`
 - [ ] 4b GREEN: `feat(companion): read a full snapshot through a read-only Live API wrapper (TDD GREEN)`

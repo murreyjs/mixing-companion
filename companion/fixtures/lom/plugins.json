@@ -1,0 +1,252 @@
+{
+  "live_app": {
+    "id": 24,
+    "$versions": [
+      11,
+      3,
+      43
+    ]
+  },
+  "live_set": {
+    "id": 1,
+    "tempo": 120.0,
+    "signature_numerator": 4,
+    "signature_denominator": 4,
+    "loop": 0,
+    "loop_start": 0.0,
+    "loop_length": 16.0,
+    "tracks": [
+      {
+        "id": 2,
+        "name": "Synth Bus",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 3,
+          "volume": {
+            "id": 4,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 5,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": []
+        },
+        "devices": [
+          {
+            "id": 6,
+            "class_name": "PluginDevice",
+            "class_display_name": "FabFilter Pro-Q 3",
+            "name": "FabFilter Pro-Q 3",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 7,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 8,
+                "name": "Band 1 Frequency",
+                "value": 0.42,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.42": "120.5 Hz"
+                }
+              },
+              {
+                "id": 9,
+                "name": "Band 1 Gain",
+                "value": 0.5,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.5": "0.00 dB"
+                }
+              }
+            ]
+          },
+          {
+            "id": 10,
+            "class_name": "PluginDevice",
+            "class_display_name": "FabFilter Pro-Q 3",
+            "name": "FabFilter Pro-Q 3",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 11,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              }
+            ]
+          },
+          {
+            "id": 12,
+            "class_name": "AuPluginDevice",
+            "class_display_name": "AUGraphicEQ",
+            "name": "AUGraphicEQ",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 13,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 14,
+                "name": "32 Hz",
+                "value": 0.5,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.5": "0.0 dB"
+                }
+              }
+            ]
+          },
+          {
+            "id": 15,
+            "class_name": "MxDeviceAudioEffect",
+            "class_display_name": "Envelope Follower",
+            "name": "Envelope Follower",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 16,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 17,
+                "name": "Rise",
+                "value": 0.1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.1": "10.0 ms"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "return_tracks": [],
+    "master_track": {
+      "id": 18,
+      "name": "Master",
+      "mixer_device": {
+        "id": 19,
+        "volume": {
+          "id": 20,
+          "name": "Master Volume",
+          "value": 0.85,
+          "min": 0.0,
+          "max": 1.0,
+          "is_quantized": 0,
+          "$display": {
+            "0.85": "0.0 dB"
+          }
+        },
+        "panning": {
+          "id": 21,
+          "name": "Master Pan",
+          "value": 0.0,
+          "min": -1.0,
+          "max": 1.0,
+          "is_quantized": 0,
+          "$display": {
+            "0": "C"
+          }
+        },
+        "sends": []
+      },
+      "devices": [
+        {
+          "id": 22,
+          "class_name": "MxDeviceAudioEffect",
+          "class_display_name": "Mixing Companion",
+          "name": "Mixing Companion",
+          "type": 1,
+          "latency_in_samples": 0,
+          "can_have_chains": 0,
+          "parameters": [
+            {
+              "id": 23,
+              "name": "Device On",
+              "value": 1,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 1,
+              "$display": {
+                "1": "On"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

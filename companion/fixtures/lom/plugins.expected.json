@@ -1,0 +1,204 @@
+{
+  "schema_version": "0.2.0",
+  "set": {
+    "tempo": 120.0,
+    "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+    },
+    "loop": {
+      "enabled": false,
+      "start_beats": 0.0,
+      "length_beats": 16.0
+    }
+  },
+  "tracks": [
+    {
+      "track_ref": {
+        "lom_id": 2,
+        "index": 0,
+        "name": "Synth Bus"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0.0,
+          "max": 1.0,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0.0,
+          "display": "C",
+          "min": -1.0,
+          "max": 1.0,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "PluginDevice",
+          "name": "FabFilter Pro-Q 3",
+          "device_type": "vst3",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": true
+            },
+            {
+              "name": "Band 1 Frequency",
+              "value": 0.42,
+              "display": "120.5 Hz",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": false
+            },
+            {
+              "name": "Band 1 Gain",
+              "value": 0.5,
+              "display": "0.00 dB",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": false
+            }
+          ]
+        },
+        {
+          "class_name": "PluginDevice",
+          "name": "FabFilter Pro-Q 3",
+          "device_type": "vst3",
+          "chain_index": 1,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": true
+            }
+          ]
+        },
+        {
+          "class_name": "AuPluginDevice",
+          "name": "AUGraphicEQ",
+          "device_type": "au",
+          "chain_index": 2,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": true
+            },
+            {
+              "name": "32 Hz",
+              "value": 0.5,
+              "display": "0.0 dB",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": false
+            }
+          ]
+        },
+        {
+          "class_name": "MxDeviceAudioEffect",
+          "name": "Envelope Follower",
+          "device_type": "max_for_live",
+          "chain_index": 3,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": true
+            },
+            {
+              "name": "Rise",
+              "value": 0.1,
+              "display": "10.0 ms",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 18,
+        "index": 0,
+        "name": "Master"
+      },
+      "kind": "master",
+      "output_routing": {
+        "type": "",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Master Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0.0,
+          "max": 1.0,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Master Pan",
+          "value": 0.0,
+          "display": "C",
+          "min": -1.0,
+          "max": 1.0,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "MxDeviceAudioEffect",
+          "name": "Mixing Companion",
+          "device_type": "max_for_live",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

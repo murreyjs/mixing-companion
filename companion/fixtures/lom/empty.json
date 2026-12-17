@@ -1,0 +1,75 @@
+{
+  "live_app": {
+    "id": 8,
+    "$versions": [
+      11,
+      3,
+      43
+    ]
+  },
+  "live_set": {
+    "id": 1,
+    "tempo": 120.0,
+    "signature_numerator": 4,
+    "signature_denominator": 4,
+    "loop": 0,
+    "loop_start": 0.0,
+    "loop_length": 16.0,
+    "tracks": [],
+    "return_tracks": [],
+    "master_track": {
+      "id": 2,
+      "name": "Master",
+      "mixer_device": {
+        "id": 3,
+        "volume": {
+          "id": 4,
+          "name": "Master Volume",
+          "value": 0.85,
+          "min": 0.0,
+          "max": 1.0,
+          "is_quantized": 0,
+          "$display": {
+            "0.85": "0.0 dB"
+          }
+        },
+        "panning": {
+          "id": 5,
+          "name": "Master Pan",
+          "value": 0.0,
+          "min": -1.0,
+          "max": 1.0,
+          "is_quantized": 0,
+          "$display": {
+            "0": "C"
+          }
+        },
+        "sends": []
+      },
+      "devices": [
+        {
+          "id": 6,
+          "class_name": "MxDeviceAudioEffect",
+          "class_display_name": "Mixing Companion",
+          "name": "Mixing Companion",
+          "type": 1,
+          "latency_in_samples": 0,
+          "can_have_chains": 0,
+          "parameters": [
+            {
+              "id": 7,
+              "name": "Device On",
+              "value": 1,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 1,
+              "$display": {
+                "1": "On"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

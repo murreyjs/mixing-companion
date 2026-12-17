@@ -1,0 +1,762 @@
+{
+  "live_app": {
+    "id": 72,
+    "$versions": [
+      11,
+      3,
+      43
+    ]
+  },
+  "live_set": {
+    "id": 1,
+    "tempo": 120.0,
+    "signature_numerator": 4,
+    "signature_denominator": 4,
+    "loop": 0,
+    "loop_start": 0.0,
+    "loop_length": 16.0,
+    "tracks": [
+      {
+        "id": 2,
+        "name": "Plain",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 3,
+          "volume": {
+            "id": 4,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 5,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": []
+        },
+        "devices": [
+          {
+            "id": 6,
+            "class_name": "PluginDevice",
+            "class_display_name": "MC Probe",
+            "name": "MC Probe",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 7,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 8,
+                "name": "Probe ID",
+                "value": 0.5382266640663147,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.5382266640663147": "564371"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "name": "After Comp",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 10,
+          "volume": {
+            "id": 11,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 12,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": []
+        },
+        "devices": [
+          {
+            "id": 13,
+            "class_name": "Compressor2",
+            "class_display_name": "Compressor",
+            "name": "Compressor",
+            "type": 1,
+            "latency_in_samples": 480,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 14,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 15,
+                "name": "Threshold",
+                "value": 0.85,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.85": "0.0 dB"
+                }
+              },
+              {
+                "id": 16,
+                "name": "Ratio",
+                "value": 0.75,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.75": "4.00 : 1"
+                }
+              }
+            ]
+          },
+          {
+            "id": 17,
+            "class_name": "PluginDevice",
+            "class_display_name": "MC Probe",
+            "name": "MC Probe",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 18,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 19,
+                "name": "Probe ID",
+                "value": 0.22348710894584656,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.22348710894584656": "234343"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 20,
+        "name": "In Rack",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 21,
+          "volume": {
+            "id": 22,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 23,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": []
+        },
+        "devices": [
+          {
+            "id": 24,
+            "class_name": "AudioEffectGroupDevice",
+            "class_display_name": "Audio Effect Rack",
+            "name": "Audio Effect Rack",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 1,
+            "parameters": [
+              {
+                "id": 25,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 26,
+                "name": "Macro 1",
+                "value": 0.0,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0": "0"
+                }
+              }
+            ],
+            "chains": [
+              {
+                "id": 27,
+                "name": "Chain 1",
+                "devices": [
+                  {
+                    "id": 28,
+                    "class_name": "Compressor2",
+                    "class_display_name": "Compressor",
+                    "name": "Compressor",
+                    "type": 1,
+                    "latency_in_samples": 480,
+                    "can_have_chains": 0,
+                    "parameters": [
+                      {
+                        "id": 29,
+                        "name": "Device On",
+                        "value": 1,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "is_quantized": 1,
+                        "$display": {
+                          "1": "On"
+                        }
+                      },
+                      {
+                        "id": 30,
+                        "name": "Threshold",
+                        "value": 0.85,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "is_quantized": 0,
+                        "$display": {
+                          "0.85": "0.0 dB"
+                        }
+                      },
+                      {
+                        "id": 31,
+                        "name": "Ratio",
+                        "value": 0.75,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "is_quantized": 0,
+                        "$display": {
+                          "0.75": "4.00 : 1"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": 32,
+                    "class_name": "PluginDevice",
+                    "class_display_name": "MC Probe",
+                    "name": "MC Probe",
+                    "type": 1,
+                    "latency_in_samples": 0,
+                    "can_have_chains": 0,
+                    "parameters": [
+                      {
+                        "id": 33,
+                        "name": "Device On",
+                        "value": 1,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "is_quantized": 1,
+                        "$display": {
+                          "1": "On"
+                        }
+                      },
+                      {
+                        "id": 34,
+                        "name": "Probe ID",
+                        "value": 0.75,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "is_quantized": 0,
+                        "$display": {
+                          "0.75": "786431"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 35,
+                "name": "Chain 2",
+                "devices": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 36,
+        "name": "After Rack",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 37,
+          "volume": {
+            "id": 38,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 39,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": []
+        },
+        "devices": [
+          {
+            "id": 40,
+            "class_name": "AudioEffectGroupDevice",
+            "class_display_name": "Audio Effect Rack",
+            "name": "Audio Effect Rack",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 1,
+            "parameters": [
+              {
+                "id": 41,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 42,
+                "name": "Macro 1",
+                "value": 0.0,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0": "0"
+                }
+              }
+            ],
+            "chains": [
+              {
+                "id": 43,
+                "name": "Chain 1",
+                "devices": [
+                  {
+                    "id": 44,
+                    "class_name": "Compressor2",
+                    "class_display_name": "Compressor",
+                    "name": "Compressor",
+                    "type": 1,
+                    "latency_in_samples": 480,
+                    "can_have_chains": 0,
+                    "parameters": [
+                      {
+                        "id": 45,
+                        "name": "Device On",
+                        "value": 1,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "is_quantized": 1,
+                        "$display": {
+                          "1": "On"
+                        }
+                      },
+                      {
+                        "id": 46,
+                        "name": "Threshold",
+                        "value": 0.85,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "is_quantized": 0,
+                        "$display": {
+                          "0.85": "0.0 dB"
+                        }
+                      },
+                      {
+                        "id": 47,
+                        "name": "Ratio",
+                        "value": 0.75,
+                        "min": 0.0,
+                        "max": 1.0,
+                        "is_quantized": 0,
+                        "$display": {
+                          "0.75": "4.00 : 1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": 48,
+                "name": "Chain 2",
+                "devices": []
+              }
+            ]
+          },
+          {
+            "id": 49,
+            "class_name": "PluginDevice",
+            "class_display_name": "MC Probe",
+            "name": "MC Probe",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 50,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 51,
+                "name": "Probe ID",
+                "value": 0.9843149185180664,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.9843149185180664": "1032128"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 52,
+        "name": "Dup A",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 53,
+          "volume": {
+            "id": 54,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 55,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": []
+        },
+        "devices": [
+          {
+            "id": 56,
+            "class_name": "PluginDevice",
+            "class_display_name": "MC Probe",
+            "name": "MC Probe",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 57,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 58,
+                "name": "Probe ID",
+                "value": 0.125,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.125": "131072"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 59,
+        "name": "Dup B",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 60,
+          "volume": {
+            "id": 61,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 62,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": []
+        },
+        "devices": [
+          {
+            "id": 63,
+            "class_name": "PluginDevice",
+            "class_display_name": "MC Probe",
+            "name": "MC Probe",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 64,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 65,
+                "name": "Probe ID",
+                "value": 0.125,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.125": "131072"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "return_tracks": [],
+    "master_track": {
+      "id": 66,
+      "name": "Master",
+      "mixer_device": {
+        "id": 67,
+        "volume": {
+          "id": 68,
+          "name": "Master Volume",
+          "value": 0.85,
+          "min": 0.0,
+          "max": 1.0,
+          "is_quantized": 0,
+          "$display": {
+            "0.85": "0.0 dB"
+          }
+        },
+        "panning": {
+          "id": 69,
+          "name": "Master Pan",
+          "value": 0.0,
+          "min": -1.0,
+          "max": 1.0,
+          "is_quantized": 0,
+          "$display": {
+            "0": "C"
+          }
+        },
+        "sends": []
+      },
+      "devices": [
+        {
+          "id": 70,
+          "class_name": "MxDeviceAudioEffect",
+          "class_display_name": "Mixing Companion",
+          "name": "Mixing Companion",
+          "type": 1,
+          "latency_in_samples": 0,
+          "can_have_chains": 0,
+          "parameters": [
+            {
+              "id": 71,
+              "name": "Device On",
+              "value": 1,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 1,
+              "$display": {
+                "1": "On"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

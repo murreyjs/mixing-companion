@@ -1,0 +1,686 @@
+{
+  "live_app": {
+    "id": 63,
+    "$versions": [
+      11,
+      3,
+      43
+    ]
+  },
+  "live_set": {
+    "id": 1,
+    "tempo": 85.0,
+    "signature_numerator": 3,
+    "signature_denominator": 4,
+    "loop": 1,
+    "loop_start": 16.0,
+    "loop_length": 8.0,
+    "tracks": [
+      {
+        "id": 2,
+        "name": "Drums",
+        "is_foldable": 1,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 3,
+          "volume": {
+            "id": 4,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 5,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": [
+            {
+              "id": 6,
+              "name": "A-Reverb",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            },
+            {
+              "id": 7,
+              "name": "B-Delay",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            }
+          ]
+        },
+        "devices": []
+      },
+      {
+        "id": 8,
+        "name": "Kick",
+        "is_foldable": 0,
+        "is_grouped": 1,
+        "group_track": [
+          "id",
+          2
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Drums\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 9,
+          "volume": {
+            "id": 10,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 11,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": [
+            {
+              "id": 12,
+              "name": "A-Reverb",
+              "value": 0.5,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0.5": "-12.0 dB"
+              }
+            },
+            {
+              "id": 13,
+              "name": "B-Delay",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            }
+          ]
+        },
+        "devices": [
+          {
+            "id": 14,
+            "class_name": "Eq8",
+            "class_display_name": "EQ Eight",
+            "name": "EQ Eight",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 15,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 16,
+                "name": "1 Frequency A",
+                "value": 0.25,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.25": "60.0 Hz"
+                }
+              },
+              {
+                "id": 17,
+                "name": "1 Gain A",
+                "value": 0.5,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.5": "0.00 dB"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 18,
+        "name": "Snare",
+        "is_foldable": 0,
+        "is_grouped": 1,
+        "group_track": [
+          "id",
+          2
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 1,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Drums\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 19,
+          "volume": {
+            "id": 20,
+            "name": "Track Volume",
+            "value": 0.7,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.7": "-6.0 dB"
+            }
+          },
+          "panning": {
+            "id": 21,
+            "name": "Track Panning",
+            "value": -0.2,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "-0.2": "10L"
+            }
+          },
+          "sends": [
+            {
+              "id": 22,
+              "name": "A-Reverb",
+              "value": 0.3,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0.3": "-24.0 dB"
+              }
+            },
+            {
+              "id": 23,
+              "name": "B-Delay",
+              "value": 0.4,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0.4": "-18.0 dB"
+              }
+            }
+          ]
+        },
+        "devices": []
+      },
+      {
+        "id": 24,
+        "name": "Keys",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 1,
+        "has_audio_input": 0,
+        "mute": 0,
+        "solo": 1,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 25,
+          "volume": {
+            "id": 26,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 27,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": [
+            {
+              "id": 28,
+              "name": "A-Reverb",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            },
+            {
+              "id": 29,
+              "name": "B-Delay",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            }
+          ]
+        },
+        "devices": [
+          {
+            "id": 30,
+            "class_name": "OriginalSimpler",
+            "class_display_name": "Simpler",
+            "name": "Simpler",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 31,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 32,
+                "name": "Volume",
+                "value": 0.6,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.6": "-6.0 dB"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 33,
+        "name": "Sub",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 1,
+        "has_audio_input": 0,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"No Output\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 34,
+          "volume": {
+            "id": 35,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 36,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": [
+            {
+              "id": 37,
+              "name": "A-Reverb",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            },
+            {
+              "id": 38,
+              "name": "B-Delay",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            }
+          ]
+        },
+        "devices": []
+      }
+    ],
+    "return_tracks": [
+      {
+        "id": 39,
+        "name": "A-Reverb",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 40,
+          "volume": {
+            "id": 41,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 42,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": [
+            {
+              "id": 43,
+              "name": "A-Reverb",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            },
+            {
+              "id": 44,
+              "name": "B-Delay",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            }
+          ]
+        },
+        "devices": [
+          {
+            "id": 45,
+            "class_name": "Reverb",
+            "class_display_name": "Reverb",
+            "name": "Reverb",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 46,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 47,
+                "name": "Dry/Wet",
+                "value": 1.0,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "1": "100 %"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": 48,
+        "name": "B-Delay",
+        "is_foldable": 0,
+        "is_grouped": 0,
+        "group_track": [
+          "id",
+          0
+        ],
+        "has_midi_input": 0,
+        "has_audio_input": 1,
+        "mute": 0,
+        "solo": 0,
+        "output_routing_type": "{\"output_routing_type\": {\"display_name\": \"Master\", \"identifier\": 0}}",
+        "output_routing_channel": "{\"output_routing_channel\": {\"display_name\": \"\", \"identifier\": 0}}",
+        "mixer_device": {
+          "id": 49,
+          "volume": {
+            "id": 50,
+            "name": "Track Volume",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0.85": "0.0 dB"
+            }
+          },
+          "panning": {
+            "id": 51,
+            "name": "Track Panning",
+            "value": 0.0,
+            "min": -1.0,
+            "max": 1.0,
+            "is_quantized": 0,
+            "$display": {
+              "0": "C"
+            }
+          },
+          "sends": [
+            {
+              "id": 52,
+              "name": "A-Reverb",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            },
+            {
+              "id": 53,
+              "name": "B-Delay",
+              "value": 0.0,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 0,
+              "$display": {
+                "0": "-inf dB"
+              }
+            }
+          ]
+        },
+        "devices": [
+          {
+            "id": 54,
+            "class_name": "Delay",
+            "class_display_name": "Delay",
+            "name": "Delay",
+            "type": 1,
+            "latency_in_samples": 0,
+            "can_have_chains": 0,
+            "parameters": [
+              {
+                "id": 55,
+                "name": "Device On",
+                "value": 1,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 1,
+                "$display": {
+                  "1": "On"
+                }
+              },
+              {
+                "id": 56,
+                "name": "Feedback",
+                "value": 0.5,
+                "min": 0.0,
+                "max": 1.0,
+                "is_quantized": 0,
+                "$display": {
+                  "0.5": "50 %"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "master_track": {
+      "id": 57,
+      "name": "Master",
+      "mixer_device": {
+        "id": 58,
+        "volume": {
+          "id": 59,
+          "name": "Master Volume",
+          "value": 0.85,
+          "min": 0.0,
+          "max": 1.0,
+          "is_quantized": 0,
+          "$display": {
+            "0.85": "0.0 dB"
+          }
+        },
+        "panning": {
+          "id": 60,
+          "name": "Master Pan",
+          "value": 0.0,
+          "min": -1.0,
+          "max": 1.0,
+          "is_quantized": 0,
+          "$display": {
+            "0": "C"
+          }
+        },
+        "sends": []
+      },
+      "devices": [
+        {
+          "id": 61,
+          "class_name": "MxDeviceAudioEffect",
+          "class_display_name": "Mixing Companion",
+          "name": "Mixing Companion",
+          "type": 1,
+          "latency_in_samples": 0,
+          "can_have_chains": 0,
+          "parameters": [
+            {
+              "id": 62,
+              "name": "Device On",
+              "value": 1,
+              "min": 0.0,
+              "max": 1.0,
+              "is_quantized": 1,
+              "$display": {
+                "1": "On"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
