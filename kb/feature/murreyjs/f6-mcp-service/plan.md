@@ -324,14 +324,30 @@ Approved by the developer with the RED and GREEN reviews on 2026-12-14 and 2026-
 
 ### Success Criteria
 
-- [ ] The docs are written and `check-md` passes on them.
-- [ ] Every goals.md Success Criterion holds when checked locally.
-- [ ] The developer's advice conversation is recorded in this phase's outcome. (Developer time.)
+- [x] The docs are written and `check-md` passes on them.
+- [x] Every goals.md Success Criterion holds when checked locally.
+- [x] The developer's advice conversation is recorded in this phase's outcome. (Developer time.)
 
 ### Explicitly Deferred
 
 - A green CI run (F1 Decision 15).
 - An advice-quality baseline (F10).
+
+### Outcome (2026-12-16)
+
+- **Docs.** `docs/mcp.md` is new. `docs/contracts/README.md`, `docs/README.md`, the analyzer README and `docs/IMPLEMENTATION.md` (§3 F6, §6 Q6, Q7, Q8, Q9 and Q13) are updated. `check-md` passes on all of them.
+- **Local checks, after the F5 merge:**
+  - Analyzer: pytest 1325 passed, 1 skipped, 5 xfailed (F5's masking cases), coverage 99.42% against the 98.80% baseline. ruff, ruff format and pyright strict are clean.
+  - Contracts and tools: `tests/contracts/run.sh` (Python, TypeScript, C++), `tools/codegen.sh --check`, `tools/check_third_party.py` and `tools/inspect_mcp.sh` pass.
+  - Companion: build, typecheck, lint, the ES5 check and 236 tests pass.
+- **Claude Code over HTTP.** `claude mcp add --transport http mixcompanion-http http://127.0.0.1:47801/mcp` connected. The URL needs no shim.
+- **Claude Desktop isn't tried by hand.** The developer has no Claude Desktop install. Its config in `docs/mcp.md` follows its docs (Decision 1), and the shim it launches is the one Claude Code ran.
+- **Advice conversation (Claude Code, through the shim):**
+  - **Setup.** Claude Code launched `mixcompanion mcp`, which showed 4 tools and 1 prompt. The developer ran the `advice_rules` prompt (`/mcp__mixcompanion__advice_rules`) and asked about report `0f6a1b2c-…` (the F6 fixture loaded into the store): "the low end feels muddy and the drums don't punch through".
+  - **Behaviour.** The model fetched the report and read the goal as measurable targets. It noted the mud target was already in `goal_targets` and asked the developer to confirm the punch targets. It called `validate_suggestions` with all three suggestions before showing any, and all three were accepted: Bass EQ Eight `1 Gain A` to −4 dB (`f1`), Kick mixer volume +2 dB (`f3`), and Drum Bus Glue Compressor `Threshold` to −8 dB (`f5`, `f2`). It showed only those three, each citing its findings, and reported the `range_unchecked` note on the Kick fader. It never claimed to have heard the mix, and it flagged the placeholder status and the Bass capture's dropped frames.
+  - **Finding for F7 (§6 Q7).** No MCP tool shows the model the snapshot's devices and parameters. The model got them by reading `analyzer/tests/fixtures/f6/snapshot.json` from the repo, which only worked because Claude Code ran inside it. In Claude Desktop it would have to guess names and learn them from rejections. F7's `snapshot` tool should also serve a stored report's snapshot.
+  - **Finding for F10.** On the unchecked fader range, the model added "+2 dB is well within the fader's travel", a claim the validator didn't check.
+  - **Fixture data.** The model also noticed the fixture's illustrative values disagree: the Drum Bus summary copies the Kick's, and `f5`'s value isn't the summary's strength. That isn't a defect.
 
 ---
 
