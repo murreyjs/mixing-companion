@@ -345,6 +345,17 @@ F5 will probably change findings or move band energies to `detail`, and bump the
 
 F6 lands its bump in Phase 1, and F6's change to the mix report is one optional field. Whichever branch merges second rebases, takes the next minor version, merges the schema JSON by hand (both are additive) and reruns `tools/codegen.sh`. It never hand-merges `generated/`. If F5 merges before Phase 1 starts, F6 rebases first.
 
+#### F5 merge on 2026-12-16
+
+F5 merged first (`9c52bfe`), and F6 merged `main` in (`e5be715`) rather than rebasing its 32 commits:
+
+- **Versions.** F5 keeps mix report 0.3.0 (third-octave and region energies in `detail`, empty `summary.band_energies` by default). F6's `goal_targets` moved to 0.4.0, and the F6 fixtures and analyzer write 0.4.0.
+- **`build_report`.** F5's signature (`gains_db`, `reference: ReferenceSummary`, `masking`) plus F6's `goal_targets`. F6's own `meta.reference` wiring is gone: F5's reference relation fills it.
+- **The mix.** F5's rule, by the developer's choice: goals.md Decision 5 has the dated change. `report.mix.mix_audio` gives the service the same mix the report uses.
+- **`set_reference`.** Built with F5's `set_reference_output`. A `section` is measured with the new `measure_reference_audio`.
+- **Default report.** `report.build.summary_report` turns a stored full report into the default one (empty summary band energies, first 12 findings), so `analyze_files` matches `mixcompanion analyze` again.
+- **Masking** stays off (`build_report`'s default). F5b owns it.
+
 ### Claude Desktop transport
 
 Desktop's support for local servers may have changed since the docs were written.
