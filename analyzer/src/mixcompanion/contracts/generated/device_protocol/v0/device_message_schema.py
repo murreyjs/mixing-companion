@@ -8,6 +8,7 @@ from pydantic import Field, RootModel
 
 from . import (
     ack_schema,
+    diagnostic_schema,
     error_schema,
     hello_schema,
     probe_map_schema,
@@ -26,6 +27,7 @@ class DeviceMessage(
         | probe_map_schema.ProbeMapMessage
         | ack_schema.AckMessage
         | error_schema.ErrorMessage
+        | diagnostic_schema.DiagnosticMessage
     ]
 ):
     root: Annotated[
@@ -35,7 +37,8 @@ class DeviceMessage(
         | transport_state_schema.TransportStateMessage
         | probe_map_schema.ProbeMapMessage
         | ack_schema.AckMessage
-        | error_schema.ErrorMessage,
+        | error_schema.ErrorMessage
+        | diagnostic_schema.DiagnosticMessage,
         Field(discriminator="type", title="DeviceMessage"),
     ]
     """

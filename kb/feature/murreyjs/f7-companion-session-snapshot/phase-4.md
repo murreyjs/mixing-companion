@@ -23,7 +23,7 @@ Two TDD cycles, so each GREEN stays reviewable:
 
 ### Key Technical Decisions
 
-- **`diagnostic` fields:** `code` matches `^D[0-9]+\.[a-z0-9_]+$`, and `decision` is the decision's number. `observed` and `limit` are a number or a string, since a class name or a version is a string. `first_seen` and `last_seen` are RFC 3339 times from the device's clock.
+- **`diagnostic` fields:** `code` matches `^D[0-9]+\.[a-z0-9_]+$`, and `decision` is the decision's number. `observed` and `limit` are a number or a string, since a class name or a version is a string. The schema says so with `anyOf`, because Ajv's strict mode rejects a type list. `first_seen` and `last_seen` are RFC 3339 UTC times from the device's clock, to the second: the Python model writes fractions back as microseconds, so a millisecond time wouldn't round-trip byte for byte, and the one-a-minute limit doesn't need them.
 - **Stubs in RED:** the 4b tests import modules that must exist for `tsc` to compile. The RED commit adds them with their final signatures, each throwing "not implemented", so the tests fail on behavior, not on compiling.
 
 ## Testing

@@ -29,7 +29,7 @@ The service → device direction holds only the commands IMPLEMENTATION.md §4.3
 | Mix report | 0.1.0 | First version (F2). |
 | Mix report | 0.2.0 | Adds the optional `transients.strength_db`, the median attack-to-sustain ratio in dB ([measurements](../measurements.md#transients)). The analyzer writes 0.2.0 from F4. |
 | Snapshot | 0.2.0 | Adds the optional `Device.latency_samples`, the Live API's `latency_in_samples`. Offline snapshots leave it out. The companion writes 0.2.0 from F7. |
-| Device protocol | 0.2.0 | `probe_map` entries add `probe_tag`, `chain_index` and `latency_offset_samples`, and `probe_instance_id` becomes optional: an entry needs it or `probe_tag`. The companion writes 0.2.0 from F7. |
+| Device protocol | 0.2.0 | `probe_map` entries add `probe_tag`, `chain_index` and `latency_offset_samples`, and `probe_instance_id` becomes optional: an entry needs it or `probe_tag`. Adds the `diagnostic` message (device to service), which reports a failed assumption check. The companion writes 0.2.0 from F7. |
 
 - **Exception, device protocol 0.2.0 (F7):** making `probe_instance_id` optional relaxes a required field, which is breaking in general. It is a minor bump rather than a `v1/` folder because no producer of `probe_map` existed before F7 and every consumer lives in this repo. The device can read only a probe's tag, never its UUID, so it couldn't fill the 0.1.0 field.
 - The tag-or-UUID rule is written as `if`/`then` rather than `anyOf`, so codegen keeps one entry type in each language. Pydantic and the TypeScript types don't enforce it; schema validation does.

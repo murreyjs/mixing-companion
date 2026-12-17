@@ -28,6 +28,9 @@
     },
     {
       "$ref": "error.schema.json"
+    },
+    {
+      "$ref": "diagnostic.schema.json"
     }
   ]
 }

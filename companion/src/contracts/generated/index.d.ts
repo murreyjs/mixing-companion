@@ -1,6 +1,7 @@
 // Generated from schemas/ by tools/codegen.sh. Do not edit.
 export type { AckMessage } from "./device-protocol/v0/ack.schema";
 export type { DeviceMessage } from "./device-protocol/v0/device-message.schema";
+export type { DiagnosticMessage } from "./device-protocol/v0/diagnostic.schema";
 export type { ErrorMessage } from "./device-protocol/v0/error.schema";
 export type { HelloMessage } from "./device-protocol/v0/hello.schema";
 export type { JsonPatch } from "./device-protocol/v0/json-patch.schema";

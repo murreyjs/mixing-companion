@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mixcompanion.invalid/schemas/device-protocol/v0/diagnostic.schema.json",
+  "title": "DiagnosticMessage",
+  "description": "Device to service. An assumption check failed; the device carries on. Sent the first time a code fires, then at most once a minute with the updated count. Added in 0.2.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "type",
+    "code",
+    "decision",
+    "severity",
+    "observed",
+    "limit",
+    "count",
+    "first_seen",
+    "last_seen"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "description": "Message type.",
+      "const": "diagnostic"
+    },
+    "code": {
+      "description": "Check code: D, the decision's number, a dot and a name, such as \"D8.snapshot_large\".",
+      "type": "string",
+      "pattern": "^D[0-9]+\\.[a-z0-9_]+$"
+    },
+    "decision": {
+      "description": "Number of the design decision the check guards.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "severity": {
+      "description": "info: worth knowing, nothing is wrong yet. warn: a limit the design relies on was broken.",
+      "type": "string",
+      "enum": ["info", "warn"]
+    },
+    "observed": {
+      "description": "What the device saw, such as a size in bytes or a class name.",
+      "anyOf": [{ "type": "number" }, { "type": "string" }]
+    },
+    "limit": {
+      "description": "The limit or expected value the check compares against.",
+      "anyOf": [{ "type": "number" }, { "type": "string" }]
+    },
+    "detail": {
+      "description": "Where it happened or other context, in plain text.",
+      "type": "string"
+    },
+    "count": {
+      "description": "How many times the code has fired this session.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "first_seen": {
+      "description": "When the code first fired this session, in UTC to the second.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_seen": {
+      "description": "When the code last fired, in UTC to the second.",
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

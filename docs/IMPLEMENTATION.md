@@ -211,7 +211,7 @@ All four are versioned (`schema_version`, semver). Additive changes are minor ve
 ### 4.3 Device ↔ service messages (`schemas/device-protocol`, `schemas/snapshot`)
 
 - **Transport:** WebSocket on localhost, JSON, every request with a `correlation_id`.
-- **Device → service:** `hello` (device version, Live and Max versions), `snapshot` (full), `snapshot_patch` (RFC 6902 JSON Patch), `transport_state` (playing, loop start/length, song time), `probe_map` (probe instance id → track ref), `ack` / `error`.
+- **Device → service:** `hello` (device version, Live and Max versions), `snapshot` (full), `snapshot_patch` (RFC 6902 JSON Patch), `transport_state` (playing, loop start/length, song time), `probe_map` (probe instance id → track ref), `ack` / `error`, and `diagnostic` (an assumption check that failed, with its count; added in 0.2.0 by F7 Decision 15).
 - **Service → device:** `request_snapshot`, `set_loop {start_beats, length_beats}`, `play`, `stop`, `status` (text for the device UI: "listening", "report ready"). Nothing else; the device rejects unknown commands.
 - **Snapshot shape:** set (tempo, time signature, loop), `tracks[]` with `track_ref` (LOM id + index + name; LOM ids don't survive reloading the set), kind (`audio | midi | group | return | master`), group parent, output routing, sends, mixer (volume, pan, mute, solo), and `devices[]` (class name, display name, built-in or plug-in and format, chain index, `parameters[]` with name, value, display string, min, max, quantized flag).
 
