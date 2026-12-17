@@ -1,0 +1,12 @@
+{
+  "schema_version": "0.2.0",
+  "type": "diagnostic",
+  "code": "D8.snapshot_large",
+  "decision": 8,
+  "severity": "warn",
+  "observed": true,
+  "limit": 1048576,
+  "count": 1,
+  "first_seen": "2026-12-16T14:03:11.250Z",
+  "last_seen": "2026-12-16T14:03:11.250Z"
+}

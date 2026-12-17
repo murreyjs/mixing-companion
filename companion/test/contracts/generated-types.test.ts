@@ -4,7 +4,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ProbeMapMessage, ServiceMessage, Snapshot, TrackRef } from "../../src/contracts";
+import type {
+  DeviceMessage,
+  DiagnosticMessage,
+  ProbeMapMessage,
+  ServiceMessage,
+  Snapshot,
+  TrackRef,
+} from "../../src/contracts";
 
 test("generated snapshot types describe a minimal snapshot", () => {
   const master: TrackRef = { lom_id: 3, index: 0, name: "Master" };
@@ -86,4 +93,23 @@ test("generated probe_map entries accept a tag without a probe instance id", () 
     latency_offset_samples: 480,
   };
   assert.equal(entry.latency_offset_samples, 480);
+});
+
+// Device protocol 0.2.0: the device reports a broken assumption as a diagnostic
+// (F7 goals.md Decision 15).
+test("generated diagnostic messages carry a code, its limit and its counts", () => {
+  const message: DiagnosticMessage = {
+    schema_version: "0.2.0",
+    type: "diagnostic",
+    code: "D6.unknown_class",
+    decision: 6,
+    severity: "warn",
+    observed: "HybridReverb",
+    limit: "known built-in, plug-in and Max for Live classes",
+    count: 1,
+    first_seen: "2026-12-16T14:03:11.250Z",
+    last_seen: "2026-12-16T14:03:11.250Z",
+  };
+  const any: DeviceMessage = message;
+  assert.equal(any.type, "diagnostic");
 });

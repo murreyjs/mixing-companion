@@ -1,0 +1,38 @@
+# Phase 4: Read-only Wrapper, Fake LOM and Full Snapshot
+
+**Author:** Joseph Murrey<br>
+**Date Started:** 2026-12-16<br>
+**Status:** in progress
+
+---
+
+## Phase Overview
+
+`src/lom/` reads a full snapshot that validates against snapshot 0.2.0, from fake LOM trees under Node. The plan's Phase 4 section is the spec. This document only splits it into reviewable steps.
+
+## Goals
+
+- The steps below, each with its own RED and GREEN commit.
+
+## Approach
+
+Two TDD cycles, so each GREEN stays reviewable:
+
+1. **4a, the `diagnostic` contract.** Fixtures and a generated-type test first (RED), then `diagnostic.schema.json`, its place in `device-message`, and codegen (GREEN). §4.3 of `docs/IMPLEMENTATION.md` gets the new message in a doc commit.
+2. **4b, the reader.** The Live API interface, the read-only wrapper, the fake LiveAPI, the fake trees and expected snapshots, the sliced reader, `src/lom/diagnostics.ts` and the `main.ts` entry point. Tests first (RED, with the fakes and fixtures, against `src/lom/` stubs that throw), then the code (GREEN).
+
+### Key Technical Decisions
+
+- **`diagnostic` fields:** `code` matches `^D[0-9]+\.[a-z0-9_]+$`, and `decision` is the decision's number. `observed` and `limit` are a number or a string, since a class name or a version is a string. `first_seen` and `last_seen` are RFC 3339 times from the device's clock.
+- **Stubs in RED:** the 4b tests import modules that must exist for `tsc` to compile. The RED commit adds them with their final signatures, each throwing "not implemented", so the tests fail on behavior, not on compiling.
+
+## Testing
+
+See the plan's Phase 4 Testing section.
+
+## Commits
+
+- [ ] 4a RED: `test(contracts): add failing test cases for the diagnostic message (TDD RED)`
+- [ ] 4a GREEN: `feat(contracts): add the diagnostic message to device-protocol 0.2.0 (TDD GREEN)`
+- [ ] 4b RED: `test(companion): add failing test cases for the read-only full snapshot (TDD RED)`
+- [ ] 4b GREEN: `feat(companion): read a full snapshot through a read-only Live API wrapper (TDD GREEN)`

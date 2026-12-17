@@ -1,0 +1,34 @@
+{
+  "bad-severity.json": {
+    "pointer": "/severity",
+    "reason": "severity is info or warn"
+  },
+  "bad-code.json": {
+    "pointer": "/code",
+    "reason": "a code is D<decision>.<name>"
+  },
+  "count-zero.json": {
+    "pointer": "/count",
+    "reason": "a diagnostic is sent only after its code fires"
+  },
+  "decision-zero.json": {
+    "pointer": "/decision",
+    "reason": "decisions are numbered from 1"
+  },
+  "observed-bool.json": {
+    "pointer": "/observed",
+    "reason": "observed is a number or a string"
+  },
+  "bad-time.json": {
+    "pointer": "/last_seen",
+    "reason": "times are RFC 3339 date-times"
+  },
+  "missing-limit.json": {
+    "pointer": "",
+    "reason": "limit is required"
+  },
+  "extra-field.json": {
+    "pointer": "",
+    "reason": "no fields beyond the schema"
+  }
+}

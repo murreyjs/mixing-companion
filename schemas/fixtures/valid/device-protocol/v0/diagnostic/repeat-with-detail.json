@@ -1,0 +1,13 @@
+{
+  "schema_version": "0.2.0",
+  "type": "diagnostic",
+  "code": "D6.unknown_class",
+  "decision": 6,
+  "severity": "warn",
+  "observed": "HybridReverb",
+  "limit": "known built-in, plug-in and Max for Live classes",
+  "detail": "tracks/2/devices/0, reported as builtin",
+  "count": 3,
+  "first_seen": "2026-12-16T14:03:11.250Z",
+  "last_seen": "2026-12-16T14:05:42.900Z"
+}
