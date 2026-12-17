@@ -40,6 +40,8 @@ from tests.schemas import ID_BASE, REPO_ROOT, schema_errors
 GOLDEN_AUDIO = sorted((REPO_ROOT / "tests/golden/audio").glob("*.wav"))
 F6 = Path(__file__).resolve().parents[1] / "fixtures" / "f6"
 RATE = 48_000
+ROUNDING = 0.01
+"""Reports and `set_reference` round dB and LUFS to 0.01 (F5 Decision 13)."""
 MCP = f"{ID_BASE}mcp/v0/"
 GOAL_TARGETS: list[dict[str, Any]] = [
     {
@@ -111,7 +113,7 @@ def test_analyze_files_validates_against_the_output_schema(
 ) -> None:
     report, _ = golden
     assert schema_errors(f"{MCP}analyze-files-output.schema.json", report) == []
-    assert report["schema_version"] == "0.3.0"
+    assert report["schema_version"] == "0.4.0"
 
 
 def test_analyze_files_matches_the_cli(golden: tuple[dict[str, Any], dict[str, Any]]) -> None:
@@ -223,7 +225,7 @@ def test_set_reference_before_any_report_has_zero_gain(service: Service, tmp_pat
     assert schema_errors(f"{MCP}set-reference-output.schema.json", data) == []
     assert output.path == str(ref)
     assert output.loudness_match_gain_db == 0.0
-    assert output.integrated_lufs == pytest.approx(_lufs(read_audio(ref)))
+    assert output.integrated_lufs == pytest.approx(_lufs(read_audio(ref)), abs=ROUNDING)
     assert output.crest_db is not None
     assert output.width == pytest.approx(0.0)
     assert len(output.band_energies) > 0
@@ -237,7 +239,9 @@ def test_set_reference_gain_matches_the_master(service: Service, tmp_path: Path)
     assert master is not None
     ref = _write(tmp_path / "ref.wav", 2.0, gain=0.1)
     output = service.set_reference(SetReferenceInput(path=str(ref)))
-    assert output.loudness_match_gain_db == pytest.approx(master - _lufs(read_audio(ref)))
+    assert output.loudness_match_gain_db == pytest.approx(
+        master - _lufs(read_audio(ref)), abs=ROUNDING
+    )
 
 
 def test_set_reference_gain_without_a_master_uses_the_summed_tracks(
@@ -250,22 +254,26 @@ def test_set_reference_gain_without_a_master_uses_the_summed_tracks(
     mix = Audio(audios[0].samples + audios[1].samples, RATE)
     ref = _write(tmp_path / "ref.wav", 2.0, gain=0.1)
     output = service.set_reference(SetReferenceInput(path=str(ref)))
-    assert output.loudness_match_gain_db == pytest.approx(_lufs(mix) - _lufs(read_audio(ref)))
+    assert output.loudness_match_gain_db == pytest.approx(
+        _lufs(mix) - _lufs(read_audio(ref)), abs=ROUNDING
+    )
 
 
-def test_set_reference_sums_only_tracks_routed_to_master(service: Service, tmp_path: Path) -> None:
-    """In the F6 snapshot, Kick goes to Drum Bus, so the mix is Drum Bus + Bass."""
+def test_set_reference_sums_every_track_without_a_master(service: Service, tmp_path: Path) -> None:
+    """F5 Decision 1: without a master the mix is every track summed, whatever its routing. In the
+    F6 snapshot Kick goes to Drum Bus, and it's still counted (F6 goals.md Decision 5, Dec 16)."""
     kick = _write(tmp_path / "Kick.wav", 2.0, freq=60.0, gain=0.8)
     bass = _write(tmp_path / "Bass.wav", 2.0, freq=110.0)
     bus = _write(tmp_path / "Drum Bus.wav", 2.0, freq=250.0)
     _analyze(
         service, paths=[str(kick), str(bass), str(bus)], snapshot_path=str(F6 / "snapshot.json")
     )
-    audios = read_set([bass, bus]).audios
-    mix = Audio(audios[0].samples + audios[1].samples, RATE)
+    audios = read_set([kick, bass, bus]).audios
+    mix = Audio(audios[0].samples + audios[1].samples + audios[2].samples, RATE)
     ref = _write(tmp_path / "ref.wav", 2.0, gain=0.1)
     output = service.set_reference(SetReferenceInput(path=str(ref)))
-    assert output.loudness_match_gain_db == pytest.approx(_lufs(mix) - _lufs(read_audio(ref)))
+    expected = _lufs(mix) - _lufs(read_audio(ref))
+    assert output.loudness_match_gain_db == pytest.approx(expected, abs=ROUNDING)
 
 
 def test_set_reference_section_measures_only_that_part(service: Service, tmp_path: Path) -> None:
@@ -313,7 +321,7 @@ def test_the_next_report_records_the_reference(service: Service, tmp_path: Path)
     assert report.meta.reference is not None
     assert report.meta.reference.path == str(ref)
     assert report.meta.reference.loudness_match_gain_db == pytest.approx(
-        master - _lufs(read_audio(ref))
+        master - _lufs(read_audio(ref)), abs=ROUNDING
     )
     stored = service.store.get(report.meta.report_id)
     assert stored.inputs.reference is not None

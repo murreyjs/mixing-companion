@@ -15,6 +15,11 @@ F5 (masking, reference deltas) and F11 (feature frames) import it rather than co
   center reads -3.01 dB. Leading silence lowers every band by the length ratio, as for RMS
   (Decision 4). `energy_db` is None when the band has no filter, the audio is empty, or the mean
   square is below `SILENCE_MEAN_SQUARE` (-200 dBFS).
+- **Blocks (F5 Decision 5):** the same filtered signal also gives a mean square per block of
+  `round(rate·HOP_SECONDS)` frames (the 100 ms loudness hop), pooled over the block's frames and
+  all channels. A partial last block keeps its true length, so the whole-file mean square is the
+  length-weighted mean of the block mean squares. The whole-file value is still computed directly,
+  as above, so it is unchanged from F4. `band_blocks` returns both; a band without a filter is NaN.
 - **Reported edges:** `low_hz` and `high_hz` are the filter's edges (the upper one after the cut)
   rounded to 0.1 Hz. A band without a filter reports its table edges.
 """
@@ -33,6 +38,7 @@ from scipy.signal import (  # pyright: ignore[reportMissingTypeStubs]
 )
 
 from mixcompanion.audio import Audio
+from mixcompanion.measures.loudness import HOP_SECONDS
 
 NYQUIST_CUT = 0.999
 SILENCE_MEAN_SQUARE = 1e-20
@@ -114,15 +120,93 @@ class BandEnergiesResult:
         raise KeyError(label)
 
 
-def _energy_db(sos: NDArray[np.float64], samples: NDArray[np.float64]) -> float | None:
-    if samples.size == 0:
-        return None
-    filtered = np.asarray(
-        sosfilt(sos, samples, axis=0),  # pyright: ignore[reportUnknownArgumentType]
-        dtype=np.float64,
+@dataclass(frozen=True)
+class BandBlocks:
+    """Band mean squares per block and for the whole file, from one filtering pass.
+
+    `mean_squares` has shape (bands, blocks) and `whole_file` shape (bands,), both linear mean
+    squares with NaN for a band without a filter. `lengths` holds each block's length in frames,
+    which is `block_frames` except for a partial last block."""
+
+    mean_squares: NDArray[np.float64]
+    whole_file: NDArray[np.float64]
+    block_frames: int
+    lengths: NDArray[np.int64]
+
+
+def _block_mean_squares(
+    squared: NDArray[np.float64], block_frames: int, lengths: NDArray[np.int64]
+) -> NDArray[np.float64]:
+    """Mean of `squared` (frames, channels) over each block's frames and channels.
+
+    `sosfilt` along axis 0 returns a column-major array, so the transpose (channels, frames) is
+    contiguous and full blocks reshape without a copy."""
+    frames, channels = squared.shape
+    full = frames // block_frames
+    by_channel = squared.T
+    sums = np.empty(lengths.size)
+    sums[:full] = (
+        by_channel[:, : full * block_frames]
+        .reshape(channels, full, block_frames)
+        .sum(axis=2)
+        .sum(axis=0)
     )
-    mean_square = float(np.mean(np.square(filtered)))
+    if full < lengths.size:
+        sums[full] = by_channel[:, full * block_frames :].sum()
+    return sums / (lengths * channels)
+
+
+def band_blocks(audio: Audio) -> BandBlocks:
+    """Run the band filter bank once over `audio` and return per-block and whole-file mean
+    squares."""
+    samples = audio.samples
+    frames = samples.shape[0]
+    block_frames = round(audio.sample_rate * HOP_SECONDS)
+    starts = np.arange(0, frames, block_frames, dtype=np.int64)
+    lengths = np.minimum(block_frames, frames - starts)
+    filters = band_sos(audio.sample_rate)
+    mean_squares = np.full((len(BANDS), starts.size), np.nan)
+    whole_file = np.full(len(BANDS), np.nan)
+    for index, sos in enumerate(filters):
+        if sos is None:
+            continue
+        if frames == 0:
+            whole_file[index] = 0.0
+            continue
+        squared = np.square(
+            np.asarray(
+                sosfilt(sos, samples, axis=0),  # pyright: ignore[reportUnknownArgumentType]
+                dtype=np.float64,
+            )
+        )
+        whole_file[index] = float(np.mean(squared))
+        mean_squares[index] = _block_mean_squares(squared, block_frames, lengths)
+    return BandBlocks(mean_squares, whole_file, block_frames, lengths)
+
+
+def _to_db(mean_square: float) -> float | None:
     return 10 * math.log10(mean_square) if mean_square >= SILENCE_MEAN_SQUARE else None
+
+
+def energies_from_blocks(blocks: BandBlocks, sample_rate: int) -> BandEnergiesResult:
+    """The whole-file band energies from `band_blocks` output, so a caller that also needs the
+    blocks runs the filter bank only once."""
+    entries: list[BandEnergy] = []
+    for band, sos, mean_square in zip(
+        BANDS, band_sos(sample_rate), blocks.whole_file.tolist(), strict=True
+    ):
+        if sos is None:
+            entries.append(BandEnergy(band, round(band.low_hz, 1), round(band.high_hz, 1), None))
+            continue
+        entries.append(
+            BandEnergy(
+                band,
+                round(band.low_hz, 1),
+                round(_upper_edge(band, sample_rate), 1),
+                _to_db(mean_square),
+            )
+        )
+    return BandEnergiesResult(tuple(entries))
 
 
 @dataclass(frozen=True)
@@ -131,22 +215,7 @@ class BandEnergies:
     version: str = "0.1.0"
 
     def measure(self, audio: Audio) -> BandEnergiesResult:
-        entries: list[BandEnergy] = []
-        for band, sos in zip(BANDS, band_sos(audio.sample_rate), strict=True):
-            if sos is None:
-                entries.append(
-                    BandEnergy(band, round(band.low_hz, 1), round(band.high_hz, 1), None)
-                )
-                continue
-            entries.append(
-                BandEnergy(
-                    band,
-                    round(band.low_hz, 1),
-                    round(_upper_edge(band, audio.sample_rate), 1),
-                    _energy_db(sos, audio.samples),
-                )
-            )
-        return BandEnergiesResult(tuple(entries))
+        return energies_from_blocks(band_blocks(audio), audio.sample_rate)
 
 
 BAND_ENERGIES = BandEnergies()

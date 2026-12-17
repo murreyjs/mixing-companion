@@ -65,7 +65,7 @@ export interface Meta {
   goal?: string;
   reference?: Reference;
   /**
-   * The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.3.0.
+   * The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.4.0.
    */
   goal_targets?: GoalTarget[];
 }
@@ -173,7 +173,7 @@ export interface Reference {
   loudness_match_gain_db: number;
 }
 /**
- * One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.3.0.
+ * One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.4.0.
  */
 export interface GoalTarget {
   /**
@@ -261,7 +261,7 @@ export interface TrackSummary {
   correlation: number | null;
   transients: TransientStats;
   /**
-   * Energy per frequency band.
+   * Energy per frequency band. Empty in the default report since 0.3.0 (§4.1 budget); filled by get_report with detail=full.
    */
   band_energies: BandEnergy[];
 }
@@ -304,6 +304,14 @@ export interface BandEnergy {
  */
 export interface TrackDetail {
   short_term_lufs: Series;
+  /**
+   * Energy in each of the 31 third-octave bands, lowest first. Added in 0.3.0.
+   */
+  band_energies?: BandEnergy[];
+  /**
+   * Energy in each of the ten octave regions findings use, lowest first. Added in 0.3.0.
+   */
+  region_energies?: BandEnergy[];
 }
 /**
  * Values at a fixed hop through the section.
@@ -342,7 +350,7 @@ export interface Finding {
   tracks: [TrackRef, ...TrackRef[]];
   band_hz?: Band;
   /**
-   * Measurement name, as in meta.measure_versions.
+   * The quantity the finding is about, such as crest_db, band_overlap or energy_db. Snake_case.
    */
   measure: string;
   /**
@@ -363,7 +371,7 @@ export interface Finding {
    */
   severity: number;
   /**
-   * Version of the measurement that produced the finding.
+   * Version of the measurement or relation that produced the finding, as in meta.measure_versions.
    */
   measure_version: string;
 }

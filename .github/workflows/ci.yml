@@ -165,8 +165,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: uvx ruff@0.17.6 check --config tools/ruff.toml tools tests/e2e
-      - run: uvx ruff@0.17.6 format --config tools/ruff.toml --check tools tests/e2e
+      - run: uvx ruff@0.17.6 check --config tools/ruff.toml tools tests/e2e tests/faults
+      - run: uvx ruff@0.17.6 format --config tools/ruff.toml --check tools tests/e2e tests/faults
       # numpy and soundfile are for tools/measure_alignment.py (F3).
       - run: uvx --python 3.12 --with numpy --with soundfile pytest@9.2.0 tools/tests
       - run: uv run --no-project --python 3.12 tools/check_third_party.py

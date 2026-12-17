@@ -13,8 +13,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
-
 from mixcompanion.audio import Audio, AudioError, AudioSet, read_audio, read_set
 from mixcompanion.contracts.generated.mcp.v0.analyze_files_input_schema import AnalyzeFilesInput
 from mixcompanion.contracts.generated.mcp.v0.get_report_input_schema import Detail as GetDetail
@@ -29,19 +27,16 @@ from mixcompanion.contracts.generated.mcp.v0.validate_suggestions_input_schema i
 from mixcompanion.contracts.generated.mcp.v0.validate_suggestions_output_schema import (
     ValidateSuggestionsOutput,
 )
-from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import (
-    BandEnergy,
-    GoalTarget,
-    MixReport,
-    Reference,
-)
-from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import Snapshot, TrackKind
-from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import Track as SnapshotTrack
-from mixcompanion.measures.bands import BAND_ENERGIES
-from mixcompanion.measures.crest import CREST
+from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import GoalTarget, MixReport
+from mixcompanion.contracts.generated.snapshot.v0.snapshot_schema import Snapshot
 from mixcompanion.measures.loudness import LOUDNESS
-from mixcompanion.measures.stereo import STEREO
-from mixcompanion.report.build import Detail, build_report, trim_warnings
+from mixcompanion.relations.reference import (
+    ReferenceSummary,
+    measure_reference_audio,
+    set_reference_output,
+)
+from mixcompanion.report.build import Detail, build_report, summary_report, trim_warnings
+from mixcompanion.report.mix import mix_audio
 from mixcompanion.service.store import Inputs, ReferenceInput, ReportStore, ServiceError
 from mixcompanion.session.offline import (
     DEFAULT_TEMPO,
@@ -56,16 +51,14 @@ __all__ = ["Analysis", "CurrentReference", "Service", "ServiceError", "run_analy
 
 MIN_SECTION_SECONDS = 0.4
 """Integrated loudness needs at least one 400 ms block."""
-MASTER_ROUTING = "Master"
 
 
 @dataclass(frozen=True)
 class CurrentReference:
     """The session's reference, as measured by `set_reference`."""
 
-    path: str
     section: tuple[float, float] | None
-    integrated_lufs: float | None
+    summary: ReferenceSummary
 
 
 @dataclass(frozen=True)
@@ -75,22 +68,6 @@ class Analysis:
     warnings: list[str]
     """One per file cut to the common length."""
     mix_lufs: float | None
-
-
-def _mix_audio(tracks: Sequence[tuple[SnapshotTrack, Audio]]) -> Audio:
-    """The master track's audio, or else the tracks routed to Master summed (all of them if none
-    is), so a track feeding a bus that's also given isn't counted twice."""
-    for track, audio in tracks:
-        if track.kind is TrackKind.master:
-            return audio
-    routed = [a for t, a in tracks if t.output_routing.type == MASTER_ROUTING] or [
-        a for _, a in tracks
-    ]
-    channels = max(a.channels for a in routed)
-    total = np.zeros((routed[0].frames, channels))
-    for audio in routed:
-        total += audio.samples  # a mono track broadcasts to both channels
-    return Audio(total, routed[0].sample_rate)
 
 
 def _gain(mix_lufs: float | None, reference_lufs: float | None) -> float:
@@ -107,11 +84,12 @@ def run_analysis(
     tempo: float | None = None,
     goal: str | None = None,
     goal_targets: Sequence[GoalTarget] = (),
-    reference: CurrentReference | None = None,
+    reference: ReferenceSummary | None = None,
     detail: Detail = "summary",
 ) -> Analysis:
-    """Reads the files, ties them to snapshot tracks and builds the report. Raises AudioError,
-    OfflineError or OSError."""
+    """Reads the files, ties them to snapshot tracks and builds the report. The mix loudness is
+    measured from the same mix the report compares a reference to (`report.mix`). Raises
+    AudioError, OfflineError or OSError."""
     if snapshot_path is not None and tempo is not None:
         raise OfflineError("tempo can't be used with a snapshot (the snapshot sets the tempo)")
     audio_set: AudioSet = read_set([*paths, *([master] if master else [])])
@@ -125,19 +103,9 @@ def run_analysis(
     else:
         snapshot = load_snapshot(snapshot_path)
     tracks = list(zip(match_tracks(paths, snapshot, master=master), audio_set.audios, strict=True))
-    mix_lufs = LOUDNESS.measure(_mix_audio(tracks)).integrated_lufs
+    mix_lufs = LOUDNESS.measure(mix_audio(tracks)).integrated_lufs
     report = build_report(
-        tracks,
-        snapshot,
-        goal=goal,
-        goal_targets=goal_targets,
-        reference=None
-        if reference is None
-        else Reference(
-            path=reference.path,
-            loudness_match_gain_db=_gain(mix_lufs, reference.integrated_lufs),
-        ),
-        detail=detail,
+        tracks, snapshot, goal=goal, goal_targets=goal_targets, reference=reference, detail=detail
     )
     return Analysis(report, snapshot, trim_warnings(audio_set), mix_lufs)
 
@@ -147,14 +115,6 @@ def _absolute(path: str) -> Path:
     if not result.is_absolute():
         raise ServiceError(f"{path}: the path must be absolute (the service has no working folder)")
     return result
-
-
-def summary(report: MixReport) -> MixReport:
-    """The report without per-track detail."""
-    data = report.model_dump(mode="json", exclude_unset=True)
-    for track in data["tracks"]:
-        track.pop("detail", None)
-    return MixReport.model_validate(data)
 
 
 class Service:
@@ -176,7 +136,7 @@ class Service:
                 tempo=request.tempo,
                 goal=request.goal,
                 goal_targets=goal_targets,
-                reference=self.reference,
+                reference=None if self.reference is None else self.reference.summary,
                 detail="full",
             )
         except (AudioError, OfflineError, OSError) as error:
@@ -190,14 +150,14 @@ class Service:
             goal_targets=goal_targets,
             reference=None
             if self.reference is None
-            else ReferenceInput(self.reference.path, self.reference.section),
+            else ReferenceInput(str(self.reference.summary.path), self.reference.section),
         )
         self.store.put(analysis.report, inputs, analysis.snapshot, mix_lufs=analysis.mix_lufs)
-        return summary(analysis.report)
+        return summary_report(analysis.report)
 
     def get_report(self, request: GetReportInput) -> MixReport:
         report = self.store.get(request.report_id).report
-        return report if request.detail is GetDetail.full else summary(report)
+        return report if request.detail is GetDetail.full else summary_report(report)
 
     def set_reference(self, request: SetReferenceInput) -> SetReferenceOutput:
         """Measures the reference and makes it the session's. The loudness-match gain is the
@@ -211,20 +171,11 @@ class Service:
         if request.section is not None:
             section = (request.section.start_seconds, request.section.end_seconds)
             audio = _cut(audio, *section)
-        lufs = LOUDNESS.measure(audio).integrated_lufs
+        reference = measure_reference_audio(audio, path)
         latest = self.store.latest()
-        self.reference = CurrentReference(str(path), section, lufs)
-        return SetReferenceOutput(
-            path=str(path),
-            integrated_lufs=lufs,
-            loudness_match_gain_db=_gain(None if latest is None else latest.mix_lufs, lufs),
-            crest_db=CREST.measure(audio).crest_db,
-            width=STEREO.measure(audio).width,
-            band_energies=[
-                BandEnergy(low_hz=b.low_hz, high_hz=b.high_hz, energy_db=b.energy_db)
-                for b in BAND_ENERGIES.measure(audio).energies
-            ],
-        )
+        self.reference = CurrentReference(section, reference)
+        gain = _gain(None if latest is None else latest.mix_lufs, reference.levels.integrated_lufs)
+        return set_reference_output(reference, gain)
 
     def validate_suggestions(self, request: ValidateSuggestionsInput) -> ValidateSuggestionsOutput:
         """Checks each suggestion against the stored report and the snapshot it was measured

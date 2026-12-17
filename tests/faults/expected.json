@@ -1,0 +1,19 @@
+{
+  "severity_threshold": 0.25,
+  "cases": {
+    "bass_boost_kick_region": [
+      { "type": "masking", "measure": "band_overlap", "tracks": ["Bass", "Kick"], "region": "63" }
+    ],
+    "squash_kick": [{ "type": "transient", "measure": "strength_db", "tracks": ["Kick"] }],
+    "compress_master": [{ "type": "crest", "measure": "crest_db", "tracks": ["Master"] }],
+    "narrow_master": [{ "type": "stereo", "measure": "width", "tracks": ["Master"] }],
+    "flip_keys_polarity": [{ "type": "stereo", "measure": "correlation", "tracks": ["Keys"] }],
+    "keys_high_mid_hump": [
+      { "type": "reference_delta", "measure": "energy_db", "tracks": ["Master"], "region": "4000" }
+    ],
+    "hot_mix": [{ "type": "loudness", "measure": "integrated_lufs", "tracks": ["Master"] }],
+    "clean_with_reference": [],
+    "clean_no_reference": [],
+    "clean_other_seed": []
+  }
+}

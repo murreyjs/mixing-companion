@@ -38,8 +38,9 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Lets tests import shared helpers as tests.golden.harness and tests.properties.strategies,
-# and the capture tests import their fake probe (tests/capture/fake_probe.py) as a plain module.
-pythonpath = [".", "tests/capture"]
+# the capture tests import their fake probe (tests/capture/fake_probe.py) as a plain module, and
+# the fault-suite tests import the repo's tests/faults/generate.py as faults.generate.
+pythonpath = [".", "tests/capture", "../tests"]
 addopts = [
     "--import-mode=importlib",
     "--cov=mixcompanion",
@@ -67,7 +68,7 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
 known-first-party = ["mixcompanion", "tests"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "../tests/faults"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
-extraPaths = ["src", "tests/capture"]
+extraPaths = ["src", "tests/capture", "../tests"]

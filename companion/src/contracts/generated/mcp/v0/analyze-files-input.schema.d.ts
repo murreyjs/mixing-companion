@@ -37,7 +37,7 @@ export interface AnalyzeFilesInput {
   goal_targets?: GoalTarget[];
 }
 /**
- * One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.3.0.
+ * One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.4.0.
  */
 export interface GoalTarget {
   /**

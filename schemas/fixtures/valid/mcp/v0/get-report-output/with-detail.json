@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "meta": {
     "report_id": "5d0c1b8e-2f4a-4c3b-9e7d-1a2b3c4d5e6f",
     "analyzer_version": "0.1.0",
@@ -244,7 +244,7 @@
   "findings": [
     {
       "id": "f1",
-      "key": "masking:22+23:60-120",
+      "key": "masking:band_overlap:22+23:63",
       "type": "masking",
       "tracks": [
         {
@@ -275,7 +275,7 @@
     },
     {
       "id": "f2",
-      "key": "crest:3",
+      "key": "crest:crest_db:3",
       "type": "crest",
       "tracks": [
         {
@@ -297,7 +297,7 @@
     },
     {
       "id": "f3",
-      "key": "loudness:22:vs:23",
+      "key": "loudness:integrated_lufs:22",
       "type": "loudness",
       "tracks": [
         {

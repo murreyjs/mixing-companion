@@ -98,7 +98,7 @@
           "$ref": "#/$defs/MixReport.Reference"
         },
         "goal_targets": {
-          "description": "The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.3.0.",
+          "description": "The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.4.0.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/MixReport.GoalTarget"
@@ -280,7 +280,7 @@
       }
     },
     "MixReport.GoalTarget": {
-      "description": "One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.3.0.",
+      "description": "One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.4.0.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -452,7 +452,7 @@
           "$ref": "#/$defs/MixReport.TransientStats"
         },
         "band_energies": {
-          "description": "Energy per frequency band.",
+          "description": "Energy per frequency band. Empty in the default report since 0.3.0 (§4.1 budget); filled by get_report with detail=full.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/MixReport.BandEnergy"
@@ -527,6 +527,20 @@
       "properties": {
         "short_term_lufs": {
           "$ref": "#/$defs/MixReport.Series"
+        },
+        "band_energies": {
+          "description": "Energy in each of the 31 third-octave bands, lowest first. Added in 0.3.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.BandEnergy"
+          }
+        },
+        "region_energies": {
+          "description": "Energy in each of the ten octave regions findings use, lowest first. Added in 0.3.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.BandEnergy"
+          }
         }
       }
     },
@@ -609,7 +623,7 @@
           "$ref": "#/$defs/MixReport.Band"
         },
         "measure": {
-          "description": "Measurement name, as in meta.measure_versions.",
+          "description": "The quantity the finding is about, such as crest_db, band_overlap or energy_db. Snake_case.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$"
         },
@@ -635,7 +649,7 @@
           "maximum": 1
         },
         "measure_version": {
-          "description": "Version of the measurement that produced the finding.",
+          "description": "Version of the measurement or relation that produced the finding, as in meta.measure_versions.",
           "type": "string",
           "pattern": "^\\d+\\.\\d+\\.\\d+$"
         }
