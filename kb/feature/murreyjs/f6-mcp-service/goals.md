@@ -90,14 +90,14 @@ F6 also builds the service skeleton that later features plug into. F7 adds the d
 
 ## Success Criteria
 
-- [ ] `analyze_files`, `get_report`, `set_reference` and `validate_suggestions` work from MCP Inspector and from the scripted MCP client test, over HTTP and through the stdio shim.
-- [ ] The validator's table-driven tests pass, covering uncited suggestions, unknown finding IDs, unknown tracks, devices not on the named track, parameters not on the device, and out-of-range values where the range is known, at 100% branch coverage of the validator.
-- [ ] The `advice_rules` prompt is served and tells the model to show only validated suggestions. The tool descriptions say the same.
-- [ ] Reports and their inputs survive a daemon restart.
-- [ ] `tests/contracts/run.sh` and the codegen drift check pass after the MCP 0.2.0 and mix report 0.3.0 bumps.
-- [ ] analyzer pytest (coverage at or above the baseline), ruff, pyright and `tools/check_third_party.py` pass, and the companion's build and tests still pass with the regenerated types.
-- [ ] The developer has had one advice conversation in Claude Code or Claude Desktop over a fixture snapshot, through the shim, with only validated suggestions shown. (Developer time; no Live needed.)
-- [ ] The Decisions below hold, or any change is recorded here.
+- [x] `analyze_files`, `get_report`, `set_reference` and `validate_suggestions` work from MCP Inspector and from the scripted MCP client test, over HTTP and through the stdio shim.
+- [x] The validator's table-driven tests pass, covering uncited suggestions, unknown finding IDs, unknown tracks, devices not on the named track, parameters not on the device, and out-of-range values where the range is known, at 100% branch coverage of the validator.
+- [x] The `advice_rules` prompt is served and tells the model to show only validated suggestions. The tool descriptions say the same.
+- [x] Reports and their inputs survive a daemon restart.
+- [x] `tests/contracts/run.sh` and the codegen drift check pass after the MCP 0.2.0 and mix report 0.3.0 bumps.
+- [x] analyzer pytest (coverage at or above the baseline), ruff, pyright and `tools/check_third_party.py` pass, and the companion's build and tests still pass with the regenerated types.
+- [x] The developer has had one advice conversation in Claude Code or Claude Desktop over a fixture snapshot, through the shim, with only validated suggestions shown. (Developer time; no Live needed.)
+- [x] The Decisions below hold, or any change is recorded here.
 
 ## Decisions
 
