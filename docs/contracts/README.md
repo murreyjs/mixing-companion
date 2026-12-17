@@ -29,6 +29,9 @@ The service → device direction holds only the commands IMPLEMENTATION.md §4.3
 | Mix report | 0.1.0 | First version (F2). |
 | Mix report | 0.2.0 | Adds the optional `transients.strength_db`, the median attack-to-sustain ratio in dB ([measurements](../measurements.md#transients)). The analyzer writes 0.2.0 from F4. |
 | Mix report | 0.3.0 | Adds the optional `detail.band_energies` (31 bands) and `detail.region_energies` (ten octave regions). The default report's `band_energies` is now empty, and the full bands are in `detail` (§4.1 budget). Finding keys follow the [key format](#finding-keys). The analyzer writes 0.3.0 from F5. |
+| Mix report | 0.4.0 | Adds the optional `meta.goal_targets`, the goal as measurable targets the user agreed to (§6 Q8). The analyzer writes 0.4.0 from F6. |
+| MCP tools | 0.1.0 | First version (F2). |
+| MCP tools | 0.2.0 | `validate_suggestions`: a suggestion's optional structured `value`, `finding_ids` may be empty (so an uncited suggestion is rejected as `uncited` instead of failing the call), and the `range_unchecked` note. `analyze_files`: the optional `master_path`, `tempo` and `goal_targets`. The server writes 0.2.0 from F6 ([mcp.md](../mcp.md)). |
 
 - Rules JSON Schema can't express, such as unique finding IDs or every cited `track_ref` existing in the snapshot, aren't in the schemas. The report builder (F5) and validator (F6) own them.
 

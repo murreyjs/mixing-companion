@@ -155,6 +155,12 @@ The order puts the riskiest unknowns (getting time-aligned audio out of Live) ea
 - **Goal:** chat with Claude Code or Claude Desktop about a set of stems, with every suggestion checked.
 - **Touches:** A, S, T
 - **Done when:** `analyze_files`, `get_report`, `set_reference` and `validate_suggestions` work from MCP Inspector and from a scripted MCP client test; the validator rejects uncited suggestions, unknown finding IDs, devices not on the named track and (where the range is known) out-of-range values; and a server prompt tells the model to present only validated suggestions. **Usable:** the first real advice loop, using a hand-written or fixture snapshot.
+- *Update, Dec 15, 2026:* F6 is built. How to run and connect it is in [mcp.md](mcp.md).
+  - **Process model.** One daemon, `mixcompanion serve`, serves MCP over streamable HTTP on `127.0.0.1:47801`. Claude Desktop launches the stdio shim, `mixcompanion mcp`, which finds or starts the daemon (§6 Q6).
+  - **Tools.** Only the four tools above are registered. `snapshot`, `listen` and `remeasure` come with F7 to F9, and knowledge-base resources with F10. MCP tools are at 0.2.0. F6's `goal_targets` are in mix report 0.4.0, after F5's 0.3.0.
+  - **Checks.** The scripted client test passes over HTTP and through the shim, and MCP Inspector's CLI calls every tool (`tools/inspect_mcp.sh`). The validator has 100% branch coverage.
+  - **Devices.** Offline stems without a snapshot have no devices, so the advice loop is tried against a fixture report and snapshot loaded into the store.
+  - Records: `kb/feature/murreyjs/f6-mcp-service/` (goals.md Decisions).
 
 ### F7. Companion device: session snapshot
 
@@ -291,11 +297,22 @@ Listening, when it comes back, adds what none of these can tell you: whether a m
 ### Service and MCP
 
 6. **Process model.** The service has to be long-running (probes and the device connect to it), but Claude Desktop starts local MCP servers over stdio. Options: a daemon with streamable HTTP plus a thin stdio shim for Desktop, or let Desktop launch the daemon. Check what Claude Desktop and Claude Code currently support.
+
+   **Resolved (Dec 15, 2026, F6):** a daemon with streamable HTTP plus a thin stdio shim. `mixcompanion serve` runs on `127.0.0.1:47801` and records its port in `~/.mixcompanion/daemon.json`. Claude Desktop runs local servers only as stdio processes, and its custom connectors are connected from Anthropic's cloud, so they can't reach localhost. It launches `mixcompanion mcp`, which finds the daemon or starts it detached, and forwards requests through the MCP SDK's client. The daemon outlives each chat, so it can later hold probe (F3) and device (F7) connections. Claude Code takes either the HTTP URL or the shim. Not chosen: a stdio-only server, which would die with each chat, and letting Desktop launch the daemon, since two clients would each start one. See [mcp.md](mcp.md).
+
 7. **Validator enforcement.** In Claude Desktop the model can write advice without calling `validate_suggestions`. v1 enforcement is cooperative (prompt plus tool). Hard enforcement needs your own client or UI; decide whether showing validated suggestions on the device itself is worth doing earlier.
+
+   **Update, Dec 16, 2026 (F6):** in F6's one advice conversation (Claude Code, through the shim, over a fixture report), the model validated every suggestion before showing it, showed only accepted ones and reported the `range_unchecked` note, from the `advice_rules` prompt alone. One conversation isn't a measure of how reliably it does so: that's F10's harness. A gap showed up: no tool shows the model the snapshot's device and parameter names, so it read the fixture file from the repo. F7's `snapshot` tool should also serve a stored report's snapshot, so offline mode doesn't depend on the model guessing names.
+
 8. **Goal-to-feature mapping.** Does the model propose the mapping in chat only, or does it go into the report request (`goal_targets`) so re-measure can score against it?
+
+   **Resolved (Dec 15, 2026, F6):** both. The model proposes the mapping in chat, and the `advice_rules` prompt asks it to send what the user agreed to as `goal_targets` in `analyze_files` (and later `listen`). Each target is `{measure, track?, band_hz?, direction, target_value?, unit?, note?}`, with `direction` one of `increase`, `decrease`, `match_reference` or `target`. The report stores them in `meta.goal_targets` (mix report 0.4.0). F6 stores and shows them but doesn't score against them: F9 and F10 do.
+
 9. **Reference input.** File path only, or also a probed reference track in Live? How loudness matching is done before the delta.
 
    *Update, Dec 16, 2026 (F5):* a file path only (`--reference`, and F6's `set_reference`). A probed reference track waits for F8. The reference is measured at its own sample rate and length. The loudness-match gain is mix integrated loudness minus reference integrated loudness. The tonal delta per octave region adds that gain to the reference. Loudness, crest and width compare raw values. See [findings.md § Reference](findings.md#reference).
+
+   **Update, Dec 16, 2026 (F6):** `set_reference` makes a reference file the session's, so every later `analyze_files` report compares the mix to it and records it in `meta.reference`. It can measure a `section` of the file in seconds. Its loudness-match gain is against the latest report's mix, F5's master or summed tracks, so it equals the gain the next report on the same files records. With no report yet, the gain is 0 and the tool says the match is pending. Each report's stored inputs keep the reference path and section, for F9's `remeasure`.
 
 10. **Masking model.** The placeholder will be band-energy overlap over time. A partial-loudness or excitation-pattern model is the likely upgrade; choose once listening is possible.
 
@@ -308,7 +325,16 @@ Listening, when it comes back, adds what none of these can tell you: whether a m
     **Resolved (Dec 1, 2026):** Live 11 Suite with its bundled Max 8 and `[js]`. See [ADR-007](ADR.md#adr-007-live-version-floor-for-v1).
 
 12. **Snapshot cost.** How long a full read takes on a large set, and which parameters to observe live vs re-read on demand.
+
 13. **Parameter ranges for plug-ins.** Live gives min and max for exposed parameters, often as 0–1. Decide when the validator can check a value and when it should skip the check and say so.
+
+    **Resolved (Dec 15, 2026, F6):** the validator checks a range only when the value's unit is known to match the parameter's `min` and `max`:
+
+    - **Raw values.** `value.unit` is `raw`, the scale of the snapshot's `value`, `min` and `max`.
+    - **Built-in devices.** The parameter's `display` ends in the value's unit and shows the same number as its raw `value`, within the display's rounding. EQ Eight's gain (`0.0 dB`, value 0) passes. The mixer's volume (`-4.1 dB`, value 0.7) doesn't.
+    - **Changes and steps.** A relative change is checked as the current value plus the change. A quantized parameter must land on a whole step.
+
+    Plug-in parameters are often 0 to 1 whatever they control (ADR-004), so they're checked only in raw units. Otherwise the suggestion gets a `range_unchecked` note and the model is told to say so. See [mcp.md § The range rule](mcp.md#the-range-rule).
 
 ### Distribution and licenses
 
