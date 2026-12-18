@@ -70,6 +70,7 @@ class Reader implements FullRead {
   constructor(
     private readonly live: LiveApi,
     private readonly diagnostics: Diagnostics,
+    private readonly log: (line: string) => void = () => undefined,
   ) {
     this.steps.push(() => {
       this.readSet();
@@ -329,13 +330,14 @@ class Reader implements FullRead {
   }
 }
 
-export function startFullRead(live: LiveApi, diagnostics: Diagnostics): FullRead {
-  return new Reader(live, diagnostics);
+/** log gets a line for each probe found inside a rack, which the probe map leaves out (Decision 3). */
+export function startFullRead(live: LiveApi, diagnostics: Diagnostics, log?: (line: string) => void): FullRead {
+  return new Reader(live, diagnostics, log);
 }
 
 /** Reads the whole snapshot in one pass. */
-export function readSnapshot(live: LiveApi, diagnostics: Diagnostics): Snapshot {
-  const read = startFullRead(live, diagnostics);
+export function readSnapshot(live: LiveApi, diagnostics: Diagnostics, log?: (line: string) => void): Snapshot {
+  const read = startFullRead(live, diagnostics, log);
   while (!read.step()) {
     // Each step does one unit of work.
   }
