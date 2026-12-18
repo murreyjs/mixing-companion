@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import signal
 import socket
+import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -39,6 +40,12 @@ from tests.mcp.support import (
     start,
     store_f6_fixture,
     text,
+)
+
+# The daemon and shim are POSIX-only for now, and on Windows `os.kill(pid, 0)` would terminate
+# the process it checks (IMPLEMENTATION.md §3 F6).
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32", reason="the daemon isn't supported on Windows yet"
 )
 
 
@@ -71,7 +78,8 @@ def _stop(pid: int) -> None:
     deadline = time.monotonic() + STOP_TIMEOUT
     while _alive(pid):
         if time.monotonic() > deadline:
-            os.kill(pid, signal.SIGKILL)
+            if sys.platform != "win32":  # no SIGKILL there, and the module is skipped anyway
+                os.kill(pid, signal.SIGKILL)
             pytest.fail(f"daemon {pid} didn't stop")
         time.sleep(0.05)
 

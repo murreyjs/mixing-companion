@@ -18,6 +18,10 @@ running for that home, or the port is taken.
 
 `mcp` is the stdio shim that Claude Desktop launches: MCP over stdin and stdout, forwarded to
 the daemon for `--home`. It starts the daemon, detached and on `--port`, if none is running.
+
+On Windows, `serve` and `mcp` exit 1 with an error. The daemon's liveness check and detached
+start are POSIX-only, and on Windows `os.kill(pid, 0)` terminates the process it checks. Windows
+support is deferred (IMPLEMENTATION.md §3 F6).
 """
 
 from __future__ import annotations
@@ -35,6 +39,9 @@ from mixcompanion.report.build import report_json
 from mixcompanion.service.core import run_analysis
 from mixcompanion.service.store import default_home
 from mixcompanion.session.offline import DEFAULT_TEMPO, OfflineError, snapshot_json
+
+# The daemon and the shim are POSIX-only for now (IMPLEMENTATION.md §3 F6).
+DAEMON_SUPPORTED = sys.platform != "win32"
 
 
 def _tempo(text: str) -> float:
@@ -124,6 +131,9 @@ def _analyze(args: argparse.Namespace) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.command in ("mcp", "serve") and not DAEMON_SUPPORTED:
+        print("error: the MCP daemon isn't supported on Windows yet", file=sys.stderr)
+        return 1
     if args.command == "mcp":
         run_shim(args.home or default_home(), args.port)
         return 0

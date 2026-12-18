@@ -4,6 +4,7 @@ Phase 4). `test_http.py` runs the real daemon.
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,12 @@ from mixcompanion.mcp_server.daemon import (
     DaemonInfo,
     read_lock,
     running_daemon,
+)
+
+# The daemon and shim are POSIX-only for now, and on Windows `os.kill(pid, 0)` would terminate
+# the process it checks (IMPLEMENTATION.md §3 F6).
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32", reason="the daemon isn't supported on Windows yet"
 )
 
 

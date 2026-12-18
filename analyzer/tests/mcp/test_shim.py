@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import sys
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -23,6 +24,12 @@ from mixcompanion.cli import main
 from mixcompanion.mcp_server.daemon import DEFAULT_PORT, LOCK, DaemonError, DaemonInfo
 from mixcompanion.mcp_server.shim import absolute_arguments, build_shim, ensure_daemon
 from tests.mcp.support import text
+
+# The daemon and shim are POSIX-only for now, and on Windows `os.kill(pid, 0)` would terminate
+# the process it checks (IMPLEMENTATION.md §3 F6).
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32", reason="the daemon isn't supported on Windows yet"
+)
 
 CWD = Path("/work/session")
 HOME = Path.home()

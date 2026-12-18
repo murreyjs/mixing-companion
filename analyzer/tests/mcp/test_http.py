@@ -38,6 +38,12 @@ from tests.mcp.support import (
     store_f6_fixture,
 )
 
+# The daemon and shim are POSIX-only for now, and on Windows `os.kill(pid, 0)` would terminate
+# the process it checks (IMPLEMENTATION.md §3 F6).
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32", reason="the daemon isn't supported on Windows yet"
+)
+
 
 @pytest.fixture
 def home(tmp_path: Path) -> Path:
