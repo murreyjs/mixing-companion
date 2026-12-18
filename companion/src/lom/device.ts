@@ -19,6 +19,8 @@ export class Companion {
     private readonly scheduler: Scheduler,
     private readonly send: (json: string) => void,
     private readonly maxVersion: string,
+    /** A line for the Max console. */
+    private readonly log: (line: string) => void = () => undefined,
   ) {
     // The only way src/lom reaches Live (REQ-4).
     this.live = readOnly(live);

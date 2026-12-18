@@ -89,3 +89,19 @@ for (const name of TREES) {
     }
   });
 }
+
+test("an observer's calls go through the allowlist too", () => {
+  const fake = FakeLive.load("small-mixed");
+  const live = readOnly(fake);
+  const seen: number[] = [];
+  const observer = live.observe(PARAM, "value", (values) => seen.push(Number(values[0])));
+  assert.deepEqual(seen, [0.85]);
+  assert.deepEqual(observer.call("str_for_value", 0.85), ["0.0 dB"]);
+  assert.throws(() => observer.call("store_chosen_bank", 0), /read-only/);
+  assert.deepEqual(
+    fake.recorded.filter((r) => r.op === "observerCall").map((r) => r.name),
+    ["str_for_value"],
+  );
+  observer.release();
+  assert.equal(fake.active().length, 0);
+});

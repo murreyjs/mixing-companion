@@ -105,3 +105,31 @@ test("flush with nothing reported sends nothing", () => {
   diagnostics.flush();
   assert.deepEqual(sent, []);
 });
+
+test("with a scheduler, a pending count goes out when its minute ends", () => {
+  let now = T0;
+  const sent: DiagnosticMessage[] = [];
+  const timers: { due: number; fn: () => void }[] = [];
+  const diagnostics = new Diagnostics(
+    () => now,
+    (m) => sent.push(m),
+    (fn, delayMs) => timers.push({ due: now + delayMs, fn }),
+  );
+  diagnostics.report(LARGE);
+  assert.equal(timers.length, 0, "nothing pending, so no timer");
+  now = T0 + 5000;
+  diagnostics.report(LARGE);
+  now = T0 + 9000;
+  diagnostics.report(LARGE);
+  assert.equal(timers.length, 1, "one timer per pending entry");
+  assert.equal(timers[0]?.due, T0 + DIAGNOSTIC_INTERVAL_MS);
+  now = T0 + DIAGNOSTIC_INTERVAL_MS;
+  timers.shift()?.fn();
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1]?.count, 3);
+  assert.equal(timers.length, 0, "nothing pending after the send");
+  now = T0 + DIAGNOSTIC_INTERVAL_MS + 1000;
+  diagnostics.report(LARGE);
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].due, T0 + 2 * DIAGNOSTIC_INTERVAL_MS);
+});

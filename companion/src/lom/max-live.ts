@@ -3,7 +3,7 @@
 // One shared LiveAPI object is re-pointed by path, which Phase 3 measured at about 0.24 ms
 // against about 1 ms by id. It's only re-pointed when the path changes, so a parameter's six
 // reads cost one re-point.
-import type { LiveApi, LiveValue, Scheduler } from "./live";
+import type { LiveApi, LiveValue, Observer, Scheduler } from "./live";
 
 function toList(result: unknown): LiveValue[] {
   if (result === undefined || result === null) return [];
@@ -50,6 +50,10 @@ export class MaxLiveApi implements LiveApi {
     const paths: string[] = [];
     for (let i = 0; i < count; i++) paths.push(path + " " + property + " " + String(i));
     return paths;
+  }
+
+  observe(path: string, property: string): Observer {
+    throw new Error("not implemented: observe " + property + " on " + path);
   }
 }
 

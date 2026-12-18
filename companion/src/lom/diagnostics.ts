@@ -39,6 +39,8 @@ export class Diagnostics {
   constructor(
     private readonly now: () => number,
     private readonly send: (message: DiagnosticMessage) => void,
+    /** Runs flush() later. Without it, pending counts go out only when flush() is called. */
+    private readonly schedule?: (fn: () => void, delayMs: number) => void,
   ) {}
 
   /** Records one occurrence of a failed check. */

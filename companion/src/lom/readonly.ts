@@ -40,5 +40,8 @@ export function readOnly(live: LiveApi): LiveApi {
     },
     id: (path) => live.id(path),
     getChildren: (path, property) => live.getChildren(path, property),
+    observe: (path, property) => {
+      throw new Error("not implemented: observe " + property + " on " + path);
+    },
   };
 }
