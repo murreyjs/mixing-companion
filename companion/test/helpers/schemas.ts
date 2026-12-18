@@ -14,6 +14,7 @@ export const SNAPSHOT_SCHEMA = `${ID_BASE}snapshot/v0/snapshot.schema.json`;
 export const SNAPSHOT_MESSAGE_SCHEMA = `${ID_BASE}device-protocol/v0/snapshot.schema.json`;
 export const DIAGNOSTIC_SCHEMA = `${ID_BASE}device-protocol/v0/diagnostic.schema.json`;
 export const DEVICE_MESSAGE_SCHEMA = `${ID_BASE}device-protocol/v0/device-message.schema.json`;
+export const JSON_PATCH_SCHEMA = `${ID_BASE}device-protocol/v0/json-patch.schema.json`;
 
 function makeAjv(): Ajv2020 {
   const ajv = new Ajv2020({ allErrors: true, strict: true, discriminator: true });
