@@ -7,9 +7,10 @@
 // read by path. Plain objects and arrays only: [js] is ES5 (ADR-007).
 import type { Snapshot, TrackRef } from "../contracts";
 
-import { deviceType } from "./classes";
+import { AU_CLASS, VST_CLASS, deviceType } from "./classes";
 import type { Diagnostics } from "./diagnostics";
 import type { LiveApi, LiveValue, Scheduler } from "./live";
+import { PROBE_PARAMETER } from "./probes";
 
 export const SNAPSHOT_SCHEMA_VERSION = "0.2.0";
 /** Work per Task slice, so Max's thread never blocks for long (Decision 7). */
@@ -296,11 +297,24 @@ class Reader implements FullRead {
     for (const chain of this.live.getChildren(path, "chains")) {
       let total = 0;
       for (const device of this.live.getChildren(chain, "devices")) {
+        this.logRackProbe(device);
         total += this.effectiveLatency(device, flag(this.live.get(device, "can_have_chains")));
       }
       if (total > longest) longest = total;
     }
     return longest;
+  }
+
+  /** Decision 3: a probe inside a rack isn't mapped. It's logged so the user can find it. */
+  private logRackProbe(path: string): void {
+    const className = text(this.live.get(path, "class_name"));
+    if (className !== VST_CLASS && className !== AU_CLASS) return;
+    for (const parameter of this.live.getChildren(path, "parameters")) {
+      if (text(this.live.get(parameter, "name")) === PROBE_PARAMETER) {
+        this.log("mixcompanion: a probe inside a rack isn't mapped: " + path);
+        return;
+      }
+    }
   }
 
   private readParameter(path: string): Parameter {
