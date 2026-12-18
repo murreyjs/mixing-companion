@@ -718,6 +718,20 @@
           "items": {
             "$ref": "#/$defs/DeltaItem"
           }
+        },
+        "notes": {
+          "description": "Why the deltas may mislead: the reports aren't fully comparable. Deltas are computed anyway. Added in 0.5.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeltaNote"
+          }
+        },
+        "goals": {
+          "description": "One entry per meta.goal_targets item of this report, in order: the measured value before and after, and whether it moved toward the target. Added in 0.5.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GoalDelta"
+          }
         }
       }
     },
@@ -769,8 +783,122 @@
             "worse",
             "new"
           ]
+        },
+        "before_id": {
+          "description": "The finding's report-local id in the previous report, when it's there. Added in 0.5.0.",
+          "type": "string",
+          "pattern": "^f[0-9]+$"
+        },
+        "after_id": {
+          "description": "The finding's report-local id in the this report, when it's there. Added in 0.5.0.",
+          "type": "string",
+          "pattern": "^f[0-9]+$"
+        },
+        "before_severity": {
+          "description": "The finding's severity in the previous report, when it's there. Added in 0.5.0.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "after_severity": {
+          "description": "The finding's severity in the this report, when it's there. Added in 0.5.0.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
+    },
+    "DeltaNote": {
+      "description": "Why two re-measured reports may not be fully comparable. Added in 0.5.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/DeltaNoteCode"
+        },
+        "message": {
+          "description": "What differs, for the user.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "GoalDelta": {
+      "description": "How one goal target's measure moved. Added in 0.5.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_index",
+        "before",
+        "after",
+        "change",
+        "outcome"
+      ],
+      "properties": {
+        "target_index": {
+          "description": "Index of the target in meta.goal_targets.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "before": {
+          "description": "Measured value in the previous report. Null when it can't be read.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "after": {
+          "description": "Measured value in this report. Null when it can't be read.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "change": {
+          "description": "after minus before. Null when either is null.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "description": "Unit of before and after.",
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "$ref": "#/$defs/GoalOutcome"
+        },
+        "message": {
+          "description": "Why the target is unscored, or other context for the user.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "DeltaNoteCode": {
+      "description": "versions_differ: a measure_versions entry differs. tracks_differ: a track is in only one report. tracks_remapped: a track was matched by name, not LOM id. inputs_unchanged: no input file changed since the previous report.",
+      "type": "string",
+      "enum": [
+        "versions_differ",
+        "tracks_differ",
+        "tracks_remapped",
+        "inputs_unchanged"
+      ]
+    },
+    "GoalOutcome": {
+      "description": "Whether the measure moved toward the target, away from it, stayed within noise, or couldn't be scored.",
+      "type": "string",
+      "enum": [
+        "toward",
+        "away",
+        "unchanged",
+        "unscored"
+      ]
     }
   }
 }
