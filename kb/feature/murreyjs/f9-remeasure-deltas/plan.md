@@ -43,7 +43,7 @@ Phase 1 lands the mix report 0.5.0 bump and its fixtures, since F7 regenerates c
 
 ### Success Criteria
 
-- [ ] Mix report 0.5.0 is in place with fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
+- [x] Mix report 0.5.0 is in place with fixtures, and the codegen drift check and `tests/contracts/run.sh` pass.
 
 ### Explicitly Deferred
 
