@@ -70,5 +70,25 @@
   "goal-target-without-measure.json": {
     "pointer": "/meta/goal_targets/0",
     "reason": "a goal target names a measure (Decision 4)"
+  },
+  "unknown-delta-note-code.json": {
+    "pointer": "/deltas/notes/0/code",
+    "reason": "a delta note code is one of the four in Decision 7"
+  },
+  "unknown-goal-outcome.json": {
+    "pointer": "/deltas/goals/0/outcome",
+    "reason": "a goal outcome is toward, away, unchanged or unscored"
+  },
+  "delta-severity-above-one.json": {
+    "pointer": "/deltas/items/0/before_severity",
+    "reason": "severity is 0 to 1"
+  },
+  "delta-id-pattern.json": {
+    "pointer": "/deltas/items/0/before_id",
+    "reason": "finding ids look like f1, f2, …"
+  },
+  "goal-delta-without-outcome.json": {
+    "pointer": "/deltas/goals/0",
+    "reason": "a goal delta has an outcome"
   }
 }

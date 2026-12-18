@@ -9,6 +9,14 @@
  * What the value is compared to.
  */
 export type Comparison = ReferenceComparison | TargetComparison | TrackComparison;
+/**
+ * versions_differ: a measure_versions entry differs. tracks_differ: a track is in only one report. tracks_remapped: a track was matched by name, not LOM id. inputs_unchanged: no input file changed since the previous report.
+ */
+export type DeltaNoteCode = "versions_differ" | "tracks_differ" | "tracks_remapped" | "inputs_unchanged";
+/**
+ * Whether the measure moved toward the target, away from it, stayed within noise, or couldn't be scored.
+ */
+export type GoalOutcome = "toward" | "away" | "unchanged" | "unscored";
 
 /**
  * Output of the listen tool: a mix report.
@@ -427,6 +435,14 @@ export interface Deltas {
    * One item per finding key in either report.
    */
   items: DeltaItem[];
+  /**
+   * Why the deltas may mislead: the reports aren't fully comparable. Deltas are computed anyway. Added in 0.5.0.
+   */
+  notes?: DeltaNote[];
+  /**
+   * One entry per meta.goal_targets item of this report, in order: the measured value before and after, and whether it moved toward the target. Added in 0.5.0.
+   */
+  goals?: GoalDelta[];
 }
 /**
  * How one finding changed.
@@ -452,4 +468,60 @@ export interface DeltaItem {
    * What happened to the finding.
    */
   outcome: "resolved" | "improved" | "unchanged" | "worse" | "new";
+  /**
+   * The finding's report-local id in the previous report, when it's there. Added in 0.5.0.
+   */
+  before_id?: string;
+  /**
+   * The finding's report-local id in the this report, when it's there. Added in 0.5.0.
+   */
+  after_id?: string;
+  /**
+   * The finding's severity in the previous report, when it's there. Added in 0.5.0.
+   */
+  before_severity?: number;
+  /**
+   * The finding's severity in the this report, when it's there. Added in 0.5.0.
+   */
+  after_severity?: number;
+}
+/**
+ * Why two re-measured reports may not be fully comparable. Added in 0.5.0.
+ */
+export interface DeltaNote {
+  code: DeltaNoteCode;
+  /**
+   * What differs, for the user.
+   */
+  message: string;
+}
+/**
+ * How one goal target's measure moved. Added in 0.5.0.
+ */
+export interface GoalDelta {
+  /**
+   * Index of the target in meta.goal_targets.
+   */
+  target_index: number;
+  /**
+   * Measured value in the previous report. Null when it can't be read.
+   */
+  before: number | null;
+  /**
+   * Measured value in this report. Null when it can't be read.
+   */
+  after: number | null;
+  /**
+   * after minus before. Null when either is null.
+   */
+  change: number | null;
+  /**
+   * Unit of before and after.
+   */
+  unit?: string;
+  outcome: GoalOutcome;
+  /**
+   * Why the target is unscored, or other context for the user.
+   */
+  message?: string;
 }

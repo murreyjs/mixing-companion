@@ -61,6 +61,8 @@ A reference mix is a file path (`--reference`, or F6's `set_reference`). It's me
 - **Level comparisons:** loudness, crest and width compare the raw values, without the gain.
 - **No loudness:** when either integrated loudness is `null` (a silent file), there's no gain, no delta, no reference comparison and no `meta.reference`. The CLI warns on stderr.
 
+*Update, Dec 18, 2026:* the loudness match can hide the fault it should expose. When a boost raises the mix's loudness (mud near 300 Hz, a bass boost), the gain subtracts most of it, and the region delta falls under the rule's 3 dB threshold. Run on generated faults, a +5 dB boost at 300 Hz on four tracks left a 250 Hz delta of about 2 dB. F6c fixes it (IMPLEMENTATION.md §3).
+
 ## Finding rules
 
 Each rule raises a candidate when a value is on the bad side of its target. Against the reference, both directions are bad. Severity is `min(1, (|delta| − threshold) / span)`: 0 at the threshold and 1 at threshold plus span. Candidates with severity 0 are dropped. The fault suite's severity threshold is 0.25.

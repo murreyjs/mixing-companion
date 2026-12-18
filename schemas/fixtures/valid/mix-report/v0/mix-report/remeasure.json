@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.3.0",
+  "schema_version": "0.5.0",
   "meta": {
     "report_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
     "analyzer_version": "0.1.0",
@@ -320,35 +320,51 @@
         "before": 0.72,
         "after": 0.45,
         "change": -0.27,
-        "outcome": "improved"
+        "outcome": "improved",
+        "before_id": "f1",
+        "after_id": "f1",
+        "before_severity": 0.53,
+        "after_severity": 0.2
       },
       {
         "key": "crest:crest_db:3",
         "before": 7.5,
         "after": 7.6,
         "change": 0.1,
-        "outcome": "unchanged"
+        "outcome": "unchanged",
+        "before_id": "f2",
+        "after_id": "f2",
+        "before_severity": 0.53,
+        "after_severity": 0.55
       },
       {
         "key": "stereo:width:3",
         "before": null,
         "after": 0.3,
         "change": null,
-        "outcome": "new"
+        "outcome": "new",
+        "after_id": "f4",
+        "after_severity": 0.1
       },
       {
         "key": "transient:strength_db:22",
         "before": 0.6,
         "after": null,
         "change": null,
-        "outcome": "resolved"
+        "outcome": "resolved",
+        "before_id": "f3",
+        "before_severity": 0.35
       },
       {
         "key": "loudness:integrated_lufs:22",
         "before": -2.2,
         "after": -3.0,
         "change": -0.8,
-        "outcome": "worse"
+        "outcome": "worse",
+        "before_id": "f4",
+        "after_id": "f3",
+        "before_severity": 0.1,
+        "after_severity": 0.3
       }
     ]
   }

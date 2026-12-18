@@ -6,14 +6,16 @@ The companion lives inside Ableton Live, listens to the tracks you point it at, 
 
 ## Decision log
 
-ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPLEMENTATION.md) builds on them. ADR-006a and ADR-006b are rejected; ADR-006c is deferred.
+ADR-001 to ADR-005, ADR-007 and ADR-008 are accepted, and the [Implementation Guide](IMPLEMENTATION.md) builds on them. ADR-006a and ADR-006b are rejected; ADR-006c is deferred.
+
+*Update, Dec 18, 2026:* ADR-002 is amended and ADR-008 is added. The product is now a personal tool used from Claude Code, and the effort moves from infrastructure to advice quality (Implementation Guide §3).
 
 *Superseded, Nov 27, 2026:* this log used to say "ADR-002 is accepted. The rest are proposed until the drum-session experiment confirms which measurements are worth building." The experiment is postponed (see the Implementation Guide), so it no longer gates these decisions.
 
 | ID | Decision | Status |
 | --- | --- | --- |
 | ADR-001 | Advisory only: read the session, never write to it | Accepted |
-| ADR-002 | Measure, then reason: every suggestion cites a finding | Accepted |
+| ADR-002 | Measure, then reason: every suggestion cites a finding or a measurement (amended Dec 18, 2026) | Accepted |
 | ADR-003 | Capture audio with native JUCE probe plug-ins on each measured track | Accepted |
 | ADR-004 | Read session state through one Max for Live companion device (Suite required) | Accepted |
 | ADR-005 | Analyzer is a separate Python service: audio window in, mix report out | Accepted |
@@ -21,6 +23,7 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 | ADR-006b | Ableton Extensions SDK | Rejected |
 | ADR-006c | Headless offline lab (pedalboard) | Deferred |
 | ADR-007 | Live version floor for v1: Live 11 Suite with its bundled Max 8, `[js]` | Accepted |
+| ADR-008 | Claude investigates on demand: a precomputed overview plus measurement tools over stored captures | Accepted |
 
 ## ADR-001: Advisory only
 
@@ -46,11 +49,19 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 
 *Note, Dec 1, 2026:* the validator also rejects parameter values outside the device's range where that range is known (the PRD's check step; Implementation Guide F6 and open question 13).
 
+*Amended, Dec 18, 2026:* a suggestion cites a finding ID **or a measurement ID**. Beside the report, the LLM can call measurement tools on the stored capture (ADR-008), and each result carries an ID the validator accepts like a finding's. Derived plots (spectra, spectrograms, overlays against the reference) count as measurements, so the LLM may see them. Raw audio is still never sent. The device, parameter and range checks are unchanged.
+
+- **Why:** run on generated faults, the F5 report missed mud, a narrow resonance, a buried part, reverb wash and a bass/kick clash. Citing findings only then kept the model to the weak signals that did fire. The analyzer decided the ceiling, as the Consequences below predicted.
+- **What stays:** advice must still rest on something measured and checkable. The model can raise a problem only after measuring it.
+
 **Context:** "saturate the drums and cut the bass at 400" is what any forum says. Advice is only worth having if it is specific to this mix ("drum bus crest factor is 14 dB vs 9 dB on the reference") and checkable afterwards.
 
 ### Alternatives considered
 
 - Send audio to an audio-capable model: unverifiable, and its "hearing" can't be unit-tested.
+
+  *Update, Dec 18, 2026:* still rejected. Claude takes no audio input. Late-2026 studies found audio models at or near chance on mix judgments: telling muddy from thin or over- from under-compressed vocals ([MixJudge](https://arxiv.org/abs/2610.30783)), and noticing which changes matter ([MusicListenBench](https://arxiv.org/abs/2611.29375)). Prompting them to listen and revise often made mixes worse ([MixAgent](https://arxiv.org/abs/2610.29093)). These are preprints, not yet reviewed.
+
 - Text-audio embeddings (CLAP) to score "punchy": a possible secondary signal later, too noisy to ground advice on.
 
 ### Consequences
@@ -92,6 +103,7 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 
 - Read-only Remote Script (AbletonOSC fork): fast bulk reads and works on Standard, but unsupported, needs a manual install, and takes a control-surface slot.
 - Extensions SDK: see ADR-006b.
+- Parse the saved `.als` file (gzipped XML), added Dec 18, 2026: it needs no Max and no Live running, and built-in devices store readable parameter values. It wasn't weighed when this ADR was written. Not chosen as the main source, because it shows only the last save, third-party plug-ins often store opaque state, and it can't do what the device also does: run the transport, map probes to tracks, supply latency offsets and keep the snapshot current. It stays a possible offline fallback.
 
 ### Consequences
 
@@ -135,6 +147,8 @@ ADR-001 to ADR-005 and ADR-007 are accepted, and the [Implementation Guide](IMPL
 - Licenses checked early: JUCE's tier, each Python library, and any test dataset (several in the PRD are non-commercial only).
 - Open: whether users bring their own Claude API key or go through a backend you run.
 
+*Update, Dec 18, 2026:* shipping to others is deprioritized. The product is a personal tool, and Claude Code is the only v1 client. These habits still hold, since they cost little, but the native port (F11) and distribution (F12) are deferred indefinitely. The MCP service also gains an investigation layer: measurement tools over stored captures (ADR-008).
+
 ## ADR-006: Options set aside
 
 **006a. Custom plug-in host or DAW: rejected.** Hosting the plug-ins yourself gives faster-than-real-time rendering and every parameter with units. But it moves the work outside your session, narrows it to a stereo mastering chain (a crowded market and a PRD non-goal), and means owning plug-in crashes, iLok licensing and latency compensation.
@@ -171,6 +185,29 @@ Dec 1, 2026.
 - **TypeScript is pinned to 5.9.** TypeScript 6.0 deprecates `target: ES5` and 7.0 removes it, and typescript-eslint supports only TypeScript below 6.1. Staying on `[js]` means either keeping the pin or using TypeScript for type checks only, with Babel or SWC producing ES5. Moving to `[v8]` removes the constraint.
 - **Node for Max in Live 11 is Node 16.6.** Live 11 bundles Max 8.5, whose Node for Max runs Node 16.6 (Max 8.6 moved to Node 20.6, but ships with Live 12). Node 16 and its OpenSSL 1.1.1 have been out of support since September 2023, and Cycling '74 doesn't plan to update Max 8.5. F8's WebSocket client must run on Node 16. Sources are in `companion/README.md`.
 
+## ADR-008: Claude investigates on demand
+
+Dec 18, 2026.
+
+**Decision:** the analyzer serves three layers. (1) Every capture is stored as a folder: one WAV per track and the master, the snapshot, timing and the report. (2) A precomputed report gives an overview of what's worth looking at. (3) Typed MCP tools let the model measure the stored capture on demand: any track, frequency range or section, comparisons between tracks and against the reference, and plots. Each tool result carries a measurement ID the model can cite (ADR-002). In Claude Code, the model may also run its own Python on the capture folder with the analyzer as a library. An analysis it keeps writing gets promoted into a tool.
+
+**Context:** a friend dropped stems, a master, screenshots of the device chains and a reference into claude.ai and got valuable advice. That Claude couldn't hear either: it ran its own Python on the files and chose what to measure for the question asked. The F6 design gives the model one fixed report instead, and the fixed report misses the problems an engineer hears first (ADR-002's amendment). Letting the model choose what to measure is what made the browser flow useful, and it can be automated on top of the probes and device.
+
+### Alternatives considered
+
+- Fixed report only (the F6 design): deterministic and easy to test, but it limits the advice to what the rules anticipated.
+- Python only, as in the browser: the most flexible, but results are hard to cite or test, and raw output can flood the context.
+- An audio-capable model: see ADR-002. Studies find them near chance on these judgments.
+- Separating the reference into stems (Demucs) for stem-to-stem comparison: a heavy model for a marginal gain. Band ownership over your own stems answers most "which track" questions.
+
+### Consequences
+
+- Each tool is deterministic and gets golden tests. Advice quality moves to a personal eval set of the developer's own mixes, kept locally (Implementation Guide F6b).
+- The model's path through a question varies. Investigation playbooks in the `advice_rules` prompt steer it, for example "muddy": band ownership in 150–500 Hz, then the overlap between those tracks, then the top contributor's EQ.
+- Tool results need a size budget, so a few calls don't crowd the context. A plot costs about a thousand tokens.
+- Captures take disk space, roughly 180 MB for 16 stereo tracks over 30 s, so the store needs a retention rule.
+- The validator accepts measurement IDs. It still checks every device, parameter and range a suggestion names.
+
 ## Sources
 
 - [Ableton Extensions SDK beta](https://cdm.link/ableton-extensions-beta/) (CDM)
@@ -179,4 +216,7 @@ Dec 1, 2026.
 - [Feature request: programmatic Configure API](https://forum.ableton.com/viewtopic.php?p=1837238) (Ableton forum)
 - [LivePilot](https://raw.githubusercontent.com/dreamrec/LivePilot/HEAD/README.md) (Remote Script and Live Object Model threading)
 - [AI Mixing Companion: PRD and Architecture](PRD.md)
+- [MixJudge](https://arxiv.org/abs/2610.30783), [MusicListenBench](https://arxiv.org/abs/2611.29375), [MixAgent](https://arxiv.org/abs/2610.29093) (2026 preprints on audio models and mix judgments)
+- [De Man & Reiss, AES 138 (2015)](https://joshreiss.github.io/documents/2015/DeMan%20Reiss%20-%20AES138.pdf) (which features predict mix preference)
+- [Hafezi & Reiss, JAES (2015)](https://www.aes.org/e-lib/browse.cfm?elib=17637) (objective masking measures fit multitrack music poorly)
 - [LOM - The Live Object Model](https://docs.cycling74.com/api/latest/max8/vignettes/live_object_model) (Cycling '74, documents Live 12.3.5)

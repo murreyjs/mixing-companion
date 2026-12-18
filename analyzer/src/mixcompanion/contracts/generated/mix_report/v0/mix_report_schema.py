@@ -288,6 +288,44 @@ class DeltaItem(BaseModel):
     """
     What happened to the finding.
     """
+    before_id: Annotated[str | None, Field(pattern="^f[0-9]+$")] = None
+    """
+    The finding's report-local id in the previous report, when it's there. Added in 0.5.0.
+    """
+    after_id: Annotated[str | None, Field(pattern="^f[0-9]+$")] = None
+    """
+    The finding's report-local id in the this report, when it's there. Added in 0.5.0.
+    """
+    before_severity: Annotated[float | None, Field(ge=0.0, le=1.0)] = None
+    """
+    The finding's severity in the previous report, when it's there. Added in 0.5.0.
+    """
+    after_severity: Annotated[float | None, Field(ge=0.0, le=1.0)] = None
+    """
+    The finding's severity in the this report, when it's there. Added in 0.5.0.
+    """
+
+
+class DeltaNoteCode(StrEnum):
+    """
+    versions_differ: a measure_versions entry differs. tracks_differ: a track is in only one report. tracks_remapped: a track was matched by name, not LOM id. inputs_unchanged: no input file changed since the previous report.
+    """
+
+    versions_differ = "versions_differ"
+    tracks_differ = "tracks_differ"
+    tracks_remapped = "tracks_remapped"
+    inputs_unchanged = "inputs_unchanged"
+
+
+class GoalOutcome(StrEnum):
+    """
+    Whether the measure moved toward the target, away from it, stayed within noise, or couldn't be scored.
+    """
+
+    toward = "toward"
+    away = "away"
+    unchanged = "unchanged"
+    unscored = "unscored"
 
 
 class ProbeHealth(BaseModel):
@@ -425,21 +463,53 @@ class TrackComparison(BaseModel):
     """
 
 
-class Deltas(BaseModel):
+class DeltaNote(BaseModel):
     """
-    Changes since the previous report (re-measure only).
+    Why two re-measured reports may not be fully comparable. Added in 0.5.0.
     """
 
     model_config = ConfigDict(
         extra="forbid",
     )
-    previous_report_id: UUID
+    code: DeltaNoteCode
+    message: Annotated[str, Field(min_length=1)]
     """
-    The report this one re-measures.
+    What differs, for the user.
     """
-    items: list[DeltaItem]
+
+
+class GoalDelta(BaseModel):
     """
-    One item per finding key in either report.
+    How one goal target's measure moved. Added in 0.5.0.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    target_index: Annotated[int, Field(ge=0)]
+    """
+    Index of the target in meta.goal_targets.
+    """
+    before: float | None
+    """
+    Measured value in the previous report. Null when it can't be read.
+    """
+    after: float | None
+    """
+    Measured value in this report. Null when it can't be read.
+    """
+    change: float | None
+    """
+    after minus before. Null when either is null.
+    """
+    unit: Annotated[str | None, Field(min_length=1)] = None
+    """
+    Unit of before and after.
+    """
+    outcome: GoalOutcome
+    message: Annotated[str | None, Field(min_length=1)] = None
+    """
+    Why the target is unscored, or other context for the user.
     """
 
 
@@ -486,6 +556,32 @@ class Comparison(RootModel[ReferenceComparison | TargetComparison | TrackCompari
     ]
     """
     What the value is compared to.
+    """
+
+
+class Deltas(BaseModel):
+    """
+    Changes since the previous report (re-measure only).
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    previous_report_id: UUID
+    """
+    The report this one re-measures.
+    """
+    items: list[DeltaItem]
+    """
+    One item per finding key in either report.
+    """
+    notes: list[DeltaNote] | None = None
+    """
+    Why the deltas may mislead: the reports aren't fully comparable. Deltas are computed anyway. Added in 0.5.0.
+    """
+    goals: list[GoalDelta] | None = None
+    """
+    One entry per meta.goal_targets item of this report, in order: the measured value before and after, and whether it moved toward the target. Added in 0.5.0.
     """
 
 
