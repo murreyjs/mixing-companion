@@ -20,14 +20,14 @@ Four TDD cycles. The first two are pure functions of snapshots, so the hard part
 
 1. **5a, the diff** (`src/lom/diff.ts`). `diff(old, new)` gives RFC 6902 `add`, `remove` and `replace`, with arrays diffed by position. A small test-only `applyPatch` (`test/helpers/json-patch.ts`) checks that each patch turns the old snapshot into the new one.
 2. **5b, the probe map** (`src/lom/probes.ts`). `probeMap(snapshot, diagnostics)` gives the `probe_map` entries from a snapshot: the tag (Decision 2, with `D2.tag_fallback`) and the offset (Decision 5). The snapshot already holds each device's effective latency, so the map needs no Live reads.
-3. **5c, value observers and the flush.** `observe` joins the `LiveApi` interface, `FakeLive` fires observers, and the `Scheduler` gets a delay. The device observes parameter values, the set's tempo, time signature and loop, and each track's name, mute, solo, routing and group. A flush 100 ms after the first change re-reads what changed, diffs and sends one patch. It sends a new `probe_map` when the entries change. This cycle also has `D7.callback_rate`, `D7.flush_slow` and the diagnostics timer.
+3. **5c, value observers and the flush.** `observe` joins the `LiveApi` interface, `FakeLive` fires observers, and the `Scheduler` gets a delay. The device also logs rack probes to the Max console from here. The device observes parameter values, the set's tempo, time signature and loop, and each track's name, mute, solo, routing and group. A flush 100 ms after the first change re-reads what changed, diffs and sends one patch. It sends a new `probe_map` when the entries change. This cycle also has `D7.callback_rate`, `D7.flush_slow` and the diagnostics timer.
 4. **5d, structural changes.** The device observes the track lists, each track's device list, each device's parameter list and latency, and racks' chains, their device lists and inner latencies. A track whose structure changes is re-read and its observers re-registered, in slices. A track list change re-reads everything. This cycle has the patch fixtures for every plan case.
 
 ### Key Technical Decisions
 
-- **The reader registers observers as it reads.** `snapshot.ts` takes a `Watcher` (`src/lom/observe.ts`) that it calls in the same step that reads each object. A plain read passes a no-op watcher. Live can't change inside one `[js]` step, so a list observer registered in the step that read the list misses nothing. A value observer's first callback is compared with the snapshot and marks the value dirty only if it differs. That covers a change between reading a value and registering its observer.
+- **The reader registers observers as it reads.** `snapshot.ts` takes a `Watcher` (`src/lom/observe.ts`) that it calls in the same step that reads each object. A plain read passes a no-op watcher. Live can't change inside one `[js]` step, so an observer registered in the step that read its object misses nothing. A value callback still marks the value dirty only if it differs from the snapshot, which costs nothing and covers a value that moves back before the flush.
 - **Observers live on objects, not paths.** In Max a `LiveAPI` follows its object by id, and `FakeLive` binds an observer to the node it found at registration, to match. An observer closure holds its place in the snapshot (track position, device, parameter). Any change that could move those places is structural, and re-registers the affected observers.
-- **Registration callbacks are filtered.** Max fires `id`, then the property, when an observer registers (Decision 7). `MaxLiveApi.observe` passes on only callbacks for the observed property. Callbacks during registration don't count toward `D7.callback_rate`.
+- **Registration callbacks are flagged.** Max fires `id`, then the property, straight away when an observer registers (`phase-3-results.md`, check 2). `MaxLiveApi.observe` drops the `id` callback and passes the value on with `registering` set, since it's inside the `property` assignment. The device ignores those, and they don't count toward `D7.callback_rate`.
 - **Display strings at flush time.** A value callback records the value it carries. The flush calls `str_for_value` once per dirty parameter, on the observer's own object (Decision 7, refinement 2). The read-only wrapper covers the observer's `call` too.
 - **Flush timing:** the first change after a flush schedules the next one 100 ms later. Changes in between join it. A flush that needs a structural re-read runs in slices and sends its patch when the read ends. Changes during it go to the next flush.
 - **One parameter change gives one `replace` per changed field.** The diff is generic, so a value change gives two operations, one for `value` and one for `display`, and nothing else. The plan's "exactly one `replace`" is read as one parameter's fields only. Treating a parameter as one unit would need a special case in the diff and in the service's store.
@@ -39,7 +39,8 @@ Four TDD cycles. The first two are pure functions of snapshots, so the hard part
 - **`D7.flush_slow`** measures a flush's own work: the sum of its slices, not the waits between them.
 - **`D7.callback_rate`** counts callbacks in one-second windows of the scheduler's clock and fires when ten windows in a row each exceed 1,000.
 - **Diagnostics timer:** when an entry has a pending count, `Diagnostics` schedules one `flush()` for the time its minute ends. Nothing runs when nothing is pending, so the fake scheduler can still drain.
-- **Patch fixtures** go in `companion/fixtures/patches/<case>.{old,patch,new}.json`. The tests compare against them, and `UPDATE_PATCH_FIXTURES=1 npm test` rewrites them. Phase 6's Python store replays them.
+- **Patch fixtures** go in `companion/fixtures/patches/<case>.{old,patch,new}.json`. The tests compare against them, and `UPDATE_PATCH_FIXTURES=1 npm test` rewrites them. Phase 6's Python store replays them. 5c writes the value and track-header cases, and 5d the structural ones.
+- **Diffs by subtree:** a flush diffs only the parts it re-read (the set, or a dirty track) against the last sent copy, with each operation's path under that part. Cloning and diffing a whole 1 MB snapshot every 100 ms during automation would risk `D7.flush_slow`.
 
 ## Testing
 
@@ -47,10 +48,10 @@ See the plan's Phase 5 Testing section. 5a and 5b also test the diff and the tag
 
 ## Commits
 
-- [ ] 5a RED: `test(companion): add failing test cases for the snapshot diff (TDD RED)`
-- [ ] 5a GREEN: `feat(companion): diff snapshots into RFC 6902 patches (TDD GREEN)`
-- [ ] 5b RED: `test(companion): add failing test cases for the probe map (TDD RED)`
-- [ ] 5b GREEN: `feat(companion): build the probe map from a snapshot (TDD GREEN)`
+- [x] 5a RED: `test(companion): add failing test cases for the snapshot diff (TDD RED)`
+- [x] 5a GREEN: `feat(companion): diff snapshots into RFC 6902 patches (TDD GREEN)`
+- [x] 5b RED: `test(companion): add failing test cases for the probe map (TDD RED)`
+- [x] 5b GREEN: `feat(companion): build the probe map from a snapshot (TDD GREEN)`
 - [ ] 5c RED: `test(companion): add failing test cases for value observers and the flush (TDD RED)`
 - [ ] 5c GREEN: `feat(companion): observe values and flush patches (TDD GREEN)`
 - [ ] 5d RED: `test(companion): add failing test cases for structural changes (TDD RED)`
