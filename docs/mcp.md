@@ -20,6 +20,8 @@ flowchart LR
 
 **macOS and Linux only for now.** On Windows, `serve` and `mcp` exit with an error. The daemon's process handling is POSIX-only, and IMPLEMENTATION.md §3 F6 records the fix that's due before F12. `mixcompanion analyze` works on Windows.
 
+*Update, Dec 18, 2026:* Claude Code is the only supported client (IMPLEMENTATION.md §3 re-plan). The Claude Desktop setup below still works but is no longer tested, and the Windows fix is no longer due. F6d adds investigation tools and measurement IDs ([ADR-008](ADR.md#adr-008-claude-investigates-on-demand)).
+
 Both commands come from `uv sync` in `analyzer/`. From the repo root, run them as `uv run --project analyzer mixcompanion …`.
 
 | Command | What it does |
