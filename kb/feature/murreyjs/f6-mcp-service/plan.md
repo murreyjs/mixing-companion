@@ -349,6 +349,10 @@ Approved by the developer with the RED and GREEN reviews on 2026-12-14 and 2026-
   - **Finding for F10.** On the unchecked fader range, the model added "+2 dB is well within the fader's travel", a claim the validator didn't check.
   - **Fixture data.** The model also noticed the fixture's illustrative values disagree: the Drum Bus summary copies the Kick's, and `f5`'s value isn't the summary's strength. That isn't a defect.
 
+### Changes After the PR Opened (2026-12-17)
+
+- **Windows deferred.** PR #7's Windows CI job failed in pyright on `signal.SIGKILL` in `test_stdio.py`. Checking why showed the daemon is POSIX-only: `os.kill(pid, 0)` terminates the process on Windows, and `start_new_session` doesn't detach there. By the developer's choice, `serve` and `mcp` now exit 1 on Windows with an error (`cli.DAEMON_SUPPORTED`), the daemon and shim tests skip there, and `docs/IMPLEMENTATION.md` §3 F6 records the fix, due before F12.
+
 ---
 
 ## Risk Mitigation

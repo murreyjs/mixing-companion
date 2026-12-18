@@ -18,6 +18,8 @@ flowchart LR
   daemon --> store[(~/.mixcompanion)]
 ```
 
+**macOS and Linux only for now.** On Windows, `serve` and `mcp` exit with an error. The daemon's process handling is POSIX-only, and IMPLEMENTATION.md §3 F6 records the fix that's due before F12. `mixcompanion analyze` works on Windows.
+
 Both commands come from `uv sync` in `analyzer/`. From the repo root, run them as `uv run --project analyzer mixcompanion …`.
 
 | Command | What it does |

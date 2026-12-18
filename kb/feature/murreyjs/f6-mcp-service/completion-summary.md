@@ -82,7 +82,7 @@ The spec is F6 in `docs/IMPLEMENTATION.md` §3, the MCP tool table in §4.4, the
 
 - `schemas/mcp/v0/analyze-files-input.schema.json`, `validate-suggestions-input.schema.json`, `validate-suggestions-output.schema.json`, `schemas/mix-report/v0/mix-report.schema.json` - The schema bumps
 - `analyzer/src/mixcompanion/contracts/generated/...`, `companion/src/contracts/generated/...` - Regenerated
-- `analyzer/src/mixcompanion/cli.py` - `serve`, `mcp`, and `analyze` through the service core
+- `analyzer/src/mixcompanion/cli.py` - `serve`, `mcp` (refused on Windows for now), and `analyze` through the service core
 - `analyzer/src/mixcompanion/report/build.py`, `report/mix.py`, `relations/reference.py` - F5 merge integration and `goal_targets`
 - `analyzer/pyproject.toml`, `analyzer/uv.lock` - `mcp`, `uvicorn`, `starlette` and `anyio`, the `serve` and `mcp` entry points, and coverage of subprocesses
 - `THIRD_PARTY.md` - Rows for `mcp`, `uvicorn`, `starlette` and `anyio`
@@ -126,8 +126,8 @@ Live reports raw `min`/`max`, and for plug-ins these are often 0 to 1 whatever t
 
 Measured with `pytest --cov-branch` on 2026-12-16 (generated contract code is omitted, as in F2–F5):
 
-- **Line (statement) coverage:** 99.42% (2,412 of 2,426 statements)
-- **Branch coverage:** 97.4% (493 of 506 branches)
+- **Line (statement) coverage:** 99.42% (2,416 of 2,430 statements)
+- **Branch coverage:** 97.4% (495 of 508 branches)
 - **Combined:** 99.08% (target: the Level 1 baseline of 50%; F5 closed at 98.70% combined)
 
 `validator/rules.py` is at 100% line and branch coverage, as §5 requires. Every F6 module is at 100% line coverage. Two F6 branches are partial: the daemon's exit path after uvicorn returns (`mcp_server/daemon.py:70`) and a loop exit in the store's reload (`service/store.py:180`). The other 14 missed lines and 11 partial branches are in F3's `capture/` modules and F2's `contracts/probe_frame.py`, as before.
@@ -143,11 +143,11 @@ Measured with `pytest --cov-branch` on 2026-12-16 (generated contract code is om
 
 ### Test Results
 
-- Analyzer pytest: 1325 passed, 1 skipped, 5 xfailed (F5's masking cases)
+- Analyzer pytest: 1327 passed, 1 skipped, 5 xfailed (F5's masking cases)
 - `tests/contracts/run.sh` (Python, TypeScript, C++), `tools/codegen.sh --check`, `tools/check_third_party.py` and `tools/inspect_mcp.sh`: pass
 - ruff, ruff format and pyright strict: clean
 - Companion: build, typecheck, lint and 236 tests pass with the regenerated types
-- New tests added: 114 test functions across the MCP, service, store, validator, bundle and fixture modules, more cases once parametrized (the validator table alone is one parametrized test)
+- New tests added: 115 test functions across the MCP, service, store, validator, bundle and fixture modules, more cases once parametrized (the validator table alone is one parametrized test)
 
 ## Documentation
 
@@ -202,6 +202,7 @@ None. Both schema bumps are additive minor versions. Allowing empty `finding_ids
 
 ## Known Limitations
 
+- **The daemon and shim don't run on Windows yet.** Its liveness check, `os.kill(pid, 0)`, terminates the process there, and `start_new_session` doesn't detach. `serve` and `mcp` exit 1 on Windows with an error, and their tests skip there. `docs/IMPLEMENTATION.md` §3 F6 records the fix, due before F12. Found by PR #7's Windows CI job.
 - **No tool shows the snapshot's devices.** In the advice conversation the model read the fixture snapshot from the repo. In Claude Desktop it would have to guess names and learn them from rejections. F7's `snapshot` tool should also serve a stored report's snapshot (§6 Q7).
 - **Enforcement is cooperative.** A model can skip `validate_suggestions` or add claims the validator doesn't check. In the conversation it added "+2 dB is well within the fader's travel" to an unchecked range. F10's eval owns this.
 - **Claude Desktop wasn't tried by hand.** The developer has no install. Its config follows its docs, and the shim it launches is the one Claude Code ran.

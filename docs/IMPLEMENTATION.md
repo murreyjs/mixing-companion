@@ -161,6 +161,11 @@ The order puts the riskiest unknowns (getting time-aligned audio out of Live) ea
   - **Checks.** The scripted client test passes over HTTP and through the shim, and MCP Inspector's CLI calls every tool (`tools/inspect_mcp.sh`). The validator has 100% branch coverage.
   - **Devices.** Offline stems without a snapshot have no devices, so the advice loop is tried against a fixture report and snapshot loaded into the store.
   - Records: `kb/feature/murreyjs/f6-mcp-service/` (goals.md Decisions).
+- *Update, Dec 17, 2026:* **The daemon and shim on Windows are deferred.** The PR's Windows CI job found that both are POSIX-only:
+  - **The daemon's liveness check terminates the process it checks.** `os.kill(pid, 0)` checks a pid on POSIX, but on Windows it terminates the process, so a shim would stop a running daemon.
+  - **The daemon isn't detached.** `start_new_session` does nothing on Windows, so the shim's daemon may stop with it.
+  - Until a fix lands, `mixcompanion serve` and `mixcompanion mcp` exit 1 on Windows with an error, and the daemon and shim tests skip there. `analyze`, the service, the validator and the in-process server tests still run on Windows.
+  - The fix needs a liveness check that works on Windows (for example `OpenProcess` through `ctypes`, with no new dependency) and Windows creation flags for the detached daemon. It's due before F12, which ships a Windows installer, and before F7 if F7 is tested on Windows. The developer works on macOS.
 
 ### F7. Companion device: session snapshot
 
