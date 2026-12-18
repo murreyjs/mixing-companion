@@ -194,7 +194,7 @@ export interface Device {
    */
   name: string;
   /**
-   * Built-in Live device, Max for Live device, or plug-in and its format.
+   * Built-in Live device, Max for Live device, or plug-in and its format. Live 11's API doesn't tell VST2 from VST3, so the companion reports every PluginDevice as vst3.
    */
   device_type: "builtin" | "max_for_live" | "vst2" | "vst3" | "au";
   /**
@@ -202,7 +202,7 @@ export interface Device {
    */
   chain_index: number;
   /**
-   * The device's latency_in_samples from the Live API. Absent when unknown, as in offline snapshots. Added in 0.2.0.
+   * The device's effective latency in samples, from the Live API: its latency_in_samples, or for a rack the largest total across its chains, since Live reports 0 on the rack itself. Absent when unknown, as in offline snapshots. Added in 0.2.0.
    */
   latency_samples?: number;
   /**

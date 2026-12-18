@@ -15,6 +15,11 @@ export default [
     output: {
       file: "dist/lom/companion.js",
       format: "iife",
+      // [js] calls global functions by message name, so main.ts's exports are forwarded from
+      // globals outside the bundle. outlets is a [js] global, set before anything runs.
+      name: "mixcompanion",
+      banner: "outlets = 1;",
+      footer: "function bang() {\n  mixcompanion.bang();\n}",
     },
     plugins: [typescript({ tsconfig: "./tsconfig.lom.json", noEmitOnError: true })],
   },

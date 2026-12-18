@@ -94,7 +94,7 @@ class OutputRouting(BaseModel):
 
 class DeviceType(StrEnum):
     """
-    Built-in Live device, Max for Live device, or plug-in and its format.
+    Built-in Live device, Max for Live device, or plug-in and its format. Live 11's API doesn't tell VST2 from VST3, so the companion reports every PluginDevice as vst3.
     """
 
     builtin = "builtin"
@@ -204,7 +204,7 @@ class Device(BaseModel):
     """
     device_type: DeviceType
     """
-    Built-in Live device, Max for Live device, or plug-in and its format.
+    Built-in Live device, Max for Live device, or plug-in and its format. Live 11's API doesn't tell VST2 from VST3, so the companion reports every PluginDevice as vst3.
     """
     chain_index: Annotated[int, Field(ge=0)]
     """
@@ -212,7 +212,7 @@ class Device(BaseModel):
     """
     latency_samples: Annotated[int | None, Field(ge=0)] = None
     """
-    The device's latency_in_samples from the Live API. Absent when unknown, as in offline snapshots. Added in 0.2.0.
+    The device's effective latency in samples, from the Live API: its latency_in_samples, or for a rack the largest total across its chains, since Live reports 0 on the rack itself. Absent when unknown, as in offline snapshots. Added in 0.2.0.
     """
     parameters: list[Parameter]
     """
