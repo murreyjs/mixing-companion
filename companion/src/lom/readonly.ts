@@ -40,8 +40,19 @@ export function readOnly(live: LiveApi): LiveApi {
     },
     id: (path) => live.id(path),
     getChildren: (path, property) => live.getChildren(path, property),
-    observe: (path, property) => {
-      throw new Error("not implemented: observe " + property + " on " + path);
+    observe: (path, property, callback) => {
+      const observer = live.observe(path, property, callback);
+      return {
+        call: (fn, ...args: LiveValue[]) => {
+          if (!isAllowedCall(path, fn)) {
+            throw new Error("read-only: call " + fn + " on " + path + " is not allowed");
+          }
+          return observer.call(fn, ...args);
+        },
+        release: () => {
+          observer.release();
+        },
+      };
     },
   };
 }

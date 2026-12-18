@@ -8,7 +8,7 @@ post("mixcompanion lom " + COMPANION_VERSION + "\n");
 
 let companion: Companion | undefined;
 
-/** live.thisdevice's bang: the Live API is ready. Reads the set and sends a snapshot. */
+/** live.thisdevice's bang: the Live API is ready. Reads the set, sends a snapshot, and observes it. */
 export function bang(): void {
   companion = new Companion(
     new MaxLiveApi(),
@@ -17,6 +17,9 @@ export function bang(): void {
       outlet(0, json);
     },
     maxVersion(),
+    (line) => {
+      post(line + "\n");
+    },
   );
   companion.load();
 }

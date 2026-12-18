@@ -25,6 +25,8 @@ interface Entry {
   lastSeen: number;
   lastSent: number;
   pending: boolean;
+  /** A flush is scheduled for when this entry's minute ends. */
+  timer: boolean;
 }
 
 /** RFC 3339 UTC, to the second (the Python model doesn't round-trip milliseconds). */
@@ -47,7 +49,7 @@ export class Diagnostics {
   report(event: DiagnosticEvent): void {
     const now = this.now();
     if (!Object.prototype.hasOwnProperty.call(this.entries, event.code)) {
-      const entry: Entry = { event, count: 1, firstSeen: now, lastSeen: now, lastSent: now, pending: false };
+      const entry: Entry = { event, count: 1, firstSeen: now, lastSeen: now, lastSent: now, pending: false, timer: false };
       this.entries[event.code] = entry;
       this.codes.push(event.code);
       this.emit(entry, now);
@@ -59,7 +61,15 @@ export class Diagnostics {
     entry.count += 1;
     entry.lastSeen = now;
     entry.pending = true;
-    if (now - entry.lastSent >= DIAGNOSTIC_INTERVAL_MS) this.emit(entry, now);
+    if (now - entry.lastSent >= DIAGNOSTIC_INTERVAL_MS) {
+      this.emit(entry, now);
+    } else if (this.schedule !== undefined && !entry.timer) {
+      entry.timer = true;
+      this.schedule(() => {
+        entry.timer = false;
+        this.flush();
+      }, entry.lastSent + DIAGNOSTIC_INTERVAL_MS - now);
+    }
   }
 
   /** Sends updated counts whose minute has passed. */

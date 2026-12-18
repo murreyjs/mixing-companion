@@ -1,0 +1,7 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/3/track_ref/name",
+    "value": "Piano"
+  }
+]

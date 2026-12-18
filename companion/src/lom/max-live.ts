@@ -52,8 +52,26 @@ export class MaxLiveApi implements LiveApi {
     return paths;
   }
 
-  observe(path: string, property: string): Observer {
-    throw new Error("not implemented: observe " + property + " on " + path);
+  /**
+   * One LiveAPI per observer, so its callback and str_for_value need no re-pointing (Decision
+   * 7). Setting property calls back at once with ["id", n] and then the value
+   * (phase-3-results.md, check 2): the id is dropped and the value passed on as registering.
+   */
+  observe(path: string, property: string, callback: (values: LiveValue[], registering: boolean) => void): Observer {
+    let registering = true;
+    const api = new LiveAPI((args: unknown) => {
+      const list = toList(args);
+      if (list[0] !== property) return;
+      callback(list.slice(1), registering);
+    }, path);
+    api.property = property;
+    registering = false;
+    return {
+      call: (fn: string, ...args: LiveValue[]) => toList(api.call(fn, ...args)),
+      release: () => {
+        api.property = "";
+      },
+    };
   }
 }
 
@@ -62,8 +80,8 @@ export class MaxScheduler implements Scheduler {
     return Date.now();
   }
 
-  later(fn: () => void): void {
-    new Task(fn).schedule(0);
+  later(fn: () => void, delayMs?: number): void {
+    new Task(fn).schedule(delayMs ?? 0);
   }
 }
 

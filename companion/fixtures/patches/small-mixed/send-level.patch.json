@@ -1,0 +1,12 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/1/sends/1/level/value",
+    "value": 0.3
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/sends/1/level/display",
+    "value": "-20.0 dB"
+  }
+]

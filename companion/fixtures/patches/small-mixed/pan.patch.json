@@ -1,0 +1,12 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/3/mixer/pan/value",
+    "value": -0.5
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/mixer/pan/display",
+    "value": "25L"
+  }
+]

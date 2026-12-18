@@ -17,10 +17,14 @@ declare class Task {
   cancel(): void;
 }
 
-/** One Live Object Model object, re-pointed by setting `path`. */
+/**
+ * One Live Object Model object, re-pointed by setting `path`. Setting `property` observes it,
+ * calling the callback with [property, ...values]; setting it to "" stops.
+ */
 declare class LiveAPI {
-  constructor(callback?: (...args: unknown[]) => void, path?: string);
+  constructor(callback?: (args: unknown) => void, path?: string);
   path: string;
+  property: string;
   readonly id: number | string;
   get(property: string): unknown;
   set(property: string, value: unknown): void;

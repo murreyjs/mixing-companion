@@ -1,0 +1,17 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/0/track_ref/name",
+    "value": "Kit"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/group_parent/name",
+    "value": "Kit"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/2/group_parent/name",
+    "value": "Kit"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/parameters/2/value",
+    "value": 0.75
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/parameters/2/display",
+    "value": "+6.00 dB"
+  }
+]

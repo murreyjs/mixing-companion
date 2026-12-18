@@ -1,0 +1,17 @@
+[
+  {
+    "op": "replace",
+    "path": "/set/loop/enabled",
+    "value": false
+  },
+  {
+    "op": "replace",
+    "path": "/set/loop/start_beats",
+    "value": 4
+  },
+  {
+    "op": "replace",
+    "path": "/set/loop/length_beats",
+    "value": 2
+  }
+]

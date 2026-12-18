@@ -58,9 +58,12 @@ function walk(before: unknown, after: unknown, path: string, out: PatchOperation
   }
 }
 
-/** The operations that turn before into after. Neither argument is changed. */
-export function diff(before: unknown, after: unknown): PatchOperation[] {
+/**
+ * The operations that turn before into after. Neither argument is changed. path is where they
+ * sit in a larger document, so a part can be diffed on its own.
+ */
+export function diff(before: unknown, after: unknown, path = ""): PatchOperation[] {
   const out: PatchOperation[] = [];
-  walk(before, after, "", out);
+  walk(before, after, path, out);
   return out;
 }

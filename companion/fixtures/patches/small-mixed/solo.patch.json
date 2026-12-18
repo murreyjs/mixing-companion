@@ -1,0 +1,7 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/4/mixer/solo",
+    "value": true
+  }
+]

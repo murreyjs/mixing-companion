@@ -1,0 +1,7 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/6/mixer/mute",
+    "value": true
+  }
+]

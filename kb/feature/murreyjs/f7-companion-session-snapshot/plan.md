@@ -250,7 +250,7 @@ MEDIUM.
 - Patch cases on the fake trees: a parameter value, mute, solo, rename, routing, send level, tempo and loop, add, remove and reorder a device, and add and remove a track. In each, applying the emitted patch (with a small test-only RFC 6902 apply) to the old snapshot equals a fresh full read of the changed tree, and the result validates.
 - One parameter change gives exactly one `replace`.
 - Several changes within 100 ms give one patch and one revision.
-- Each patch case is written to `schemas/fixtures/`-style files under `companion/fixtures/patches/` (old, patch, new), which Phase 6's Python store also replays.
+- Each patch case is written to `schemas/fixtures/`-style files under `companion/fixtures/patches/<tree>/` (patch and new, with the tree's expected snapshot as the base), which Phase 6's Python store also replays.
 - Probe map: tags from display strings and from 0–1 and real-range values, the 480-sample offset after the Compressor, the longest-chain offset after a two-chain rack (and a new map when a chain's latency changes), a rack probe left out, a duplicated tag sent twice, and a new `probe_map` after a latency change.
 - The read-only check over every case.
 

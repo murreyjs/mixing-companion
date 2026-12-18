@@ -39,7 +39,7 @@ Four TDD cycles. The first two are pure functions of snapshots, so the hard part
 - **`D7.flush_slow`** measures a flush's own work: the sum of its slices, not the waits between them.
 - **`D7.callback_rate`** counts callbacks in one-second windows of the scheduler's clock and fires when ten windows in a row each exceed 1,000.
 - **Diagnostics timer:** when an entry has a pending count, `Diagnostics` schedules one `flush()` for the time its minute ends. Nothing runs when nothing is pending, so the fake scheduler can still drain.
-- **Patch fixtures** go in `companion/fixtures/patches/<case>.{old,patch,new}.json`. The tests compare against them, and `UPDATE_PATCH_FIXTURES=1 npm test` rewrites them. Phase 6's Python store replays them. 5c writes the value and track-header cases, and 5d the structural ones.
+- **Patch fixtures** go in `companion/fixtures/patches/<tree>/<case>.{patch,new}.json`. A case's base is its tree's expected snapshot, `companion/fixtures/lom/<tree>.expected.json`, so no case repeats it (chosen on 2026-12-18). The tests compare against them, and `UPDATE_PATCH_FIXTURES=1 npm test` rewrites them. Phase 6's Python store replays them. 5c writes the value and track-header cases, and 5d the structural ones.
 - **Diffs by subtree:** a flush diffs only the parts it re-read (the set, or a dirty track) against the last sent copy, with each operation's path under that part. Cloning and diffing a whole 1 MB snapshot every 100 ms during automation would risk `D7.flush_slow`.
 
 ## Testing
@@ -52,7 +52,7 @@ See the plan's Phase 5 Testing section. 5a and 5b also test the diff and the tag
 - [x] 5a GREEN: `feat(companion): diff snapshots into RFC 6902 patches (TDD GREEN)`
 - [x] 5b RED: `test(companion): add failing test cases for the probe map (TDD RED)`
 - [x] 5b GREEN: `feat(companion): build the probe map from a snapshot (TDD GREEN)`
-- [ ] 5c RED: `test(companion): add failing test cases for value observers and the flush (TDD RED)`
-- [ ] 5c GREEN: `feat(companion): observe values and flush patches (TDD GREEN)`
+- [x] 5c RED: `test(companion): add failing test cases for value observers and the flush (TDD RED)`
+- [x] 5c GREEN: `feat(companion): observe values and flush patches (TDD GREEN)`
 - [ ] 5d RED: `test(companion): add failing test cases for structural changes (TDD RED)`
 - [ ] 5d GREEN: `feat(companion): re-read and re-observe on structural changes (TDD GREEN)`

@@ -275,7 +275,7 @@ for (const c of CASES) {
     const expected = fresh(rig.fake);
     assert.notDeepEqual(expected, rig.base, "the case changes the snapshot");
     assert.deepEqual(applyPatch(rig.base, ops(patch)), expected);
-    checkPatchFixture(c.name, rig.base, patch.operations, expected);
+    checkPatchFixture(c.tree, c.name, rig.base, patch.operations, expected);
   });
 }
 

@@ -1,0 +1,12 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/3/output_routing/type",
+    "value": "Ext. Out"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/output_routing/channel",
+    "value": "3/4"
+  }
+]

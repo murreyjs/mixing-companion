@@ -1,7 +1,8 @@
 // Device-protocol messages as JSON text (F7 plan Phase 4). Chunking comes in Phase 7.
-import type { Snapshot, SnapshotMessage } from "../contracts";
+import type { JsonPatch, Snapshot, SnapshotMessage, SnapshotPatchMessage } from "../contracts";
 
 import type { Diagnostics } from "./diagnostics";
+import type { PatchOperation } from "./diff";
 import { DEVICE_PROTOCOL_VERSION } from "./protocol";
 
 export { DEVICE_PROTOCOL_VERSION };
@@ -53,4 +54,17 @@ export function encodeSnapshot(snapshot: Snapshot, revision: number, diagnostics
     });
   }
   return json;
+}
+
+/** The snapshot_patch message from baseRevision to baseRevision + 1, as JSON text. */
+export function encodePatch(baseRevision: number, operations: PatchOperation[]): string {
+  const message: SnapshotPatchMessage = {
+    schema_version: DEVICE_PROTOCOL_VERSION,
+    type: "snapshot_patch",
+    base_revision: baseRevision,
+    revision: baseRevision + 1,
+    // The generated type narrows an operation's value to an object; any JSON value is valid.
+    operations: operations as unknown as JsonPatch,
+  };
+  return JSON.stringify(message);
 }

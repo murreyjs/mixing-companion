@@ -1,0 +1,32 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/0/sends/0/return_track/name",
+    "value": "A-Hall"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/sends/0/return_track/name",
+    "value": "A-Hall"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/2/sends/0/return_track/name",
+    "value": "A-Hall"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/sends/0/return_track/name",
+    "value": "A-Hall"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/sends/0/return_track/name",
+    "value": "A-Hall"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/track_ref/name",
+    "value": "A-Hall"
+  }
+]

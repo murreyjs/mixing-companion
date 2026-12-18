@@ -1,0 +1,12 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/3/mixer/volume/value",
+    "value": 0.6
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/mixer/volume/display",
+    "value": "-4.2 dB"
+  }
+]

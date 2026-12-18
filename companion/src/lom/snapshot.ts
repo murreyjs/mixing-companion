@@ -10,6 +10,8 @@ import type { Snapshot, TrackRef } from "../contracts";
 import { AU_CLASS, VST_CLASS, deviceType } from "./classes";
 import type { Diagnostics } from "./diagnostics";
 import type { LiveApi, LiveValue, Scheduler } from "./live";
+import type { TrackList, Watcher } from "./observe";
+import { NO_WATCHER } from "./observe";
 import { PROBE_PARAMETER } from "./probes";
 
 export const SNAPSHOT_SCHEMA_VERSION = "0.2.0";
@@ -22,6 +24,7 @@ type Track = Snapshot["tracks"][number];
 type Device = Track["devices"][number];
 type Parameter = Track["mixer"]["volume"];
 type Kind = Track["kind"];
+type Routing = Track["output_routing"];
 
 /** A full read as a resumable job: each step() does one small unit of work. */
 export interface FullRead {
@@ -31,7 +34,7 @@ export interface FullRead {
   snapshot(): Snapshot;
 }
 
-function text(values: LiveValue[]): string {
+export function text(values: LiveValue[]): string {
   return values.join(" ");
 }
 
@@ -41,6 +44,75 @@ function num(values: LiveValue[]): number {
 
 function flag(values: LiveValue[]): boolean {
   return Number(values[0]) !== 0;
+}
+
+/** The song's tempo, time signature and loop. */
+export function readSetInfo(live: LiveApi): Snapshot["set"] {
+  return {
+    tempo: num(live.get("live_set", "tempo")),
+    time_signature: {
+      numerator: num(live.get("live_set", "signature_numerator")),
+      denominator: num(live.get("live_set", "signature_denominator")) as 1 | 2 | 4 | 8 | 16,
+    },
+    loop: {
+      enabled: flag(live.get("live_set", "loop")),
+      start_beats: num(live.get("live_set", "loop_start")),
+      length_beats: num(live.get("live_set", "loop_length")),
+    },
+  };
+}
+
+/** A song track's group's LOM id, or undefined when it isn't grouped. */
+export function readGroupId(live: LiveApi, path: string): number | undefined {
+  return flag(live.get(path, "is_grouped")) ? num(live.get(path, "group_track").slice(1)) : undefined;
+}
+
+function routingShape(diagnostics: Diagnostics, path: string, property: string, raw: string): void {
+  diagnostics.report({
+    code: "D6.routing_shape",
+    decision: 6,
+    severity: "warn",
+    observed: raw.length > 200 ? raw.slice(0, 200) + "…" : raw,
+    limit: '{"' + property + '": {"display_name": …}}',
+    detail: path + " " + property,
+  });
+}
+
+/** A routing property's display_name. Live 11 wraps it: {"<property>": {"display_name": …}}. */
+function routingName(live: LiveApi, diagnostics: Diagnostics, path: string, property: string): string {
+  const raw = text(live.get(path, property));
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    routingShape(diagnostics, path, property, raw);
+    return "";
+  }
+  if (isObject(parsed)) {
+    const inner = parsed[property];
+    if (isObject(inner) && typeof inner.display_name === "string") return inner.display_name;
+  }
+  routingShape(diagnostics, path, property, raw);
+  if (isObject(parsed) && typeof parsed.display_name === "string") return parsed.display_name;
+  return "";
+}
+
+/** A track's output routing (not the master's: it has none in the Live API). */
+export function readRouting(live: LiveApi, diagnostics: Diagnostics, path: string): Routing {
+  return {
+    type: routingName(live, diagnostics, path, "output_routing_type"),
+    channel: routingName(live, diagnostics, path, "output_routing_channel"),
+  };
+}
+
+/** A track's mute and solo (not the master's). */
+export function readSwitches(live: LiveApi, path: string): { mute: boolean; solo: boolean } {
+  return { mute: flag(live.get(path, "mute")), solo: flag(live.get(path, "solo")) };
+}
+
+/** A track's name. */
+export function readName(live: LiveApi, path: string): string {
+  return text(live.get(path, "name"));
 }
 
 function emptyParameter(): Parameter {
@@ -71,7 +143,8 @@ class Reader implements FullRead {
   constructor(
     private readonly live: LiveApi,
     private readonly diagnostics: Diagnostics,
-    private readonly log: (line: string) => void = () => undefined,
+    private readonly log: (line: string) => void,
+    private readonly watcher: Watcher,
   ) {
     this.steps.push(() => {
       this.readSet();
@@ -96,19 +169,8 @@ class Reader implements FullRead {
   }
 
   private readSet(): void {
-    const live = this.live;
-    this.result.set = {
-      tempo: num(live.get("live_set", "tempo")),
-      time_signature: {
-        numerator: num(live.get("live_set", "signature_numerator")),
-        denominator: num(live.get("live_set", "signature_denominator")) as 1 | 2 | 4 | 8 | 16,
-      },
-      loop: {
-        enabled: flag(live.get("live_set", "loop")),
-        start_beats: num(live.get("live_set", "loop_start")),
-        length_beats: num(live.get("live_set", "loop_length")),
-      },
-    };
+    this.result.set = readSetInfo(this.live);
+    this.watcher.set();
   }
 
   private listTracks(): void {
@@ -123,16 +185,16 @@ class Reader implements FullRead {
     });
   }
 
-  private queueTrack(path: string, list: "song" | "return" | "master", index: number): void {
+  private queueTrack(path: string, list: TrackList, index: number): void {
     this.steps.push(() => {
       this.readTrackHeader(path, list, index);
     });
   }
 
   /** Identity, kind and group (Decision 6). Queues the rest of the track. */
-  private readTrackHeader(path: string, list: "song" | "return" | "master", index: number): void {
+  private readTrackHeader(path: string, list: TrackList, index: number): void {
     const live = this.live;
-    const ref: TrackRef = { lom_id: live.id(path), index, name: text(live.get(path, "name")) };
+    const ref: TrackRef = { lom_id: live.id(path), index, name: readName(live, path) };
     let kind: Kind = list === "return" ? "return" : "master";
     if (list === "song") {
       if (flag(live.get(path, "is_foldable"))) kind = "group";
@@ -147,93 +209,64 @@ class Reader implements FullRead {
       sends: [],
       devices: [],
     };
+    const position = this.result.tracks.length;
     this.result.tracks.push(track);
     if (list === "return") this.returnRefs[index] = ref;
-    if (list === "song" && flag(live.get(path, "is_grouped"))) {
-      this.grouped.push({ track, groupId: num(live.get(path, "group_track").slice(1)) });
+    if (list === "song") {
+      const groupId = readGroupId(live, path);
+      if (groupId !== undefined) this.grouped.push({ track, groupId });
     }
     // The master has no routing, mute or solo in the Live API (phase-3-results.md, check 4).
     if (list !== "master") {
-      this.steps.push(() => {
-        this.readRoutingAndSwitches(path, track);
-      });
+      track.output_routing = readRouting(live, this.diagnostics, path);
+      const switches = readSwitches(live, path);
+      track.mixer.mute = switches.mute;
+      track.mixer.solo = switches.solo;
     }
+    // In the same step as the reads, so no change slips between them and the observers.
+    this.watcher.trackHeader(path, position, list);
     this.steps.push(() => {
-      this.queueMixerAndDevices(path, list, track);
+      this.queueMixerAndDevices(path, list, track, position);
     });
   }
 
-  private readRoutingAndSwitches(path: string, track: Track): void {
-    track.output_routing = {
-      type: this.routingName(path, "output_routing_type"),
-      channel: this.routingName(path, "output_routing_channel"),
-    };
-    track.mixer.mute = flag(this.live.get(path, "mute"));
-    track.mixer.solo = flag(this.live.get(path, "solo"));
-  }
-
-  /** A routing property's display_name. Live 11 wraps it: {"<property>": {"display_name": …}}. */
-  private routingName(path: string, property: string): string {
-    const raw = text(this.live.get(path, property));
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      this.routingShape(path, property, raw);
-      return "";
-    }
-    if (isObject(parsed)) {
-      const inner = parsed[property];
-      if (isObject(inner) && typeof inner.display_name === "string") return inner.display_name;
-    }
-    this.routingShape(path, property, raw);
-    if (isObject(parsed) && typeof parsed.display_name === "string") return parsed.display_name;
-    return "";
-  }
-
-  private routingShape(path: string, property: string, raw: string): void {
-    this.diagnostics.report({
-      code: "D6.routing_shape",
-      decision: 6,
-      severity: "warn",
-      observed: raw.length > 200 ? raw.slice(0, 200) + "…" : raw,
-      limit: '{"' + property + '": {"display_name": …}}',
-      detail: path + " " + property,
-    });
-  }
-
-  private queueMixerAndDevices(path: string, list: "song" | "return" | "master", track: Track): void {
+  private queueMixerAndDevices(path: string, list: TrackList, track: Track, position: number): void {
     const mixer = path + " mixer_device";
     this.steps.push(() => {
       track.mixer.volume = this.readParameter(mixer + " volume");
+      this.watcher.parameter(mixer + " volume", { track: position, kind: "volume", index: 0, parameter: 0 });
     });
     this.steps.push(() => {
       track.mixer.pan = this.readParameter(mixer + " panning");
+      this.watcher.parameter(mixer + " panning", { track: position, kind: "pan", index: 0, parameter: 0 });
     });
     // Returns can send to other returns in Live, but the schema lists sends only for tracks.
     if (list === "song") {
       const sends = this.live.getChildren(mixer, "sends");
-      for (let i = 0; i < sends.length; i++) this.queueSend(sends[i] ?? "", i, track);
+      for (let i = 0; i < sends.length; i++) this.queueSend(sends[i] ?? "", i, track, position);
     }
     const devices = this.live.getChildren(path, "devices");
-    for (let i = 0; i < devices.length; i++) this.queueDevice(devices[i] ?? "", i, track);
+    for (let i = 0; i < devices.length; i++) this.queueDevice(devices[i] ?? "", i, track, position);
   }
 
-  private queueSend(path: string, index: number, track: Track): void {
+  private queueSend(path: string, index: number, track: Track, position: number): void {
     this.steps.push(() => {
       // A send's index is its return's index (phase-3-results.md, check 4).
       const ref = this.returnRefs[index];
-      if (ref !== undefined) track.sends.push({ return_track: ref, level: this.readParameter(path) });
+      if (ref !== undefined) {
+        track.sends.push({ return_track: ref, level: this.readParameter(path) });
+        this.watcher.parameter(path, { track: position, kind: "send", index: track.sends.length - 1, parameter: 0 });
+      }
     });
   }
 
-  private queueDevice(path: string, index: number, track: Track): void {
+  private queueDevice(path: string, index: number, track: Track, position: number): void {
     this.steps.push(() => {
-      track.devices.push(this.readDevice(path, index));
+      track.devices.push(this.readDevice(path, index, position));
     });
   }
 
-  private readDevice(path: string, index: number): Device {
+  private readDevice(path: string, index: number, position: number): Device {
     const live = this.live;
     const className = text(live.get(path, "class_name"));
     const type = deviceType(className);
@@ -266,6 +299,8 @@ class Reader implements FullRead {
     for (const parameter of parameters) {
       this.steps.push(() => {
         device.parameters.push(this.readParameter(parameter));
+        const place = { track: position, kind: "device" as const, index, parameter: device.parameters.length - 1 };
+        this.watcher.parameter(parameter, place);
       });
     }
     return device;
@@ -344,9 +379,17 @@ class Reader implements FullRead {
   }
 }
 
-/** log gets a line for each probe found inside a rack, which the probe map leaves out (Decision 3). */
-export function startFullRead(live: LiveApi, diagnostics: Diagnostics, log?: (line: string) => void): FullRead {
-  return new Reader(live, diagnostics, log);
+/**
+ * log gets a line for each probe found inside a rack, which the probe map leaves out (Decision
+ * 3). watcher registers observers in the step that reads each object (phase-5.md).
+ */
+export function startFullRead(
+  live: LiveApi,
+  diagnostics: Diagnostics,
+  log: (line: string) => void = () => undefined,
+  watcher: Watcher = NO_WATCHER,
+): FullRead {
+  return new Reader(live, diagnostics, log, watcher);
 }
 
 /** Reads the whole snapshot in one pass. */
@@ -365,8 +408,10 @@ export function readSliced(
   diagnostics: Diagnostics,
   budgetMs: number,
   done: (snapshot: Snapshot) => void,
+  log?: (line: string) => void,
+  watcher?: Watcher,
 ): void {
-  const read = startFullRead(live, diagnostics);
+  const read = startFullRead(live, diagnostics, log, watcher);
   let started: number | undefined;
   const slice = (): void => {
     const sliceStart = scheduler.now();
