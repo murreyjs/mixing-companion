@@ -84,7 +84,11 @@ def measure_levels(audio: Audio) -> Levels:
 
 def measure_reference(path: Path | str) -> ReferenceSummary:
     """Reads and measures a reference file. Raises AudioError when it can't be read."""
-    audio = read_audio(path)
+    return measure_reference_audio(read_audio(path), path)
+
+
+def measure_reference_audio(audio: Audio, path: Path | str) -> ReferenceSummary:
+    """Measures reference audio already read, such as a section of the file at `path`."""
     levels, bands = _levels(audio)
     return ReferenceSummary(
         path=Path(path), sample_rate=audio.sample_rate, levels=levels, bands=bands

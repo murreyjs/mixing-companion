@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 import soundfile as sf  # pyright: ignore[reportMissingTypeStubs]
 
+import mixcompanion.cli as cli
 from mixcompanion.cli import main
 from mixcompanion.session.hashing import snapshot_hash
 from mixcompanion.session.offline import load_snapshot, synthetic_snapshot
@@ -345,3 +346,40 @@ def test_time_a_16_track_30_second_set(capsys: pytest.CaptureFixture[str], tmp_p
     assert code == 0
     with capsys.disabled():
         print(f"\n16 tracks x 30 s stereo at 48 kHz: {elapsed:.1f} s (target under 10 s)")
+
+
+# --- one code path with the service (F6 plan.md Phase 2) -------------------------------------
+
+
+def test_the_cli_and_analyze_files_share_one_code_path(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import mixcompanion.cli as cli
+    import mixcompanion.service.core as core
+
+    calls: list[dict[str, Any]] = []
+    real = core.run_analysis
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        calls.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "run_analysis", spy)
+    code, _, err = _run(capsys, _write(tmp_path / "Kick.wav"))
+    assert code == 0, err
+    assert len(calls) == 1
+
+
+# --- the daemon on Windows (deferred; IMPLEMENTATION.md §3 F6) -------------------------------
+
+
+@pytest.mark.parametrize("command", ["serve", "mcp"])
+def test_the_daemon_commands_refuse_to_run_on_windows(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    """The daemon's liveness check and detached start are POSIX-only, and on Windows
+    `os.kill(pid, 0)` terminates the process it checks. Until that's fixed, both commands
+    stop with a clear error before touching a lock or a process."""
+    monkeypatch.setattr(cli, "DAEMON_SUPPORTED", False)
+    assert main([command]) == 1
+    assert capsys.readouterr().err == "error: the MCP daemon isn't supported on Windows yet\n"

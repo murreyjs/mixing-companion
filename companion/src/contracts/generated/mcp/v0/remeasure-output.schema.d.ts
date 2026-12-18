@@ -64,6 +64,10 @@ export interface Meta {
    */
   goal?: string;
   reference?: Reference;
+  /**
+   * The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.4.0.
+   */
+  goal_targets?: GoalTarget[];
 }
 /**
  * A measurement's version and whether listening has validated it (CLAUDE.md: placeholder until then).
@@ -167,6 +171,49 @@ export interface Reference {
    * Gain applied to the reference to match the mix's loudness before comparing.
    */
   loudness_match_gain_db: number;
+}
+/**
+ * One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.4.0.
+ */
+export interface GoalTarget {
+  /**
+   * Measurement name, as findings name it.
+   */
+  measure: string;
+  /**
+   * Track name. Absent means the whole mix.
+   */
+  track?: string;
+  band_hz?: Band;
+  /**
+   * increase, decrease, match_reference, or target (reach target_value).
+   */
+  direction: "increase" | "decrease" | "match_reference" | "target";
+  /**
+   * The value to reach, when direction is target.
+   */
+  target_value?: number;
+  /**
+   * Unit of target_value.
+   */
+  unit?: string;
+  /**
+   * The user's words for this goal.
+   */
+  note?: string;
+}
+/**
+ * A frequency band.
+ */
+export interface Band {
+  /**
+   * Lower edge in Hz.
+   */
+  low_hz: number;
+  /**
+   * Upper edge in Hz.
+   */
+  high_hz: number;
 }
 /**
  * Summary measures for one track. The mix bus is a track with kind master.
@@ -327,19 +374,6 @@ export interface Finding {
    * Version of the measurement or relation that produced the finding, as in meta.measure_versions.
    */
   measure_version: string;
-}
-/**
- * A frequency band.
- */
-export interface Band {
-  /**
-   * Lower edge in Hz.
-   */
-  low_hz: number;
-  /**
-   * Upper edge in Hz.
-   */
-  high_hz: number;
 }
 /**
  * Compared to the reference track.

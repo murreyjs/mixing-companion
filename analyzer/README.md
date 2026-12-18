@@ -54,6 +54,23 @@ The report is printed as indented JSON. Warnings (such as files cut by more than
 
 What each measurement computes, and how files map to tracks, is in [docs/measurements.md](../docs/measurements.md).
 
+## MCP service (F6)
+
+`serve` runs the MCP service as a daemon, and `mcp` is the stdio shim that Claude Desktop launches. Connecting a client, the tools, the prompt and the validator are covered in [docs/mcp.md](../docs/mcp.md).
+
+```sh
+uv run mixcompanion serve [--port N] [--home PATH]
+uv run mixcompanion mcp [--port N] [--home PATH]
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--port N` | `serve`: the port on 127.0.0.1, default 47801, or 0 for any free port. `mcp`: the port for a daemon it starts. It finds a running daemon on any port. |
+| `--home PATH` | Where reports and the daemon's lock file live. Default `$MIXCOMPANION_HOME`, or `~/.mixcompanion`. |
+
+- **`serve`** runs until it's stopped. It exits 1 if a daemon is already running for that home, or the port is taken.
+- **`mcp`** forwards MCP over stdin and stdout to the daemon for that home, and starts one, detached, if none is running.
+
 ## Capture (F3)
 
 `mixcompanion-capture` records every connected probe to aligned WAVs, so a track's loop can be captured without exporting stems. It never controls Live's transport.

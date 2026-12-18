@@ -25,11 +25,11 @@ export interface ValidateSuggestionsInput {
  */
 export interface Suggestion {
   /**
-   * Findings the suggestion addresses.
+   * Findings the suggestion addresses. May be empty so an uncited suggestion comes back rejected as uncited instead of failing the call (ADR-002). Empty allowed since 0.2.0.
    *
-   * @minItems 1
+   * @minItems 0
    */
-  finding_ids: [string, ...string[]];
+  finding_ids: string[];
   /**
    * Track name.
    */
@@ -50,4 +50,22 @@ export interface Suggestion {
    * Why, in terms of the cited findings.
    */
   rationale: string;
+  value?: Value;
+}
+/**
+ * The change as a number, so it can be range-checked and applied. Absent when the change has no number, such as bypassing a device. Added in 0.2.0.
+ */
+export interface Value {
+  /**
+   * The number.
+   */
+  amount: number;
+  /**
+   * Its unit, such as dB, Hz, ms or %. raw means the scale of the snapshot parameter's value, min and max.
+   */
+  unit: string;
+  /**
+   * true: change the parameter by amount. false: set it to amount.
+   */
+  relative: boolean;
 }

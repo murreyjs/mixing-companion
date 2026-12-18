@@ -1,0 +1,35 @@
+{
+  "report_id": "5d0c1b8e-2f4a-4c3b-9e7d-1a2b3c4d5e6f",
+  "suggestions": [
+    {
+      "finding_ids": [
+        "f1"
+      ],
+      "track": "Bass",
+      "device": "EQ Eight",
+      "parameter": "1 Gain A",
+      "change": "Cut 3 dB at 80 Hz",
+      "rationale": "Clears room for the kick in the band f1 flags.",
+      "value": {
+        "amount": -3,
+        "unit": "dB",
+        "relative": true
+      }
+    },
+    {
+      "finding_ids": [
+        "f2"
+      ],
+      "track": "Master",
+      "device": "Limiter",
+      "parameter": "Ceiling",
+      "change": "Set the ceiling to -1 dB",
+      "rationale": "Leaves headroom for the crest f2 flags.",
+      "value": {
+        "amount": -1,
+        "unit": "dB",
+        "relative": false
+      }
+    }
+  ]
+}

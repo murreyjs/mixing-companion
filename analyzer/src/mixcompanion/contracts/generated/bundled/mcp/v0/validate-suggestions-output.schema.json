@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ValidateSuggestionsOutput",
+  "description": "Output of the validate_suggestions tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_id",
+    "results"
+  ],
+  "properties": {
+    "report_id": {
+      "description": "The report the suggestions were checked against.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "results": {
+      "description": "One result per suggestion, in input order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SuggestionResult"
+      }
+    }
+  },
+  "$defs": {
+    "SuggestionResult": {
+      "description": "Verdict on one suggestion.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "status",
+        "reasons"
+      ],
+      "properties": {
+        "index": {
+          "description": "Position of the suggestion in the input.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "description": "accepted or rejected.",
+          "type": "string",
+          "enum": [
+            "accepted",
+            "rejected"
+          ]
+        },
+        "reasons": {
+          "description": "Why it was rejected. Empty when accepted.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RejectReason"
+          }
+        },
+        "notes": {
+          "description": "What wasn't checked, for an accepted or rejected suggestion. Added in 0.2.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Note"
+          }
+        }
+      }
+    },
+    "RejectReason": {
+      "description": "One reason a suggestion was rejected.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "description": "Reason code.",
+          "type": "string",
+          "enum": [
+            "uncited",
+            "unknown_finding",
+            "unknown_track",
+            "wrong_track",
+            "device_not_found",
+            "parameter_not_found",
+            "out_of_range"
+          ]
+        },
+        "message": {
+          "description": "Human-readable detail.",
+          "type": "string"
+        }
+      }
+    },
+    "Note": {
+      "description": "Something the validator could not check. Added in 0.2.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "description": "Note code.",
+          "type": "string",
+          "enum": [
+            "range_unchecked"
+          ]
+        },
+        "message": {
+          "description": "Human-readable detail.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

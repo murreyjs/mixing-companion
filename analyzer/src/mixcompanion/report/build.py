@@ -39,6 +39,7 @@ from mixcompanion.audio import Audio, AudioSet
 from mixcompanion.contracts.generated.mix_report.v0.mix_report_schema import (
     BandEnergy,
     Capture,
+    GoalTarget,
     MeasureVersion,
     Meta,
     MixReport,
@@ -79,7 +80,7 @@ from mixcompanion.report.rules import (
 )
 from mixcompanion.session.hashing import snapshot_hash
 
-SCHEMA_VERSION = "0.3.0"
+SCHEMA_VERSION = "0.4.0"
 WARN_CUT_SECONDS = 0.010
 """Files cut by more than this to the common length get a warning (Decision 13)."""
 
@@ -282,6 +283,7 @@ def build_report(
     snapshot: snapshot_schema.Snapshot,
     *,
     goal: str | None = None,
+    goal_targets: Sequence[GoalTarget] = (),
     detail: Detail = "summary",
     gains_db: Mapping[int, float] | None = None,
     reference: ReferenceSummary | None = None,
@@ -293,7 +295,8 @@ def build_report(
 
     `gains_db` maps a track's LOM id to the gain the summed mix and masking apply to it
     (Decision 8). `reference` is a measured reference file (`relations.reference`). `masking`
-    runs the deferred masking rule (Phase 9)."""
+    runs the deferred masking rule (Phase 9). `goal` and `goal_targets` go into `meta` as
+    given (F6)."""
     if not tracks:
         raise ValueError("no tracks to report on")
     audios = [audio for _, audio in tracks]
@@ -305,6 +308,8 @@ def build_report(
     measured_set = _measured_set(measured, audios, gains_db or {}, reference)
     meta_fields: dict[str, Any] = {} if goal is None else {"goal": goal}
     meta_fields.update(_reference_meta(measured_set, reference))
+    if goal_targets:
+        meta_fields["goal_targets"] = list(goal_targets)
     finding_versions = {"masking": MASKING_VERSION} if masking else {}
     finding_versions.update(FINDING_VERSIONS)
     versions = measure_versions()
@@ -333,6 +338,18 @@ def build_report(
         tracks=[_track(m, detail) for m in measured],
         findings=rank(candidates, cap=MAX_FINDINGS if detail == "full" else DEFAULT_CAP),
     )
+
+
+def summary_report(report: MixReport) -> MixReport:
+    """The default report from a `detail="full"` one: no track `detail`, empty summary band
+    energies, and the first `DEFAULT_CAP` findings, which keep their ids. It equals the report
+    `build_report` gives with the default detail on the same input (F6 stores full reports)."""
+    data = report.model_dump(mode="json", exclude_unset=True)
+    for track in data["tracks"]:
+        track.pop("detail", None)
+        track["summary"]["band_energies"] = []
+    data["findings"] = data["findings"][:DEFAULT_CAP]
+    return MixReport.model_validate(data)
 
 
 def report_json(report: MixReport) -> str:

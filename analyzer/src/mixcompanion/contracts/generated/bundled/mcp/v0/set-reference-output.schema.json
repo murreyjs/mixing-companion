@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SetReferenceOutput",
+  "description": "Output of the set_reference tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path",
+    "integrated_lufs",
+    "loudness_match_gain_db",
+    "crest_db",
+    "width",
+    "band_energies"
+  ],
+  "properties": {
+    "path": {
+      "description": "Reference file path.",
+      "type": "string",
+      "minLength": 1
+    },
+    "integrated_lufs": {
+      "description": "Integrated loudness in LUFS.",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "loudness_match_gain_db": {
+      "description": "Gain that matches the reference's loudness to the mix.",
+      "type": "number"
+    },
+    "crest_db": {
+      "description": "Crest factor in dB.",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "width": {
+      "description": "Stereo width, 0 to 1.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "band_energies": {
+      "description": "Energy per frequency band.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MixReport.BandEnergy"
+      }
+    }
+  },
+  "$defs": {
+    "MixReport.BandEnergy": {
+      "description": "Energy in one frequency band.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "low_hz",
+        "high_hz",
+        "energy_db"
+      ],
+      "properties": {
+        "low_hz": {
+          "description": "Lower edge in Hz.",
+          "type": "number",
+          "minimum": 0
+        },
+        "high_hz": {
+          "description": "Upper edge in Hz.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "energy_db": {
+          "description": "Band energy in dB.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

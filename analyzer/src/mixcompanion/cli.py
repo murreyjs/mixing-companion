@@ -1,13 +1,27 @@
-"""The `mixcompanion` command (F4 REQ-9, goals.md Decision 14).
+"""The `mixcompanion` command (F4 REQ-9, goals.md Decision 14; F6 REQ-1).
 
     mixcompanion analyze FILE... [--snapshot PATH | --tempo BPM] [--master FILE] [--goal TEXT]
                          [--reference FILE] [--detail {summary,full}] [--out PATH]
                          [--snapshot-out PATH]
+    mixcompanion serve [--port N] [--home PATH]
+    mixcompanion mcp [--port N] [--home PATH]
 
-Prints the mix report as indented JSON, or writes it to `--out`. Warnings and errors go to
-stderr. A reference without a measurable loudness (silent, or a silent mix) gets a warning and
-no reference comparison. Exits 0 on success, 1 when the files, snapshot or reference can't be
-analyzed, and 2 on a usage error.
+`analyze` prints the mix report as indented JSON, or writes it to `--out`. Warnings and errors
+go to stderr. A reference without a measurable loudness (silent, or a silent mix) gets a warning
+and no reference comparison. Exits 0 on success, 1 when the files, snapshot or reference can't
+be analyzed, and 2 on a usage error.
+
+`serve` runs the daemon: the MCP server over streamable HTTP on 127.0.0.1 (port 47801 by
+default, 0 for any free port), with its reports under `--home` (`$MIXCOMPANION_HOME`, or
+`~/.mixcompanion`). It runs until stopped, and exits 1 if it can't start: a daemon is already
+running for that home, or the port is taken.
+
+`mcp` is the stdio shim that Claude Desktop launches: MCP over stdin and stdout, forwarded to
+the daemon for `--home`. It starts the daemon, detached and on `--port`, if none is running.
+
+On Windows, `serve` and `mcp` exit 1 with an error. The daemon's liveness check and detached
+start are POSIX-only, and on Windows `os.kill(pid, 0)` terminates the process it checks. Windows
+support is deferred (IMPLEMENTATION.md §3 F6).
 """
 
 from __future__ import annotations
@@ -17,17 +31,17 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from mixcompanion.audio import AudioError, read_set
+from mixcompanion.audio import AudioError
+from mixcompanion.mcp_server.daemon import DEFAULT_PORT, DaemonError, serve
+from mixcompanion.mcp_server.shim import run as run_shim
 from mixcompanion.relations.reference import measure_reference
-from mixcompanion.report.build import build_report, report_json, trim_warnings
-from mixcompanion.session.offline import (
-    DEFAULT_TEMPO,
-    OfflineError,
-    load_snapshot,
-    match_tracks,
-    snapshot_json,
-    synthetic_snapshot,
-)
+from mixcompanion.report.build import report_json
+from mixcompanion.service.core import run_analysis
+from mixcompanion.service.store import default_home
+from mixcompanion.session.offline import DEFAULT_TEMPO, OfflineError, snapshot_json
+
+# The daemon and the shim are POSIX-only for now (IMPLEMENTATION.md §3 F6).
+DAEMON_SUPPORTED = sys.platform != "win32"
 
 
 def _tempo(text: str) -> float:
@@ -37,6 +51,16 @@ def _tempo(text: str) -> float:
         raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
     if not value > 0:
         raise argparse.ArgumentTypeError(f"must be above 0: {text!r}")
+    return value
+
+
+def _port(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a whole number: {text!r}") from None
+    if not 0 <= value <= 65535:
+        raise argparse.ArgumentTypeError(f"must be 0 to 65535: {text!r}")
     return value
 
 
@@ -57,6 +81,16 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument("--detail", choices=("summary", "full"), default="summary")
     analyze.add_argument("--out", type=Path, help="write the report here instead of stdout")
     analyze.add_argument("--snapshot-out", type=Path, help="write the snapshot used here")
+    daemon = commands.add_parser("serve", help="run the MCP server (the daemon) on 127.0.0.1")
+    shim = commands.add_parser("mcp", help="MCP over stdio, forwarded to the daemon")
+    for command, port_help in [
+        (daemon, f"port (default {DEFAULT_PORT}, 0: any)"),
+        (shim, f"port to start the daemon on if none is running (default {DEFAULT_PORT})"),
+    ]:
+        command.add_argument("--port", type=_port, default=DEFAULT_PORT, help=port_help)
+        command.add_argument(
+            "--home", type=Path, help="data folder (default $MIXCOMPANION_HOME or ~/.mixcompanion)"
+        )
     return parser
 
 
@@ -66,29 +100,19 @@ def _write(path: Path, text: str) -> None:
 
 
 def _analyze(args: argparse.Namespace) -> None:
-    files: list[Path] = args.files
-    master: Path | None = args.master
-    audio_set = read_set([*files, *([master] if master else [])])
-    for warning in trim_warnings(audio_set):
-        print(warning, file=sys.stderr)
-    if args.snapshot is None:
-        snapshot = synthetic_snapshot(
-            files,
-            master=master,
-            tempo=args.tempo or DEFAULT_TEMPO,
-            length_seconds=audio_set.frames / audio_set.sample_rate,
-        )
-    else:
-        snapshot = load_snapshot(args.snapshot)
-    tracks = match_tracks(files, snapshot, master=master)
     reference = None if args.reference is None else measure_reference(args.reference)
-    report = build_report(
-        list(zip(tracks, audio_set.audios, strict=True)),
-        snapshot,
+    analysis = run_analysis(
+        args.files,
+        master=args.master,
+        snapshot_path=args.snapshot,
+        tempo=args.tempo,
         goal=args.goal,
         detail=args.detail,
         reference=reference,
     )
+    for warning in analysis.warnings:
+        print(warning, file=sys.stderr)
+    report, snapshot = analysis.report, analysis.snapshot
     if reference is not None and report.meta.reference is None:
         print(
             f"warning: {reference.path}: no loudness to match (the reference or the mix is "
@@ -107,6 +131,19 @@ def _analyze(args: argparse.Namespace) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
+    if args.command in ("mcp", "serve") and not DAEMON_SUPPORTED:
+        print("error: the MCP daemon isn't supported on Windows yet", file=sys.stderr)
+        return 1
+    if args.command == "mcp":
+        run_shim(args.home or default_home(), args.port)
+        return 0
+    if args.command == "serve":
+        try:
+            serve(args.home or default_home(), args.port)
+        except DaemonError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        return 0
     if args.snapshot is not None and args.tempo is not None:
         parser.error("--tempo can't be used with --snapshot (the snapshot sets the tempo)")
     try:

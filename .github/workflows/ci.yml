@@ -139,6 +139,8 @@ jobs:
         working-directory: companion
       - name: Contract run (drift checks, Python, TypeScript, C++)
         run: tests/contracts/run.sh
+      - name: MCP Inspector against the daemon (F6)
+        run: tools/inspect_mcp.sh
 
   tidy:
     name: clang-tidy

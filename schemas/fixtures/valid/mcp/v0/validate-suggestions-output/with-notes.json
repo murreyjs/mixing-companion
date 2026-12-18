@@ -1,0 +1,27 @@
+{
+  "report_id": "5d0c1b8e-2f4a-4c3b-9e7d-1a2b3c4d5e6f",
+  "results": [
+    {
+      "index": 0,
+      "status": "accepted",
+      "reasons": [],
+      "notes": [
+        {
+          "code": "range_unchecked",
+          "message": "Pro-Q 3 is a plug-in with a 0 to 1 range; give the value in raw units to check it."
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "status": "rejected",
+      "reasons": [
+        {
+          "code": "uncited",
+          "message": "the suggestion cites no finding"
+        }
+      ],
+      "notes": []
+    }
+  ]
+}
