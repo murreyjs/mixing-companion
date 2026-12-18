@@ -2,7 +2,7 @@
 
 **Author:** Joseph Murrey<br>
 **Date Started:** 2026-12-16<br>
-**Status:** in progress
+**Status:** completed
 
 ---
 
@@ -37,4 +37,5 @@ See the plan's Phase 4 Testing section.
 - [x] 4a RED: `test(contracts): add failing test cases for the diagnostic message (TDD RED)`
 - [x] 4a GREEN: `feat(contracts): add the diagnostic message to device-protocol 0.2.0 (TDD GREEN)`
 - [x] 4b RED: `test(companion): add failing test cases for the read-only full snapshot (TDD RED)`
-- [ ] 4b GREEN: `feat(companion): read a full snapshot through a read-only Live API wrapper (TDD GREEN)`
+- [x] 4b GREEN: `feat(companion): read a full snapshot through a read-only Live API wrapper (TDD GREEN)`
+- [x] Bundle check: `test(companion): run the lom bundle against stand-ins for Max's globals`

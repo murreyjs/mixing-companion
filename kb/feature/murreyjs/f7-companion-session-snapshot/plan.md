@@ -205,10 +205,10 @@ LOW to MEDIUM.
 
 ### Success Criteria
 
-- [ ] Each fake tree's snapshot validates and equals its expected file.
-- [ ] The read-only tests pass.
-- [ ] The `[js]` bundle passes `check:es5`.
-- [ ] The sliced read and the Phase 4 diagnostics tests pass.
+- [x] Each fake tree's snapshot validates and equals its expected file.
+- [x] The read-only tests pass.
+- [x] The `[js]` bundle passes `check:es5`.
+- [x] The sliced read and the Phase 4 diagnostics tests pass.
 
 ### Explicitly Deferred
 
