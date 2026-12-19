@@ -11,6 +11,8 @@ Phase 1 lands the schema bumps, the ADR-007 note and the new dependencies, so pa
 
 The spec is F7 in `docs/IMPLEMENTATION.md` §3. The choices are the Decisions in [goals.md](goals.md).
 
+**Parked, 2026-12-19:** the Dec 18 re-plan moves F7 after F6d. F7 stops partway through Phase 5: its four TDD cycles are committed, and the developer's review of 5d and Phase 5's success criteria are left. It resumes on this branch with Phase 5's review, then the new Phase 5b (locators), then Phases 6–9 (goals.md Decisions 16 to 18).
+
 **Development Approach:** TDD. Fake LOM trees and their expected snapshots are written before the reader. Each patch case is written as an old tree, a change and an expected snapshot before the diff code. The Python store's patch code starts from the RFC 6902 Appendix A examples.
 
 **Time in Live:** Phase 3 and Phase 8, on macOS with the master muted. Phases 1, 2 and 4–7 run offline, and Phase 9 is offline apart from rerunning Phase 8's comparison if code changed. Phase 6 depends only on Phase 1, so it can run while Phases 2–5 wait for time in Live.
@@ -279,6 +281,52 @@ HIGH.
 
 ---
 
+## Phase 5b: Locators (added 2026-12-19)
+
+### Goals
+
+- The snapshot carries Live's locators, and changes to them send patches, so F6d's investigation tools can measure by section (REQ-16, goals.md Decision 17).
+
+### Approach
+
+- **Schema:** `set.locators[]` with `name` and `time_beats`, optional, sorted by time. It goes into snapshot 0.2.0 if that version hasn't left this branch, or a 0.3.0 bump otherwise. Fixtures first, then `tools/codegen.sh`, and the `docs/contracts/README.md` row.
+- **Reader** (`src/lom/snapshot.ts`): the set's step also reads `song.cue_points`, each one's `name` and `time`, and sorts them by time. Fake trees gain cue points, and their expected snapshots follow.
+- **Observers** (`src/lom/observe.ts`): `cue_points` on the song, and `name` and `time` on each cue point, all in the set's scope. A change re-reads the locators in the flush, drops and re-registers the cue point observers, and patches `/set/locators`.
+
+### Dependencies
+
+- Phase 5, and its review.
+
+### Testing
+
+- Expected snapshots with locators, and none for a set without them.
+- Patch cases with fixtures: add, move, rename and remove a locator. Each applies to give a fresh read, and the observers left match a fresh load.
+- The read-only check: no `call` on a cue point (`jump` stays outside the list).
+
+### Success Criteria
+
+- [ ] Snapshots with and without locators validate and equal their expected files.
+- [ ] The four locator patch cases apply to give the fresh snapshot.
+- [ ] `tests/contracts/run.sh` and `tools/codegen.sh --check` pass.
+
+### Explicitly Deferred
+
+- Using a locator as a capture section in `listen` (F8). Turning beats into seconds is the service's job, with the set's tempo.
+
+### Rationale
+
+Locators are set-level data like tempo and loop, and the observer scopes from 5d already handle a list that changes. Landing them before Phase 6 means the Python store and `snapshot_output` handle them from the start.
+
+### Risk
+
+LOW. `CuePoint` `name` and `time` are listed as observable in the LOM docs, but Phase 8 is the first check in Live.
+
+### Complexity
+
+LOW.
+
+---
+
 ## Phase 6: Service side (Python)
 
 ### Goals
@@ -288,7 +336,7 @@ HIGH.
 ### Approach
 
 - **Patch** (`session/jsonpatch.py`): all six RFC 6902 operations on JSON values, never changing the input in place. Errors raise one exception type with the failing operation's index.
-- **Store** (`session/store.py`): holds the snapshot, its revision, its hash (`snapshot_hash`) and the latest probe map. It takes a full `snapshot` (replaces), or a `snapshot_patch` (applies if `base_revision` matches, then validates with the generated model, and otherwise asks for a full snapshot). `snapshot_output(detail)` builds the `SnapshotOutput` model: the summary has tempo, time signature, loop and each track's ref, kind and device names.
+- **Store** (`session/store.py`): holds the snapshot, its revision, its hash (`snapshot_hash`) and the latest probe map. It takes a full `snapshot` (replaces), or a `snapshot_patch` (applies if `base_revision` matches, then validates with the generated model, and otherwise asks for a full snapshot). `snapshot_output(detail)` builds the `SnapshotOutput` model: the summary has tempo, time signature, loop, locators (Phase 5b) and each track's ref, kind and device names.
 - **Probe-map join** (`session/probes.py`): given probe-map entries and the connected probes' handshakes (UUID and tag), returns `{probe_instance_id: (track_ref, latency_offset_samples)}`, and lists tags with no connected probe, connected probes with no entry, and tag clashes.
 - **Server** (`session/link.py`): `websockets` server on `127.0.0.1:47801`. It requires `hello` first, validates each message with the generated `DeviceMessage` model, feeds the store, and has `send_command(message) -> ack or error` with a timeout, matched by `correlation_id`. A new connection replaces the old one.
 - **CLI:** `mixcompanion session serve [--port N] [--snapshot-out PATH] [--probe-map-out PATH] [--diagnostics-out PATH]` runs the server and writes the files on every change (atomically, through a temp file and rename). Ctrl-C stops it cleanly.
@@ -389,11 +437,11 @@ MEDIUM.
 ### Approach
 
 - **Patch** (`companion/device/companion.maxpat`): `live.thisdevice` → `[js companion.js]`, whose outlet goes to `[node.script link.js @autostart 1]` and back. A comment shows the link state and the last `status` text. The `README` gives the steps to save it as a development `.amxd` that loads the bundles from `companion/dist/`.
-- **Test set** (`tests/live/f7-known-devices.als`): an audio track with EQ Eight and a probe, a track with a Compressor (Lookahead 10 ms) then a probe, a MIDI track with a VST3 instrument, a group with two children, a return with Reverb and sends from two tracks, and the companion on the master.
+- **Test set** (`tests/live/f7-known-devices.als`): an audio track with EQ Eight and a probe, a track with a Compressor (Lookahead 10 ms) then a probe, a MIDI track with a VST3 instrument, a group with two children, a return with Reverb and sends from two tracks, three locators (added 2026-12-19, Phase 5b), and the companion on the master.
 - **Comparison** (`tools/compare_snapshot.py`, Decision 14): the snapshot from `mixcompanion session serve --snapshot-out` against `tests/live/f7-known-devices.expected.json`, and the probe map against its expected file (tags differ per machine, so it checks track, chain index and offset).
 - **Smoke checklist** in `tests/live/README.md`, each step with its expected result:
   1. Load the set and check the comparison passes.
-  2. Change a parameter, mute a track, rename a track, add and remove a device, and check each patched snapshot equals a fresh `request_snapshot`.
+  2. Change a parameter, mute a track, rename a track, add and remove a device, add, move and rename a locator, and check each patched snapshot equals a fresh `request_snapshot`.
   3. Change the Compressor's Lookahead and check the probe map's offset changes.
   4. Run play, stop and set loop once from a scripted client.
   5. Restart the service and check the device reconnects and resends.
@@ -444,6 +492,7 @@ MEDIUM.
 ### Approach
 
 - If F6 has merged: rebase, register `snapshot` on its server with `snapshot_output`, and add a scripted MCP client test that gets both details from a store fed with a fixture snapshot. Otherwise: add the dated F7 note in `docs/IMPLEMENTATION.md` §3 that the tool's registration and the "Usable" validator check move to F6, and add it to F6's notes in `kb/start-feature.md` Appendix B.
+- *Updated 2026-12-19:* F6 has merged (main was merged into this branch on 2026-12-19), so Phase 9 registers the tool. Claude Code is its only client (goals.md Decision 18). The client test also checks that the snapshot serves F6d's investigation tools: both details carry tempo and locators, the track refs and names match F6d's capture folder for the same set, and the full detail fits F6d's tool result budget.
 - Write the docs listed in goals.md, including the dated §6 Q1, Q2 and Q12 updates.
 - Run `check-md` on every changed Markdown file.
 - Run the full local check list: companion `build`, `test`, `lint`, `typecheck`, `check:es5`; analyzer pytest with coverage, ruff, pyright; `tests/contracts/run.sh`; `tools/codegen.sh --check`; `tools/check_third_party.py`; the probe's Catch2 tests and pluginval.

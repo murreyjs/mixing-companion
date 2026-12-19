@@ -65,7 +65,9 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
 - **REQ-12: Device patch.** `companion/device/` holds the `.maxpat` source that loads the `[js]` bundle and the `[node.script]` bundle, with a minimal status display. A development `.amxd` is made from it in Max (Decision 13).
 - **REQ-13: Live test set.** `tests/live/` has a Live 11 set with known devices (built-in, VST3 and probes, including one probe after a latency-adding device) and its expected snapshot and probe map. A script compares a captured snapshot with the expected file, ignoring session-specific LOM ids (Decision 14).
 - **REQ-14: MCP `snapshot`.** If F6's server has merged before Phase 9, register the `snapshot` tool on it with `snapshot_output`. Otherwise defer the registration to F6 (Decision 12).
+  - *Updated 2026-12-19:* F6 has merged, so Phase 9 registers the tool. Claude Code is its only client, and it serves snapshots that F6d's investigation tools can use (Decision 18).
 - **REQ-15: Assumption checks.** The device and the service check Decision 15's limits, send and record `diagnostic` messages, and `mixcompanion session diagnostics` summarizes them (Decision 15).
+- **REQ-16: Locators** *(added 2026-12-19, Dec 18 re-plan)*. The snapshot carries Live's locators (cue points), each with its name and time in beats, so F6d's investigation tools can measure by section. Adding, moving, renaming or removing a locator sends a patch (Decision 17, plan Phase 5b).
 
 ### Non-Functional Requirements
 
@@ -116,6 +118,7 @@ Appendix B of `kb/start-feature.md` gives F7 the WebSocket link, not F8: a Node 
 - [ ] Companion build, tests, lint, typecheck and `check:es5`, analyzer pytest, ruff and pyright, the probe's Catch2 tests and pluginval, and `tools/check_third_party.py` pass.
 - [ ] Every Decision 15 check fires in a test, and `mixcompanion session diagnostics` summarizes a recorded file.
 - [ ] §6 Q12 has measured numbers, and the Decisions below hold or any change is recorded here.
+- [ ] The snapshot carries Live's locators, and adding, moving, renaming or removing one sends a patch whose result equals a fresh read (REQ-16).
 
 ## Decisions
 
@@ -160,6 +163,7 @@ The developer pre-approved this plan's gates on 2026-12-13 and left open choices
     - **Hash:** the service hashes the snapshot with F4's `snapshot_hash`. The device doesn't hash.
     - **CLI:** `mixcompanion session serve` lives in the existing `mixcompanion` script (F4 Decision 14). F6's daemon will host the same server and store.
 12. **MCP `snapshot` waits for F6.** The tool needs F6's server, which isn't merged (Appendix A). F7 provides `SnapshotStore.snapshot_output(detail)`, which builds the `SnapshotOutput` model and is tested against `snapshot-output.schema.json`, so the tool is a few lines for F6. If F6 merges before Phase 9, Phase 9 registers the tool. Otherwise the registration and the "Usable: the validator checks against your real set" check move to F6, recorded in `docs/IMPLEMENTATION.md` §3. *(agent's judgement; approved by the developer on 2026-12-13)*
+    - *Updated 2026-12-19:* F6 merged to main on 2026-12-17, so Phase 9 registers the tool. Decision 18 says what it serves.
 13. **Device build:** the `.maxpat` source is committed. A development `.amxd` is made by opening it in Max and saving it as a device, following `companion/README.md`, and loads the bundles from `companion/dist/`. Scripting the `.amxd` build and freezing it are F12. *(agent's judgement; approved by the developer on 2026-12-13)*
 14. **Expected-snapshot comparison:** `tools/compare_snapshot.py ACTUAL EXPECTED` replaces every `lom_id` with a placeholder (LOM ids don't survive a reload, §4.3), compares numbers within 1e-6 and everything else exactly, and prints a path-by-path diff. The `.als` test set is the developer's own and contains no third-party audio. *(agent's judgement; approved by the developer on 2026-12-13)*
 15. **Assumption checks (added 2026-12-16, after Phase 3):** Phase 3 changed two decisions and left several limits that only real sets will test. Code that relies on one of those limits checks it. When a check fails, the product carries on and records a diagnostic. *(proposed by the developer, designed by the agent; approved by the developer on 2026-12-16)*
@@ -185,6 +189,21 @@ The developer pre-approved this plan's gates on 2026-12-13 and left open choices
 
    - **Passed on:** F8 compares each probe's measured offset with its predicted one (`D5.offset_mismatch`), the strongest check of Decision 5.
 
+16. **Parked partway through Phase 5 (added 2026-12-19).** The Dec 18 re-plan (`docs/IMPLEMENTATION.md` §3, ADR-008) orders the features F6b → F6c → F6d → F7, because advice quality is now the riskiest unknown. F7 stops here and resumes on this branch after F6d, with this plan as written plus Decisions 17 and 18 and plan Phase 5b. `main` (F5, F6, F9 and the re-plan) was merged into this branch on 2026-12-19, with contracts, companion and analyzer checks passing. *(requested by the developer on 2026-12-19)*
+    - **Done:** Phases 1, 3 and 4, and Phase 2 apart from its CI box. Phase 5's four TDD cycles are committed: 5a, the diff; 5b, the probe map; 5c, value observers and the flush; 5d, structural changes (`89b05d2` RED, `ead764a` GREEN). They include every plan patch case, with fixtures in `companion/fixtures/patches/`.
+    - **Left in Phase 5:** the developer's review of the 5d GREEN, then ticking Phase 5's four success criteria.
+    - **Left after Phase 5:** Phase 2's second box, once CI's AU pluginval passes on the pushed branch; Phase 5b (locators); and Phases 6–9.
+17. **Locators (added 2026-12-19, Dec 18 re-plan).** F6d's investigation tools measure by section, and a locator is how the developer names one in Live ("Chorus 1"). *(requested by the developer on 2026-12-19; the shape is the agent's judgement, to confirm when F7 resumes)*
+    - **Shape:** the snapshot's `set` gets an optional `locators` array, sorted by time. Each entry has `name` and `time_beats`. A locator marks a point, not a range, so a section runs from one locator to the next, or to the loop end. Offline snapshots leave the field out.
+    - **Source:** `song.cue_points`, with each `CuePoint`'s `name` and `time` (in beats). Beats become seconds through the set's tempo, which the developer keeps constant.
+    - **Observing:** the device observes `cue_points` and each cue point's `name` and `time`, in the set's scope. Any change to them re-reads the locators and patches `/set/locators`. Reading cue points is a `get`, and `CuePoint.jump` stays outside REQ-4's call list.
+    - **Schema:** goes into snapshot 0.2.0 if that version still hasn't left this branch when F7 resumes. Otherwise it's a minor bump, 0.3.0. Fixtures come first, then codegen.
+    - **Phase:** a new Phase 5b, after the observers it builds on and before Phase 6, so the Python store and `snapshot_output` see locators from the start.
+18. **Claude Code is the only client, and `snapshot` serves F6d (added 2026-12-19, Dec 18 re-plan).** The re-plan makes the product a personal tool used from Claude Code only, so no other MCP client is designed for or tested. Phase 9 registers `snapshot` on F6's server (Decision 12's update) and shapes it for F6d's investigation tools. *(requested by the developer on 2026-12-19)*
+    - **Both details** carry the tempo, time signature, loop and locators, so the model can turn "the chorus" into the `section` a tool call takes.
+    - **Track refs:** the snapshot's track names and refs are the ones F6d's tools take. Phase 9 checks them against F6d's capture folder layout (one WAV per track, plus the snapshot), so a tool call and the snapshot name the same tracks.
+    - **The full detail** is the snapshot as stored, within F6d's tool result budget (§6 Q21). If a large set exceeds the budget, the summary stays the default.
+
 ## Open Questions
 
 None that block starting. These are answered during the feature:
@@ -198,7 +217,8 @@ None that block starting. These are answered during the feature:
 - **F2 (hard, merged):** the snapshot, device-protocol and MCP schemas and their generated types.
 - **F3 (merged):** the probe, its tag, the `capture(offsets=…)` input, and the Phase 4 identity and latency results that Decisions 2 and 5 build on.
 - **F4 (merged):** `snapshot_hash` and the offline snapshot convention, which the store and the comparison reuse.
-- **F6 (not merged):** the MCP server for the `snapshot` tool (Decision 12). If F6 stays unmerged, F7 still closes, with the registration deferred.
+- **F6 (merged to main on 2026-12-17, and into this branch on 2026-12-19):** the MCP server for the `snapshot` tool (Decisions 12 and 18).
+- **F6d (before F7 resumes):** the investigation tools, their `section` input and the capture folder layout that the `snapshot` tool serves (Decisions 16 to 18).
 - **F8 (later):** drives the link and transport to capture, and moves the capture loop into the library. F7 builds what F8 calls.
 
 ## Constraints

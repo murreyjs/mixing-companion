@@ -112,7 +112,7 @@ The order puts the riskiest unknowns (getting time-aligned audio out of Live) ea
 
 - **Absorbed or parked:** F5b becomes an on-demand masking tool in F6d. F10 is partly replaced by F6b and F6d. F11 and F12 are deferred indefinitely.
 - **No longer due:** the Windows and AU checks deferred from F3 and F6, and a green CI run "before F12". CI keeps running, but nothing waits on its Windows jobs.
-- **Kept:** feature IDs, so existing records and branches stay valid. F7 is parked after its Phase 4 on `murreyjs/f7-companion-session-snapshot` and resumes after F6d.
+- **Kept:** feature IDs, so existing records and branches stay valid. F7 is parked partway through its Phase 5 on `murreyjs/f7-companion-session-snapshot` and resumes after F6d.
 
 ### F1. Foundations
 
@@ -227,7 +227,7 @@ The order puts the riskiest unknowns (getting time-aligned audio out of Live) ea
 
 ### F7. Companion device: session snapshot
 
-- *Update, Dec 18, 2026:* parked after Phase 4 on `murreyjs/f7-companion-session-snapshot` (snapshot 0.2.0, automatable Probe ID, the Phase 3 checks in Live, full snapshots from fake Live trees). It resumes after F6d, with its plan as written, plus reading Live's locators so investigation tools can measure by section.
+- *Update, Dec 18, 2026:* parked partway through Phase 5 on `murreyjs/f7-companion-session-snapshot` (snapshot 0.2.0, automatable Probe ID, the Phase 3 checks in Live, full snapshots from fake Live trees, and Phase 5's committed diff, probe map, observers and patches, with its review left). *Corrected Dec 19, 2026:* this note first said "after Phase 4". It resumes after F6d, with its plan as written, plus reading Live's locators so investigation tools can measure by section.
 
 - **Goal:** the device reads the session and keeps the service's snapshot current.
 - **Touches:** D, A (`session/`), S, T
