@@ -121,6 +121,39 @@ The developer pre-approved this feature's planning gates (`kb/start-feature.md` 
     - *(agent's judgement, pending developer review)*
 11. **Offline and in-Live halves:** Phases 1–6 need no Live and no F8. Once they pass, the branch can open a PR for the offline half, with the in-Live success criterion open and a dated note in IMPLEMENTATION.md §3, as F3 and F6 recorded their deferrals. Phase 7 then runs on a follow-up branch after F8 merges, and closes F9. If F8 merges first, Phase 7 runs on this branch. *(agent's judgement, pending developer review)*
 12. **CLI:** `mixcompanion analyze` gains `--previous REPORT.json`, which reads a full-detail report written by `analyze --detail full --out`, computes deltas through the same core, and writes them into the new report. A summary report as `--previous` is accepted, with a warning on stderr that its findings are capped at 12. The fault-suite delta tests use the in-process functions, not the CLI, to keep the slow suite from doubling. *(agent's judgement, pending developer review)*
+13. **Paused until after F8 (2026-12-19).** The Dec 18 re-plan (PR #8, IMPLEMENTATION.md §3 and ADR-008) orders the work F6b → F6c → F6d → F7 → F8 → F9, so F9 waits for F8. Phase 1 (mix report 0.5.0, commits `7a7c2d9`, `859bf05` and `70f0f56`) landed on `main` through PR #8 by accident. The developer chose to keep it on `main` rather than revert it, so the 0.5.0 delta fields are the base that F6c and F6d build on. Phase 2 isn't started. Before F9 resumes, the Decisions and the plan are reviewed against what F6c and F6d actually ship, starting from the list in [Re-plan Review](#re-plan-review-2026-12-19). *(the developer's decision, 2026-12-19)*
+
+## Re-plan Review (2026-12-19)
+
+What F6c and F6d, as IMPLEMENTATION.md §3 describes them, would change in this design. Listed only. Nothing here is fixed yet, since both features may land differently.
+
+### F6c: Report Fixes and Missing Measures
+
+1. **Owner tracks could break the frozen key.** F6c names the tracks that own most of a master tonal finding's region. If they go into the finding's `tracks`, they enter the key (`<type>:<measure>:<tracks>[:<region>]`). The owners change when the fix works, such as cutting the bass that owned 250 Hz, so a fix would read as `resolved` plus `new` instead of `improved`. F6c should keep owners in a separate field. Otherwise F9's matching (Decision 5, REQ-2) needs a key that ignores them.
+2. **New `findings` and measure versions.** The reference delta moves before the loudness match, the transient rule changes, and new measures arrive. Each bumps `findings` or a measure version. Decision 7 only adds a `versions_differ` note. A per-item flag, or a refusal for affected types, may be needed, since an F6b baseline report re-measured after F6c would compare two definitions of the same key.
+3. **New units for the tolerance table.** True peak (dBTP), clipping count and loudness range (LU) may need units that Decision 4's table doesn't have. The plan makes an unknown unit raise, so each new unit needs a tolerance first.
+4. **The reference-delta fix changes the "related" keys.** With the delta taken before the loudness match, removing `hot_mix` or a boost moves the region deltas too. `expected_deltas.json` (Decision 2) has to be written against F6c's rules, not F5's.
+5. **More fault cases.** F6c adds mud near 300 Hz across tracks, a narrow 3 kHz resonance, a buried part, reverb wash and a bass boost under the kick. Decision 2 and plan Phase 4 cover only F5's six non-masking cases. Cases that F6c leaves to F6d produce no finding, so they have no delta to check.
+6. **Report size.** Owner tracks and new findings grow the report. Decision 8's 16 KB re-measure budget is 12 KB plus deltas, so it needs re-checking against F6c's report budget.
+7. **Goal scoring.** Decision 10's `match_reference` reads the reference findings, so its meaning changes with the loudness-match fix. Its reader table should add F6c's new measures.
+
+### F6d: Investigation Toolkit
+
+1. **Suggestions citing a measurement have no delta.** After ADR-002's amendment, a suggestion may cite only a measurement ID, for example band energy on Bass at 150–500 Hz. F9's deltas are keyed by finding, so such a suggestion couldn't be checked by `remeasure`. F9 would need to re-run the cited measurements on the new capture and report their before and after, for example as `deltas.measurements[]`. That needs a stable key for a measurement (tool plus arguments), which F6d should define, a mix report schema bump, and a store that keeps which measurements each report's conversation made.
+2. **The capture folder replaces "re-read the same paths".** F6d stores each analysis as a capture folder with its own copies of the WAVs. Decision 1 (re-read the stored paths after a re-export) and Decision 7's file hashes then become "import the paths again into a new capture folder". Plan Phase 5's `inputs.json` change should be redone on F6d's layout.
+3. **Retention.** §6 Q20's retention rule may delete the previous capture. Finding deltas need only the previous report. Re-running cited measurements needs the previous capture's audio or its stored measurement results, so retention must keep whatever F9 compares against.
+4. **Masking is a tool, not a finding.** F5b is absorbed into F6d, so masking findings never come back to reports. The masking case that Decision 2 and plan Phase 4 defer to F5b goes away. Its check, if any, is a measurement delta (item 1).
+5. **The prompt is rewritten.** Decision 9's `advice_rules` addition has to fit F6d's investigation playbooks: after a change, `remeasure` and re-run the measurements the suggestion cited.
+6. **MCP schemas change.** Decision 6 assumed MCP tools stay at 0.2.0. F6d bumps them for measurement IDs, and `remeasure` might gain an option to replay measurements.
+7. **Goal scoring could use the tools.** Decision 10 reads six measures from track summaries, and `energy_db` only at a whole region. F6d's band energy tool takes any track, range and section, so goal targets could be scored by calling it, with fewer `unscored` results.
+8. **Plots.** A before/after overlay from F6d's plot tool could go with the deltas. This is optional, and its size counts against §6 Q21's result budget.
+
+### Other Re-plan Effects
+
+- **Decision 11's split loses its reason.** F9 now starts after F8, so Phase 7 can run on this branch in sequence. No offline-only PR is needed.
+- **The F7 conflict risk goes away.** F7 resumes after F6d and merges before F9, so F9 rebases onto its `snapshot` tool and schemas instead of racing them.
+- **Claude Code is the only client.** The shim tests stay, since they exist, but nothing needs checking in Claude Desktop. The Windows deferral (Dependencies) is no longer due.
+- **Phase 1 is on `main`.** F6c and F6d build on mix report 0.5.0, so their bumps start at 0.6.0.
 
 ## Dependencies
 
