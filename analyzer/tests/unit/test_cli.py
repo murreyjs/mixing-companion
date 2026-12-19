@@ -14,10 +14,12 @@ import numpy as np
 import pytest
 import soundfile as sf  # pyright: ignore[reportMissingTypeStubs]
 
+import mixcompanion.cli as cli
 from mixcompanion.cli import main
 from mixcompanion.session.hashing import snapshot_hash
 from mixcompanion.session.offline import load_snapshot, synthetic_snapshot
 from tests.schemas import MIX_REPORT_ID, REPO_ROOT, SNAPSHOT_ID, schema_errors
+from tests.unit.test_findings import KEY_PATTERN
 
 GOLDEN_AUDIO = sorted((REPO_ROOT / "tests/golden/audio").glob("*.wav"))
 RATE = 48_000
@@ -56,12 +58,31 @@ def test_report_on_the_golden_audio_validates_against_the_schema(
         p.stem for p in GOLDEN_AUDIO
     ]
     assert golden_report["meta"]["capture"] == {"mode": "offline", "probes": []}
-    assert golden_report["findings"] == []
+
+
+def test_golden_findings_are_ranked_and_keyed(golden_report: dict[str, Any]) -> None:
+    findings: list[dict[str, Any]] = golden_report["findings"]
+    assert findings, "the golden audio has an out-of-phase file, so at least one finding"
+    assert len(findings) <= 12
+    assert [f["id"] for f in findings] == [f"f{i}" for i in range(1, len(findings) + 1)]
+    severities = [f["severity"] for f in findings]
+    assert severities == sorted(severities, reverse=True)
+    assert all(KEY_PATTERN.match(f["key"]) for f in findings)
+    assert len({f["key"] for f in findings}) == len(findings)
+    assert all(t["summary"]["band_energies"] == [] for t in golden_report["tracks"])
 
 
 def test_every_measure_version_is_a_placeholder(golden_report: dict[str, Any]) -> None:
     versions = golden_report["meta"]["measure_versions"]
-    assert set(versions) == {"crest", "loudness", "bands", "transients", "stereo"}
+    assert set(versions) == {
+        "crest",
+        "loudness",
+        "bands",
+        "transients",
+        "stereo",
+        "reference_delta",
+        "findings",
+    }
     assert {v["status"] for v in versions.values()} == {"placeholder"}
 
 
@@ -107,6 +128,8 @@ def test_detail_full_adds_the_short_term_series(
     series = data["tracks"][0]["detail"]["short_term_lufs"]
     assert series["hop_seconds"] == pytest.approx(0.1)
     assert len(series["values"]) > 0
+    assert len(data["tracks"][0]["detail"]["band_energies"]) == 31
+    assert len(data["tracks"][0]["detail"]["region_energies"]) == 10
     assert schema_errors(MIX_REPORT_ID, data) == []
 
 
@@ -170,6 +193,48 @@ def test_files_of_different_lengths_are_cut_with_a_warning(
     assert code == 0
     assert json.loads(out)["meta"]["section"]["end_seconds"] == pytest.approx(1.5)
     assert "warning" in err and "Long.wav" in err and "Short.wav" not in err
+
+
+# --- the reference (F5 Phase 6) ------------------------------------------------------------
+
+
+def test_reference_sets_meta_and_validates(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    track = _write(tmp_path / "a.wav", seconds=2.0, channels=2)
+    reference = _write(tmp_path / "ref.wav", seconds=3.0, rate=44_100, channels=2)
+    code, out, err = _run(capsys, track, "--reference", reference)
+    assert code == 0
+    assert err == ""
+    report = json.loads(out)
+    assert schema_errors(MIX_REPORT_ID, report) == []
+    assert report["meta"]["reference"]["path"] == str(reference)
+    assert report["meta"]["reference"]["loudness_match_gain_db"] == pytest.approx(0.0, abs=0.1)
+
+
+def test_unreadable_reference_exits_non_zero(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    code, out, err = _run(
+        capsys, _write(tmp_path / "a.wav"), "--reference", tmp_path / "no-ref.wav"
+    )
+    assert code == 1
+    assert out == ""
+    assert "no-ref.wav" in err
+
+
+def test_silent_reference_warns_and_leaves_meta_without_a_reference(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    silent = tmp_path / "silent.wav"
+    sf.write(silent, np.zeros((RATE, 2)), RATE, subtype="FLOAT")  # pyright: ignore[reportUnknownMemberType]
+    code, out, err = _run(capsys, _write(tmp_path / "a.wav"), "--reference", silent)
+    assert code == 0
+    report = json.loads(out)
+    assert "reference" not in report["meta"]
+    assert "warning" in err
+    assert "silent.wav" in err
+    assert not [f for f in report["findings"] if f["compare_to"]["kind"] == "reference"]
 
 
 # --- errors ----------------------------------------------------------------------------------
@@ -281,3 +346,40 @@ def test_time_a_16_track_30_second_set(capsys: pytest.CaptureFixture[str], tmp_p
     assert code == 0
     with capsys.disabled():
         print(f"\n16 tracks x 30 s stereo at 48 kHz: {elapsed:.1f} s (target under 10 s)")
+
+
+# --- one code path with the service (F6 plan.md Phase 2) -------------------------------------
+
+
+def test_the_cli_and_analyze_files_share_one_code_path(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import mixcompanion.cli as cli
+    import mixcompanion.service.core as core
+
+    calls: list[dict[str, Any]] = []
+    real = core.run_analysis
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        calls.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "run_analysis", spy)
+    code, _, err = _run(capsys, _write(tmp_path / "Kick.wav"))
+    assert code == 0, err
+    assert len(calls) == 1
+
+
+# --- the daemon on Windows (deferred; IMPLEMENTATION.md §3 F6) -------------------------------
+
+
+@pytest.mark.parametrize("command", ["serve", "mcp"])
+def test_the_daemon_commands_refuse_to_run_on_windows(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    """The daemon's liveness check and detached start are POSIX-only, and on Windows
+    `os.kill(pid, 0)` terminates the process it checks. Until that's fixed, both commands
+    stop with a clear error before touching a lock or a process."""
+    monkeypatch.setattr(cli, "DAEMON_SUPPORTED", False)
+    assert main([command]) == 1
+    assert capsys.readouterr().err == "error: the MCP daemon isn't supported on Windows yet\n"

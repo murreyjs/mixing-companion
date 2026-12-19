@@ -107,6 +107,17 @@ class Reference(BaseModel):
     """
 
 
+class Direction(StrEnum):
+    """
+    increase, decrease, match_reference, or target (reach target_value).
+    """
+
+    increase = "increase"
+    decrease = "decrease"
+    match_reference = "match_reference"
+    target = "target"
+
+
 class TransientStats(BaseModel):
     """
     Transient detection summary.
@@ -277,6 +288,44 @@ class DeltaItem(BaseModel):
     """
     What happened to the finding.
     """
+    before_id: Annotated[str | None, Field(pattern="^f[0-9]+$")] = None
+    """
+    The finding's report-local id in the previous report, when it's there. Added in 0.5.0.
+    """
+    after_id: Annotated[str | None, Field(pattern="^f[0-9]+$")] = None
+    """
+    The finding's report-local id in the this report, when it's there. Added in 0.5.0.
+    """
+    before_severity: Annotated[float | None, Field(ge=0.0, le=1.0)] = None
+    """
+    The finding's severity in the previous report, when it's there. Added in 0.5.0.
+    """
+    after_severity: Annotated[float | None, Field(ge=0.0, le=1.0)] = None
+    """
+    The finding's severity in the this report, when it's there. Added in 0.5.0.
+    """
+
+
+class DeltaNoteCode(StrEnum):
+    """
+    versions_differ: a measure_versions entry differs. tracks_differ: a track is in only one report. tracks_remapped: a track was matched by name, not LOM id. inputs_unchanged: no input file changed since the previous report.
+    """
+
+    versions_differ = "versions_differ"
+    tracks_differ = "tracks_differ"
+    tracks_remapped = "tracks_remapped"
+    inputs_unchanged = "inputs_unchanged"
+
+
+class GoalOutcome(StrEnum):
+    """
+    Whether the measure moved toward the target, away from it, stayed within noise, or couldn't be scored.
+    """
+
+    toward = "toward"
+    away = "away"
+    unchanged = "unchanged"
+    unscored = "unscored"
 
 
 class ProbeHealth(BaseModel):
@@ -299,6 +348,41 @@ class ProbeHealth(BaseModel):
     sequence_gaps: Annotated[int, Field(ge=0)]
     """
     Gaps in frame sequence numbers.
+    """
+
+
+class GoalTarget(BaseModel):
+    """
+    One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.4.0.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    measure: Annotated[str, Field(pattern="^[a-z][a-z0-9_]*$")]
+    """
+    Measurement name, as findings name it.
+    """
+    track: Annotated[str | None, Field(min_length=1)] = None
+    """
+    Track name. Absent means the whole mix.
+    """
+    band_hz: Band | None = None
+    direction: Direction
+    """
+    increase, decrease, match_reference, or target (reach target_value).
+    """
+    target_value: float | None = None
+    """
+    The value to reach, when direction is target.
+    """
+    unit: Annotated[str | None, Field(min_length=1)] = None
+    """
+    Unit of target_value.
+    """
+    note: str | None = None
+    """
+    The user's words for this goal.
     """
 
 
@@ -337,7 +421,7 @@ class TrackSummary(BaseModel):
     transients: TransientStats
     band_energies: list[BandEnergy]
     """
-    Energy per frequency band.
+    Energy per frequency band. Empty in the default report since 0.3.0 (§4.1 budget); filled by get_report with detail=full.
     """
 
 
@@ -350,6 +434,14 @@ class TrackDetail(BaseModel):
         extra="forbid",
     )
     short_term_lufs: Series
+    band_energies: list[BandEnergy] | None = None
+    """
+    Energy in each of the 31 third-octave bands, lowest first. Added in 0.3.0.
+    """
+    region_energies: list[BandEnergy] | None = None
+    """
+    Energy in each of the ten octave regions findings use, lowest first. Added in 0.3.0.
+    """
 
 
 class TrackComparison(BaseModel):
@@ -371,21 +463,53 @@ class TrackComparison(BaseModel):
     """
 
 
-class Deltas(BaseModel):
+class DeltaNote(BaseModel):
     """
-    Changes since the previous report (re-measure only).
+    Why two re-measured reports may not be fully comparable. Added in 0.5.0.
     """
 
     model_config = ConfigDict(
         extra="forbid",
     )
-    previous_report_id: UUID
+    code: DeltaNoteCode
+    message: Annotated[str, Field(min_length=1)]
     """
-    The report this one re-measures.
+    What differs, for the user.
     """
-    items: list[DeltaItem]
+
+
+class GoalDelta(BaseModel):
     """
-    One item per finding key in either report.
+    How one goal target's measure moved. Added in 0.5.0.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    target_index: Annotated[int, Field(ge=0)]
+    """
+    Index of the target in meta.goal_targets.
+    """
+    before: float | None
+    """
+    Measured value in the previous report. Null when it can't be read.
+    """
+    after: float | None
+    """
+    Measured value in this report. Null when it can't be read.
+    """
+    change: float | None
+    """
+    after minus before. Null when either is null.
+    """
+    unit: Annotated[str | None, Field(min_length=1)] = None
+    """
+    Unit of before and after.
+    """
+    outcome: GoalOutcome
+    message: Annotated[str | None, Field(min_length=1)] = None
+    """
+    Why the target is unscored, or other context for the user.
     """
 
 
@@ -435,6 +559,32 @@ class Comparison(RootModel[ReferenceComparison | TargetComparison | TrackCompari
     """
 
 
+class Deltas(BaseModel):
+    """
+    Changes since the previous report (re-measure only).
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    previous_report_id: UUID
+    """
+    The report this one re-measures.
+    """
+    items: list[DeltaItem]
+    """
+    One item per finding key in either report.
+    """
+    notes: list[DeltaNote] | None = None
+    """
+    Why the deltas may mislead: the reports aren't fully comparable. Deltas are computed anyway. Added in 0.5.0.
+    """
+    goals: list[GoalDelta] | None = None
+    """
+    One entry per meta.goal_targets item of this report, in order: the measured value before and after, and whether it moved toward the target. Added in 0.5.0.
+    """
+
+
 class Meta(BaseModel):
     """
     Report metadata.
@@ -472,6 +622,10 @@ class Meta(BaseModel):
     The user's goal, verbatim.
     """
     reference: Reference | None = None
+    goal_targets: list[GoalTarget] | None = None
+    """
+    The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.4.0.
+    """
 
 
 class Finding(BaseModel):
@@ -501,7 +655,7 @@ class Finding(BaseModel):
     band_hz: Band | None = None
     measure: Annotated[str, Field(pattern="^[a-z][a-z0-9_]*$")]
     """
-    Measurement name, as in meta.measure_versions.
+    The quantity the finding is about, such as crest_db, band_overlap or energy_db. Snake_case.
     """
     value: float
     """
@@ -522,7 +676,7 @@ class Finding(BaseModel):
     """
     measure_version: Annotated[str, Field(pattern="^\\d+\\.\\d+\\.\\d+$")]
     """
-    Version of the measurement that produced the finding.
+    Version of the measurement or relation that produced the finding, as in meta.measure_versions.
     """
 
 

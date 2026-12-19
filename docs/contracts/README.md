@@ -28,12 +28,30 @@ The service → device direction holds only the commands IMPLEMENTATION.md §4.3
 | --- | --- | --- |
 | Mix report | 0.1.0 | First version (F2). |
 | Mix report | 0.2.0 | Adds the optional `transients.strength_db`, the median attack-to-sustain ratio in dB ([measurements](../measurements.md#transients)). The analyzer writes 0.2.0 from F4. |
+| Mix report | 0.3.0 | Adds the optional `detail.band_energies` (31 bands) and `detail.region_energies` (ten octave regions). The default report's `band_energies` is now empty, and the full bands are in `detail` (§4.1 budget). Finding keys follow the [key format](#finding-keys). The analyzer writes 0.3.0 from F5. |
+| Mix report | 0.4.0 | Adds the optional `meta.goal_targets`, the goal as measurable targets the user agreed to (§6 Q8). The analyzer writes 0.4.0 from F6. |
 | Snapshot | 0.2.0 | Adds the optional `Device.latency_samples`, the Live API's `latency_in_samples`. Offline snapshots leave it out. The companion writes 0.2.0 from F7. |
 | Device protocol | 0.2.0 | `probe_map` entries add `probe_tag`, `chain_index` and `latency_offset_samples`, and `probe_instance_id` becomes optional: an entry needs it or `probe_tag`. Adds the `diagnostic` message (device to service), which reports a failed assumption check. The companion writes 0.2.0 from F7. |
+| MCP tools | 0.1.0 | First version (F2). |
+| MCP tools | 0.2.0 | `validate_suggestions`: a suggestion's optional structured `value`, `finding_ids` may be empty (so an uncited suggestion is rejected as `uncited` instead of failing the call), and the `range_unchecked` note. `analyze_files`: the optional `master_path`, `tempo` and `goal_targets`. The server writes 0.2.0 from F6 ([mcp.md](../mcp.md)). |
 
 - **Exception, device protocol 0.2.0 (F7):** making `probe_instance_id` optional relaxes a required field, which is breaking in general. It is a minor bump rather than a `v1/` folder because no producer of `probe_map` existed before F7 and every consumer lives in this repo. The device can read only a probe's tag, never its UUID, so it couldn't fill the 0.1.0 field.
 - The tag-or-UUID rule is written as `if`/`then` rather than `anyOf`, so codegen keeps one entry type in each language. Pydantic and the TypeScript types don't enforce it; schema validation does.
 - Rules JSON Schema can't express, such as unique finding IDs or every cited `track_ref` existing in the snapshot, aren't in the schemas. The report builder (F5) and validator (F6) own them.
+
+## Finding keys
+
+A mix report finding's `key` identifies the same problem across re-measures, so F9 can match findings between two reports. Its format is frozen:
+
+```text
+<type>:<measure>:<tracks>[:<region>]
+```
+
+- `<type>` and `<measure>` are the finding's `type` and `measure`.
+- `<tracks>` is the tracks' `lom_id`s in ascending numeric order, joined by `+`. Offline ids are negative, such as `-1000` for the master.
+- `<region>` is the octave region label (`31.5`, `63` … `16000`). Only band findings have it.
+
+Examples: `masking:band_overlap:11+14:63`, `stereo:width:3`, `reference_delta:energy_db:3:4000`. A key never holds a value or a severity, and keys are unique within a report. The `id` (`f1`, `f2` …) is report-local and follows the ranking. See [findings.md](../findings.md#keys-ranking-and-rounding).
 
 ## Snapshot hash
 
@@ -71,6 +89,8 @@ Each schema has at least a minimal and a full valid fixture. Each invalid fixtur
 ```
 
 Python and TypeScript must each report an error at that pointer. This stops an invalid fixture from passing for the wrong reason.
+
+Fixture values only illustrate shape; the schema doesn't check them against the analyzer. The hand-written mix report fixtures from F2 predate the [octave regions](../findings.md#octave-regions), so their `band_hz` values don't match a region's real edges: `full.json` gives region 63 as 60–120 Hz, but it spans 44.7–89.1 Hz. Use `default-summary.json` for values the analyzer would produce.
 
 ### Probe frame fixtures
 

@@ -28,3 +28,7 @@ Since Dec 1, 2026 these files are the canonical copies: edit them here. The Clau
 `contracts/` holds prose specs that sit beside the JSON schemas in `/schemas` (IMPLEMENTATION.md §2).
 
 [measurements.md](measurements.md) defines each per-track measurement and the offline track convention (F4).
+
+[findings.md](findings.md) defines the octave regions, masking, the reference relation, the finding rules, keys, ranking and the report size budget (F5). The synthetic-fault suite that gates them is in [`tests/faults/`](../tests/faults/README.md).
+
+[mcp.md](mcp.md) covers the MCP service: running the daemon, connecting Claude Code and Claude Desktop, the tools, the prompt and the validator (F6).

@@ -5,7 +5,9 @@
 #   tools/codegen.sh --check   fail if the committed files differ from a fresh generation
 #
 # Python: datamodel-codegen -> analyzer/src/mixcompanion/contracts/generated/
-#         (one module per schema: <contract>/<version>/<name>_schema.py, class = schema title)
+#         (one module per schema: <contract>/<version>/<name>_schema.py, class = schema title),
+#         plus bundled/mcp/<version>/*.schema.json: the MCP tool schemas made self-contained
+#         by mixcompanion.contracts.bundle, which the MCP server serves (F6)
 # TS:     json2ts -> companion/src/contracts/generated/ (type-only .d.ts files, plus index.d.ts
 #         exporting each schema's title type)
 #
@@ -56,6 +58,8 @@ RUFF_NO_CACHE=true uv run --project analyzer --quiet datamodel-codegen \
   --custom-file-header '# Generated from schemas/ by tools/codegen.sh. Do not edit.' \
   --formatters ruff-format ruff-check
 printf '"""Generated from schemas/ by tools/codegen.sh. Do not edit."""\n' > "$WORK/py/__init__.py"
+# The MCP tool schemas, bundled into self-contained documents for the MCP server (F6).
+uv run --project analyzer --quiet python -m mixcompanion.contracts.bundle "$WORK/schemas" "$WORK/py/bundled"
 
 # --- TypeScript ---------------------------------------------------------------------------
 JSON2TS="$ROOT/companion/node_modules/.bin/json2ts"

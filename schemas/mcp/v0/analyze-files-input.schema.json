@@ -26,6 +26,23 @@
     "goal": {
       "description": "The user's goal, verbatim.",
       "type": "string"
+    },
+    "master_path": {
+      "description": "The bounced master, measured as the master track. Added in 0.2.0.",
+      "type": "string",
+      "minLength": 1
+    },
+    "tempo": {
+      "description": "Tempo in BPM, when there's no snapshot to read it from. Added in 0.2.0.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "goal_targets": {
+      "description": "The goal as measurable targets the user agreed to; stored in the report's meta.goal_targets. Added in 0.2.0.",
+      "type": "array",
+      "items": {
+        "$ref": "../../mix-report/v0/mix-report.schema.json#/$defs/GoalTarget"
+      }
     }
   }
 }

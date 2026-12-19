@@ -16,9 +16,11 @@ import math
 import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from numpy.typing import NDArray
 
 from mixcompanion.audio import Audio
-from mixcompanion.measures.bands import BAND_ENERGIES, SILENCE_MEAN_SQUARE
+from mixcompanion.measures.bands import BAND_ENERGIES, SILENCE_MEAN_SQUARE, band_blocks
+from mixcompanion.measures.regions import region_energies_db
 from tests.properties.strategies import (
     SAMPLE_RATE,
     apply_gain,
@@ -117,3 +119,33 @@ def test_always_31_bands_and_never_nan(
         assert entry.energy_db is None or math.isfinite(entry.energy_db)
         if silent:
             assert entry.energy_db is None
+
+
+def _block_and_region_db(audio: Audio) -> NDArray[np.float64]:
+    """Every block energy and every whole-file and per-block region energy, in dB (NaN for none)."""
+    blocks = band_blocks(audio)
+    with np.errstate(divide="ignore"):
+        block_db = 10 * np.log10(blocks.mean_squares)
+    return np.concatenate(
+        [
+            block_db.ravel(),
+            region_energies_db(blocks.whole_file),
+            region_energies_db(blocks.mean_squares).ravel(),
+        ]
+    )
+
+
+@settings(max_examples=25, deadline=None)
+@given(audio=_short(), gain_db=gains_db())
+def test_gain_shifts_every_block_and_region_energy_by_the_gain(
+    audio: Audio, gain_db: float
+) -> None:
+    before = _block_and_region_db(audio)
+    after = _block_and_region_db(apply_gain(audio, gain_db))
+    strongest = float(np.nanmax(before))
+    for b, a in zip(before.tolist(), after.tolist(), strict=True):
+        if math.isnan(b) or math.isnan(a) or b < strongest - SIGNAL_RANGE_DB:
+            continue
+        if min(b, a) < FLOOR_DB:
+            continue
+        assert_db_shift(b, a, gain_db)

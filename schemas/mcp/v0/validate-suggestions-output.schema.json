@@ -53,6 +53,13 @@
           "items": {
             "$ref": "#/$defs/RejectReason"
           }
+        },
+        "notes": {
+          "description": "What wasn't checked, for an accepted or rejected suggestion. Added in 0.2.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Note"
+          }
         }
       }
     },
@@ -76,6 +83,28 @@
             "device_not_found",
             "parameter_not_found",
             "out_of_range"
+          ]
+        },
+        "message": {
+          "description": "Human-readable detail.",
+          "type": "string"
+        }
+      }
+    },
+    "Note": {
+      "description": "Something the validator could not check. Added in 0.2.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "description": "Note code.",
+          "type": "string",
+          "enum": [
+            "range_unchecked"
           ]
         },
         "message": {

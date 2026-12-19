@@ -9,6 +9,14 @@
  * What the value is compared to.
  */
 export type Comparison = ReferenceComparison | TargetComparison | TrackComparison;
+/**
+ * versions_differ: a measure_versions entry differs. tracks_differ: a track is in only one report. tracks_remapped: a track was matched by name, not LOM id. inputs_unchanged: no input file changed since the previous report.
+ */
+export type DeltaNoteCode = "versions_differ" | "tracks_differ" | "tracks_remapped" | "inputs_unchanged";
+/**
+ * Whether the measure moved toward the target, away from it, stayed within noise, or couldn't be scored.
+ */
+export type GoalOutcome = "toward" | "away" | "unchanged" | "unscored";
 
 /**
  * Output of the listen tool: a mix report.
@@ -64,6 +72,10 @@ export interface Meta {
    */
   goal?: string;
   reference?: Reference;
+  /**
+   * The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.4.0.
+   */
+  goal_targets?: GoalTarget[];
 }
 /**
  * A measurement's version and whether listening has validated it (CLAUDE.md: placeholder until then).
@@ -169,6 +181,49 @@ export interface Reference {
   loudness_match_gain_db: number;
 }
 /**
+ * One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.4.0.
+ */
+export interface GoalTarget {
+  /**
+   * Measurement name, as findings name it.
+   */
+  measure: string;
+  /**
+   * Track name. Absent means the whole mix.
+   */
+  track?: string;
+  band_hz?: Band;
+  /**
+   * increase, decrease, match_reference, or target (reach target_value).
+   */
+  direction: "increase" | "decrease" | "match_reference" | "target";
+  /**
+   * The value to reach, when direction is target.
+   */
+  target_value?: number;
+  /**
+   * Unit of target_value.
+   */
+  unit?: string;
+  /**
+   * The user's words for this goal.
+   */
+  note?: string;
+}
+/**
+ * A frequency band.
+ */
+export interface Band {
+  /**
+   * Lower edge in Hz.
+   */
+  low_hz: number;
+  /**
+   * Upper edge in Hz.
+   */
+  high_hz: number;
+}
+/**
  * Summary measures for one track. The mix bus is a track with kind master.
  */
 export interface Track {
@@ -214,7 +269,7 @@ export interface TrackSummary {
   correlation: number | null;
   transients: TransientStats;
   /**
-   * Energy per frequency band.
+   * Energy per frequency band. Empty in the default report since 0.3.0 (§4.1 budget); filled by get_report with detail=full.
    */
   band_energies: BandEnergy[];
 }
@@ -257,6 +312,14 @@ export interface BandEnergy {
  */
 export interface TrackDetail {
   short_term_lufs: Series;
+  /**
+   * Energy in each of the 31 third-octave bands, lowest first. Added in 0.3.0.
+   */
+  band_energies?: BandEnergy[];
+  /**
+   * Energy in each of the ten octave regions findings use, lowest first. Added in 0.3.0.
+   */
+  region_energies?: BandEnergy[];
 }
 /**
  * Values at a fixed hop through the section.
@@ -295,7 +358,7 @@ export interface Finding {
   tracks: [TrackRef, ...TrackRef[]];
   band_hz?: Band;
   /**
-   * Measurement name, as in meta.measure_versions.
+   * The quantity the finding is about, such as crest_db, band_overlap or energy_db. Snake_case.
    */
   measure: string;
   /**
@@ -316,22 +379,9 @@ export interface Finding {
    */
   severity: number;
   /**
-   * Version of the measurement that produced the finding.
+   * Version of the measurement or relation that produced the finding, as in meta.measure_versions.
    */
   measure_version: string;
-}
-/**
- * A frequency band.
- */
-export interface Band {
-  /**
-   * Lower edge in Hz.
-   */
-  low_hz: number;
-  /**
-   * Upper edge in Hz.
-   */
-  high_hz: number;
 }
 /**
  * Compared to the reference track.
@@ -385,6 +435,14 @@ export interface Deltas {
    * One item per finding key in either report.
    */
   items: DeltaItem[];
+  /**
+   * Why the deltas may mislead: the reports aren't fully comparable. Deltas are computed anyway. Added in 0.5.0.
+   */
+  notes?: DeltaNote[];
+  /**
+   * One entry per meta.goal_targets item of this report, in order: the measured value before and after, and whether it moved toward the target. Added in 0.5.0.
+   */
+  goals?: GoalDelta[];
 }
 /**
  * How one finding changed.
@@ -410,4 +468,60 @@ export interface DeltaItem {
    * What happened to the finding.
    */
   outcome: "resolved" | "improved" | "unchanged" | "worse" | "new";
+  /**
+   * The finding's report-local id in the previous report, when it's there. Added in 0.5.0.
+   */
+  before_id?: string;
+  /**
+   * The finding's report-local id in the this report, when it's there. Added in 0.5.0.
+   */
+  after_id?: string;
+  /**
+   * The finding's severity in the previous report, when it's there. Added in 0.5.0.
+   */
+  before_severity?: number;
+  /**
+   * The finding's severity in the this report, when it's there. Added in 0.5.0.
+   */
+  after_severity?: number;
+}
+/**
+ * Why two re-measured reports may not be fully comparable. Added in 0.5.0.
+ */
+export interface DeltaNote {
+  code: DeltaNoteCode;
+  /**
+   * What differs, for the user.
+   */
+  message: string;
+}
+/**
+ * How one goal target's measure moved. Added in 0.5.0.
+ */
+export interface GoalDelta {
+  /**
+   * Index of the target in meta.goal_targets.
+   */
+  target_index: number;
+  /**
+   * Measured value in the previous report. Null when it can't be read.
+   */
+  before: number | null;
+  /**
+   * Measured value in this report. Null when it can't be read.
+   */
+  after: number | null;
+  /**
+   * after minus before. Null when either is null.
+   */
+  change: number | null;
+  /**
+   * Unit of before and after.
+   */
+  unit?: string;
+  outcome: GoalOutcome;
+  /**
+   * Why the target is unscored, or other context for the user.
+   */
+  message?: string;
 }

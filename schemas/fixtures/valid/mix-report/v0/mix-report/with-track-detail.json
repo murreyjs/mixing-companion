@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "meta": {
     "report_id": "5d0c1b8e-2f4a-4c3b-9e7d-1a2b3c4d5e6f",
     "analyzer_version": "0.1.0",
@@ -141,7 +141,216 @@
             null,
             -14.1
           ]
-        }
+        },
+        "band_energies": [
+          {
+            "low_hz": 17.8,
+            "high_hz": 22.4,
+            "energy_db": -34.5
+          },
+          {
+            "low_hz": 22.4,
+            "high_hz": 28.2,
+            "energy_db": -33.0
+          },
+          {
+            "low_hz": 28.2,
+            "high_hz": 35.5,
+            "energy_db": -31.5
+          },
+          {
+            "low_hz": 35.5,
+            "high_hz": 44.7,
+            "energy_db": -30.0
+          },
+          {
+            "low_hz": 44.7,
+            "high_hz": 56.2,
+            "energy_db": -28.5
+          },
+          {
+            "low_hz": 56.2,
+            "high_hz": 70.8,
+            "energy_db": -27.0
+          },
+          {
+            "low_hz": 70.8,
+            "high_hz": 89.1,
+            "energy_db": -25.5
+          },
+          {
+            "low_hz": 89.1,
+            "high_hz": 112.2,
+            "energy_db": -24.0
+          },
+          {
+            "low_hz": 112.2,
+            "high_hz": 141.3,
+            "energy_db": -25.5
+          },
+          {
+            "low_hz": 141.3,
+            "high_hz": 177.8,
+            "energy_db": -27.0
+          },
+          {
+            "low_hz": 177.8,
+            "high_hz": 223.9,
+            "energy_db": -28.5
+          },
+          {
+            "low_hz": 223.9,
+            "high_hz": 281.8,
+            "energy_db": -30.0
+          },
+          {
+            "low_hz": 281.8,
+            "high_hz": 354.8,
+            "energy_db": -31.5
+          },
+          {
+            "low_hz": 354.8,
+            "high_hz": 446.7,
+            "energy_db": -33.0
+          },
+          {
+            "low_hz": 446.7,
+            "high_hz": 562.3,
+            "energy_db": -34.5
+          },
+          {
+            "low_hz": 562.3,
+            "high_hz": 707.9,
+            "energy_db": -36.0
+          },
+          {
+            "low_hz": 707.9,
+            "high_hz": 891.3,
+            "energy_db": -37.5
+          },
+          {
+            "low_hz": 891.3,
+            "high_hz": 1122.0,
+            "energy_db": -39.0
+          },
+          {
+            "low_hz": 1122.0,
+            "high_hz": 1412.5,
+            "energy_db": -40.5
+          },
+          {
+            "low_hz": 1412.5,
+            "high_hz": 1778.3,
+            "energy_db": -42.0
+          },
+          {
+            "low_hz": 1778.3,
+            "high_hz": 2238.7,
+            "energy_db": -43.5
+          },
+          {
+            "low_hz": 2238.7,
+            "high_hz": 2818.4,
+            "energy_db": -45.0
+          },
+          {
+            "low_hz": 2818.4,
+            "high_hz": 3548.1,
+            "energy_db": -46.5
+          },
+          {
+            "low_hz": 3548.1,
+            "high_hz": 4466.8,
+            "energy_db": -48.0
+          },
+          {
+            "low_hz": 4466.8,
+            "high_hz": 5623.4,
+            "energy_db": -49.5
+          },
+          {
+            "low_hz": 5623.4,
+            "high_hz": 7079.5,
+            "energy_db": -51.0
+          },
+          {
+            "low_hz": 7079.5,
+            "high_hz": 8912.5,
+            "energy_db": -52.5
+          },
+          {
+            "low_hz": 8912.5,
+            "high_hz": 11220.2,
+            "energy_db": -54.0
+          },
+          {
+            "low_hz": 11220.2,
+            "high_hz": 14125.4,
+            "energy_db": -55.5
+          },
+          {
+            "low_hz": 14125.4,
+            "high_hz": 17782.8,
+            "energy_db": -57.0
+          },
+          {
+            "low_hz": 17782.8,
+            "high_hz": 22387.2,
+            "energy_db": -58.5
+          }
+        ],
+        "region_energies": [
+          {
+            "low_hz": 17.8,
+            "high_hz": 44.7,
+            "energy_db": -25.9
+          },
+          {
+            "low_hz": 44.7,
+            "high_hz": 89.1,
+            "energy_db": -22.1
+          },
+          {
+            "low_hz": 89.1,
+            "high_hz": 177.8,
+            "energy_db": -20.6
+          },
+          {
+            "low_hz": 177.8,
+            "high_hz": 354.8,
+            "energy_db": -25.1
+          },
+          {
+            "low_hz": 354.8,
+            "high_hz": 707.9,
+            "energy_db": -29.6
+          },
+          {
+            "low_hz": 707.9,
+            "high_hz": 1412.5,
+            "energy_db": -34.1
+          },
+          {
+            "low_hz": 1412.5,
+            "high_hz": 2818.4,
+            "energy_db": -38.6
+          },
+          {
+            "low_hz": 2818.4,
+            "high_hz": 5623.4,
+            "energy_db": -43.1
+          },
+          {
+            "low_hz": 5623.4,
+            "high_hz": 11220.2,
+            "energy_db": -47.6
+          },
+          {
+            "low_hz": 11220.2,
+            "high_hz": 22387.2,
+            "energy_db": -52.1
+          }
+        ]
       }
     },
     {
@@ -244,7 +453,7 @@
   "findings": [
     {
       "id": "f1",
-      "key": "masking:22+23:60-120",
+      "key": "masking:band_overlap:22+23:63",
       "type": "masking",
       "tracks": [
         {
@@ -275,7 +484,7 @@
     },
     {
       "id": "f2",
-      "key": "crest:3",
+      "key": "crest:crest_db:3",
       "type": "crest",
       "tracks": [
         {
@@ -297,7 +506,7 @@
     },
     {
       "id": "f3",
-      "key": "loudness:22:vs:23",
+      "key": "loudness:integrated_lufs:22",
       "type": "loudness",
       "tracks": [
         {

@@ -1,0 +1,940 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnalyzeFilesOutput",
+  "description": "Output of the analyze_files tool: a mix report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "meta",
+    "tracks",
+    "findings"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Semver of this contract. v0 accepts any 0.x.y.",
+      "type": "string",
+      "pattern": "^0\\.\\d+\\.\\d+$"
+    },
+    "meta": {
+      "$ref": "#/$defs/MixReport.Meta"
+    },
+    "tracks": {
+      "description": "Measured tracks, the master track included.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MixReport.Track"
+      }
+    },
+    "findings": {
+      "description": "Findings, most severe first. Capped to keep the report small (§4.1).",
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/MixReport.Finding"
+      }
+    },
+    "deltas": {
+      "$ref": "#/$defs/MixReport.Deltas"
+    }
+  },
+  "$defs": {
+    "MixReport.Meta": {
+      "description": "Report metadata.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_id",
+        "analyzer_version",
+        "created_at",
+        "measure_versions",
+        "snapshot_hash",
+        "section",
+        "capture"
+      ],
+      "properties": {
+        "report_id": {
+          "description": "Report id. MCP tools take it to fetch, re-measure or validate against this report.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "analyzer_version": {
+          "description": "Analyzer version (semver).",
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "created_at": {
+          "description": "When the report was built: UTC to the second, ending in Z.",
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        },
+        "measure_versions": {
+          "description": "Version and validation status of every measurement used, by measurement name.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/MixReport.MeasureVersion"
+          }
+        },
+        "snapshot_hash": {
+          "description": "SHA-256 of the session snapshot the report was measured against.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "section": {
+          "$ref": "#/$defs/MixReport.Section"
+        },
+        "capture": {
+          "$ref": "#/$defs/MixReport.Capture"
+        },
+        "goal": {
+          "description": "The user's goal, verbatim.",
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/$defs/MixReport.Reference"
+        },
+        "goal_targets": {
+          "description": "The user's goal as measurable targets. F6 stores and shows them; later features score against them. Added in 0.4.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.GoalTarget"
+          }
+        }
+      }
+    },
+    "MixReport.MeasureVersion": {
+      "description": "A measurement's version and whether listening has validated it (CLAUDE.md: placeholder until then).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "status"
+      ],
+      "properties": {
+        "version": {
+          "description": "Measurement version (semver).",
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "status": {
+          "description": "placeholder until the listening experiment validates the measurement.",
+          "type": "string",
+          "enum": [
+            "placeholder",
+            "validated"
+          ]
+        }
+      }
+    },
+    "MixReport.Section": {
+      "description": "The measured section of the arrangement.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_beats",
+        "end_beats",
+        "start_seconds",
+        "end_seconds",
+        "tempo",
+        "sample_rate"
+      ],
+      "properties": {
+        "start_beats": {
+          "description": "Start in beats.",
+          "type": "number",
+          "minimum": 0
+        },
+        "end_beats": {
+          "description": "End in beats.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "start_seconds": {
+          "description": "Start in seconds.",
+          "type": "number",
+          "minimum": 0
+        },
+        "end_seconds": {
+          "description": "End in seconds.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tempo": {
+          "description": "Tempo in BPM during the section.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sample_rate": {
+          "description": "Sample rate in Hz.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "MixReport.Capture": {
+      "description": "How the audio was captured.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "probes"
+      ],
+      "properties": {
+        "mode": {
+          "description": "raw: probe audio. features: probe feature frames (F11). offline: audio files (analyze_files).",
+          "type": "string",
+          "enum": [
+            "raw",
+            "features",
+            "offline"
+          ]
+        },
+        "probes": {
+          "description": "Health of each probe used. Empty in offline mode.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.ProbeHealth"
+          }
+        }
+      }
+    },
+    "MixReport.ProbeHealth": {
+      "description": "Capture health for one probe (§4.2).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "probe_instance_id",
+        "track_ref",
+        "dropped_frames",
+        "sequence_gaps"
+      ],
+      "properties": {
+        "probe_instance_id": {
+          "description": "Probe instance UUID.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "track_ref": {
+          "$ref": "#/$defs/TrackRef"
+        },
+        "dropped_frames": {
+          "description": "Frames lost to ring buffer overflow.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "sequence_gaps": {
+          "description": "Gaps in frame sequence numbers.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "TrackRef": {
+      "title": "TrackRef",
+      "description": "Identifies a track in the Live set. LOM ids don't survive reloading the set, so index and name are carried too (docs/IMPLEMENTATION.md §4.3).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lom_id",
+        "index",
+        "name"
+      ],
+      "properties": {
+        "lom_id": {
+          "description": "The track's Live Object Model id in the current session.",
+          "type": "integer"
+        },
+        "index": {
+          "description": "Position in its list: song.tracks for audio, MIDI and group tracks, song.return_tracks for returns, and 0 for the master track.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "description": "Track name as shown in Live.",
+          "type": "string"
+        }
+      }
+    },
+    "MixReport.Reference": {
+      "description": "The reference track, if one is set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "loudness_match_gain_db"
+      ],
+      "properties": {
+        "path": {
+          "description": "Reference file path.",
+          "type": "string",
+          "minLength": 1
+        },
+        "loudness_match_gain_db": {
+          "description": "Gain applied to the reference to match the mix's loudness before comparing.",
+          "type": "number"
+        }
+      }
+    },
+    "MixReport.GoalTarget": {
+      "description": "One goal in measurable terms: what the user wants a measure to do (F6 goals.md Decision 4). The model proposes it in chat and sends what the user agreed to. Added in 0.4.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "measure",
+        "direction"
+      ],
+      "properties": {
+        "measure": {
+          "description": "Measurement name, as findings name it.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "track": {
+          "description": "Track name. Absent means the whole mix.",
+          "type": "string",
+          "minLength": 1
+        },
+        "band_hz": {
+          "$ref": "#/$defs/MixReport.Band"
+        },
+        "direction": {
+          "description": "increase, decrease, match_reference, or target (reach target_value).",
+          "type": "string",
+          "enum": [
+            "increase",
+            "decrease",
+            "match_reference",
+            "target"
+          ]
+        },
+        "target_value": {
+          "description": "The value to reach, when direction is target.",
+          "type": "number"
+        },
+        "unit": {
+          "description": "Unit of target_value.",
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "description": "The user's words for this goal.",
+          "type": "string"
+        }
+      }
+    },
+    "MixReport.Band": {
+      "description": "A frequency band.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "low_hz",
+        "high_hz"
+      ],
+      "properties": {
+        "low_hz": {
+          "description": "Lower edge in Hz.",
+          "type": "number",
+          "minimum": 0
+        },
+        "high_hz": {
+          "description": "Upper edge in Hz.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "MixReport.Track": {
+      "description": "Summary measures for one track. The mix bus is a track with kind master.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "track_ref",
+        "kind",
+        "summary"
+      ],
+      "properties": {
+        "track_ref": {
+          "$ref": "#/$defs/TrackRef"
+        },
+        "kind": {
+          "$ref": "#/$defs/Snapshot.TrackKind"
+        },
+        "probe_position": {
+          "description": "Chain index of the probe on the track. Absent in offline mode.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "summary": {
+          "$ref": "#/$defs/MixReport.TrackSummary"
+        },
+        "detail": {
+          "$ref": "#/$defs/MixReport.TrackDetail"
+        }
+      }
+    },
+    "Snapshot.TrackKind": {
+      "description": "Track type.",
+      "type": "string",
+      "enum": [
+        "audio",
+        "midi",
+        "group",
+        "return",
+        "master"
+      ]
+    },
+    "MixReport.TrackSummary": {
+      "description": "Summary measures. Null where a measure has no value, such as loudness of silence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "integrated_lufs",
+        "short_term_lufs_max",
+        "peak_dbfs",
+        "crest_db",
+        "width",
+        "correlation",
+        "transients",
+        "band_energies"
+      ],
+      "properties": {
+        "integrated_lufs": {
+          "description": "Integrated loudness in LUFS.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "short_term_lufs_max": {
+          "description": "Highest short-term loudness in LUFS.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "peak_dbfs": {
+          "description": "Sample peak in dBFS.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "crest_db": {
+          "description": "Crest factor (peak to RMS) in dB.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "width": {
+          "description": "Stereo width: 0 is mono, 1 is fully wide.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "correlation": {
+          "description": "Left-right correlation, -1 to 1.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -1,
+          "maximum": 1
+        },
+        "transients": {
+          "$ref": "#/$defs/MixReport.TransientStats"
+        },
+        "band_energies": {
+          "description": "Energy per frequency band. Empty in the default report since 0.3.0 (§4.1 budget); filled by get_report with detail=full.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.BandEnergy"
+          }
+        }
+      }
+    },
+    "MixReport.TransientStats": {
+      "description": "Transient detection summary.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "rate_per_second"
+      ],
+      "properties": {
+        "count": {
+          "description": "Transients detected in the section.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "rate_per_second": {
+          "description": "Transients per second.",
+          "type": "number",
+          "minimum": 0
+        },
+        "strength_db": {
+          "description": "Median attack-to-sustain ratio in dB (docs/measurements.md). Null when no transient was detected. Added in 0.2.0.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "MixReport.BandEnergy": {
+      "description": "Energy in one frequency band.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "low_hz",
+        "high_hz",
+        "energy_db"
+      ],
+      "properties": {
+        "low_hz": {
+          "description": "Lower edge in Hz.",
+          "type": "number",
+          "minimum": 0
+        },
+        "high_hz": {
+          "description": "Upper edge in Hz.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "energy_db": {
+          "description": "Band energy in dB.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "MixReport.TrackDetail": {
+      "description": "Per-track detail, included only by get_report with detail=full (§4.1 budget).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "short_term_lufs"
+      ],
+      "properties": {
+        "short_term_lufs": {
+          "$ref": "#/$defs/MixReport.Series"
+        },
+        "band_energies": {
+          "description": "Energy in each of the 31 third-octave bands, lowest first. Added in 0.3.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.BandEnergy"
+          }
+        },
+        "region_energies": {
+          "description": "Energy in each of the ten octave regions findings use, lowest first. Added in 0.3.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.BandEnergy"
+          }
+        }
+      }
+    },
+    "MixReport.Series": {
+      "description": "Values at a fixed hop through the section.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hop_seconds",
+        "values"
+      ],
+      "properties": {
+        "hop_seconds": {
+          "description": "Time between values.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "values": {
+          "description": "One value per hop. Null where there is no value.",
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "MixReport.Finding": {
+      "description": "Something worth the LLM's attention. Suggestions cite findings by id (ADR-002).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "key",
+        "type",
+        "tracks",
+        "measure",
+        "value",
+        "compare_to",
+        "delta",
+        "unit",
+        "severity",
+        "measure_version"
+      ],
+      "properties": {
+        "id": {
+          "description": "Report-local id the LLM cites, such as f3.",
+          "type": "string",
+          "pattern": "^f[0-9]+$"
+        },
+        "key": {
+          "description": "Stable across re-measures, built from type, tracks and band. Deltas are keyed by it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "Finding type.",
+          "type": "string",
+          "enum": [
+            "loudness",
+            "crest",
+            "spectral_balance",
+            "transient",
+            "stereo",
+            "masking",
+            "reference_delta"
+          ]
+        },
+        "tracks": {
+          "description": "Tracks the finding is about.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/TrackRef"
+          }
+        },
+        "band_hz": {
+          "$ref": "#/$defs/MixReport.Band"
+        },
+        "measure": {
+          "description": "The quantity the finding is about, such as crest_db, band_overlap or energy_db. Snake_case.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "value": {
+          "description": "Measured value.",
+          "type": "number"
+        },
+        "compare_to": {
+          "$ref": "#/$defs/MixReport.Comparison"
+        },
+        "delta": {
+          "description": "value minus compare_to.value.",
+          "type": "number"
+        },
+        "unit": {
+          "description": "Unit of value and delta, such as dB, LU or ratio.",
+          "type": "string"
+        },
+        "severity": {
+          "description": "How much it matters, 0 to 1. Used for ranking.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "measure_version": {
+          "description": "Version of the measurement or relation that produced the finding, as in meta.measure_versions.",
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        }
+      }
+    },
+    "MixReport.Comparison": {
+      "description": "What the value is compared to.",
+      "type": "object",
+      "discriminator": {
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MixReport.ReferenceComparison"
+        },
+        {
+          "$ref": "#/$defs/MixReport.TargetComparison"
+        },
+        {
+          "$ref": "#/$defs/MixReport.TrackComparison"
+        }
+      ]
+    },
+    "MixReport.ReferenceComparison": {
+      "description": "Compared to the reference track.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Comparison kind.",
+          "const": "reference"
+        },
+        "value": {
+          "description": "The reference's value.",
+          "type": "number"
+        }
+      }
+    },
+    "MixReport.TargetComparison": {
+      "description": "Compared to a target value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Comparison kind.",
+          "const": "target"
+        },
+        "value": {
+          "description": "The target value.",
+          "type": "number"
+        }
+      }
+    },
+    "MixReport.TrackComparison": {
+      "description": "Compared to another track.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "track_ref",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Comparison kind.",
+          "const": "track"
+        },
+        "track_ref": {
+          "$ref": "#/$defs/TrackRef"
+        },
+        "value": {
+          "description": "The other track's value.",
+          "type": "number"
+        }
+      }
+    },
+    "MixReport.Deltas": {
+      "description": "Changes since the previous report (re-measure only).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "previous_report_id",
+        "items"
+      ],
+      "properties": {
+        "previous_report_id": {
+          "description": "The report this one re-measures.",
+          "type": "string",
+          "format": "uuid"
+        },
+        "items": {
+          "description": "One item per finding key in either report.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.DeltaItem"
+          }
+        },
+        "notes": {
+          "description": "Why the deltas may mislead: the reports aren't fully comparable. Deltas are computed anyway. Added in 0.5.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.DeltaNote"
+          }
+        },
+        "goals": {
+          "description": "One entry per meta.goal_targets item of this report, in order: the measured value before and after, and whether it moved toward the target. Added in 0.5.0.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MixReport.GoalDelta"
+          }
+        }
+      }
+    },
+    "MixReport.DeltaItem": {
+      "description": "How one finding changed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "before",
+        "after",
+        "change",
+        "outcome"
+      ],
+      "properties": {
+        "key": {
+          "description": "Finding key.",
+          "type": "string",
+          "minLength": 1
+        },
+        "before": {
+          "description": "Value in the previous report. Null for a new finding.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "after": {
+          "description": "Value in this report. Null for a resolved finding.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "change": {
+          "description": "after minus before. Null when either is null.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "outcome": {
+          "description": "What happened to the finding.",
+          "type": "string",
+          "enum": [
+            "resolved",
+            "improved",
+            "unchanged",
+            "worse",
+            "new"
+          ]
+        },
+        "before_id": {
+          "description": "The finding's report-local id in the previous report, when it's there. Added in 0.5.0.",
+          "type": "string",
+          "pattern": "^f[0-9]+$"
+        },
+        "after_id": {
+          "description": "The finding's report-local id in the this report, when it's there. Added in 0.5.0.",
+          "type": "string",
+          "pattern": "^f[0-9]+$"
+        },
+        "before_severity": {
+          "description": "The finding's severity in the previous report, when it's there. Added in 0.5.0.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "after_severity": {
+          "description": "The finding's severity in the this report, when it's there. Added in 0.5.0.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "MixReport.DeltaNote": {
+      "description": "Why two re-measured reports may not be fully comparable. Added in 0.5.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/MixReport.DeltaNoteCode"
+        },
+        "message": {
+          "description": "What differs, for the user.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "MixReport.DeltaNoteCode": {
+      "description": "versions_differ: a measure_versions entry differs. tracks_differ: a track is in only one report. tracks_remapped: a track was matched by name, not LOM id. inputs_unchanged: no input file changed since the previous report.",
+      "type": "string",
+      "enum": [
+        "versions_differ",
+        "tracks_differ",
+        "tracks_remapped",
+        "inputs_unchanged"
+      ]
+    },
+    "MixReport.GoalDelta": {
+      "description": "How one goal target's measure moved. Added in 0.5.0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_index",
+        "before",
+        "after",
+        "change",
+        "outcome"
+      ],
+      "properties": {
+        "target_index": {
+          "description": "Index of the target in meta.goal_targets.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "before": {
+          "description": "Measured value in the previous report. Null when it can't be read.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "after": {
+          "description": "Measured value in this report. Null when it can't be read.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "change": {
+          "description": "after minus before. Null when either is null.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "description": "Unit of before and after.",
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "$ref": "#/$defs/MixReport.GoalOutcome"
+        },
+        "message": {
+          "description": "Why the target is unscored, or other context for the user.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "MixReport.GoalOutcome": {
+      "description": "Whether the measure moved toward the target, away from it, stayed within noise, or couldn't be scored.",
+      "type": "string",
+      "enum": [
+        "toward",
+        "away",
+        "unchanged",
+        "unscored"
+      ]
+    }
+  }
+}

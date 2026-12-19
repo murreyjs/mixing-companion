@@ -34,6 +34,10 @@ export interface SuggestionResult {
    * Why it was rejected. Empty when accepted.
    */
   reasons: RejectReason[];
+  /**
+   * What wasn't checked, for an accepted or rejected suggestion. Added in 0.2.0.
+   */
+  notes?: Note[];
 }
 /**
  * One reason a suggestion was rejected.
@@ -50,6 +54,19 @@ export interface RejectReason {
     | "device_not_found"
     | "parameter_not_found"
     | "out_of_range";
+  /**
+   * Human-readable detail.
+   */
+  message: string;
+}
+/**
+ * Something the validator could not check. Added in 0.2.0.
+ */
+export interface Note {
+  /**
+   * Note code.
+   */
+  code: "range_unchecked";
   /**
    * Human-readable detail.
    */

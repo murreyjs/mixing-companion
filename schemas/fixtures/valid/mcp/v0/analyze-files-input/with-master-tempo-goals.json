@@ -1,0 +1,32 @@
+{
+  "paths": [
+    "/stems/kick.wav",
+    "/stems/bass.wav"
+  ],
+  "master_path": "/stems/master.wav",
+  "tempo": 124,
+  "goal": "Less mud, and as loud as the reference.",
+  "goal_targets": [
+    {
+      "measure": "band_overlap",
+      "track": "Bass",
+      "band_hz": {
+        "low_hz": 60,
+        "high_hz": 120
+      },
+      "direction": "decrease",
+      "note": "Less mud between the kick and the bass."
+    },
+    {
+      "measure": "integrated_lufs",
+      "track": "Master",
+      "direction": "match_reference"
+    },
+    {
+      "measure": "crest_db",
+      "direction": "target",
+      "target_value": 9,
+      "unit": "dB"
+    }
+  ]
+}

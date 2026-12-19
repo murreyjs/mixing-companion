@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SnapshotInput",
+  "description": "Input of the snapshot tool.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "detail": {
+      "description": "summary (default) or full.",
+      "type": "string",
+      "enum": [
+        "summary",
+        "full"
+      ]
+    }
+  }
+}

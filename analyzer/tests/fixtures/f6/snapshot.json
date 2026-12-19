@@ -1,0 +1,370 @@
+{
+  "schema_version": "0.1.0",
+  "set": {
+    "tempo": 124,
+    "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+    },
+    "loop": {
+      "enabled": true,
+      "start_beats": 32,
+      "length_beats": 16
+    }
+  },
+  "tracks": [
+    {
+      "track_ref": {
+        "lom_id": 21,
+        "index": 0,
+        "name": "Drum Bus"
+      },
+      "kind": "group",
+      "output_routing": {
+        "type": "Master",
+        "channel": "Track In"
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "GlueCompressor",
+          "name": "Glue Compressor",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "parameters": [
+            {
+              "name": "Threshold",
+              "value": -12.5,
+              "display": "-12.5 dB",
+              "min": -40,
+              "max": 0,
+              "is_quantized": false
+            },
+            {
+              "name": "Ratio",
+              "value": 1,
+              "display": "4:1",
+              "min": 0,
+              "max": 2,
+              "is_quantized": true
+            },
+            {
+              "name": "Makeup",
+              "value": 0,
+              "display": "0.0 dB",
+              "min": 0,
+              "max": 20,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 22,
+        "index": 1,
+        "name": "Kick"
+      },
+      "kind": "audio",
+      "group_parent": {
+        "lom_id": 21,
+        "index": 0,
+        "name": "Drum Bus"
+      },
+      "output_routing": {
+        "type": "Drum Bus",
+        "channel": "Track In"
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.7,
+          "display": "-4.1 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "Eq8",
+          "name": "EQ Eight",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "1 Filter Type A",
+              "value": 3,
+              "display": "Bell",
+              "min": 0,
+              "max": 7,
+              "is_quantized": true
+            },
+            {
+              "name": "1 Frequency A",
+              "value": 80,
+              "display": "80.0 Hz",
+              "min": 10,
+              "max": 22000,
+              "is_quantized": false
+            },
+            {
+              "name": "1 Gain A",
+              "value": 0,
+              "display": "0.0 dB",
+              "min": -15,
+              "max": 15,
+              "is_quantized": false
+            },
+            {
+              "name": "1 Resonance A",
+              "value": 0.71,
+              "display": "0.71",
+              "min": 0.1,
+              "max": 18,
+              "is_quantized": false
+            }
+          ]
+        },
+        {
+          "class_name": "PluginDevice",
+          "name": "Pro-Q 3",
+          "device_type": "vst3",
+          "chain_index": 1,
+          "parameters": [
+            {
+              "name": "Band 1 Frequency",
+              "value": 0.31,
+              "display": "62.0 Hz",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            },
+            {
+              "name": "Band 1 Gain",
+              "value": 0.5,
+              "display": "0.0 dB",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 23,
+        "index": 2,
+        "name": "Bass"
+      },
+      "kind": "midi",
+      "output_routing": {
+        "type": "Master",
+        "channel": "Track In"
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.8,
+          "display": "-1.9 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "Eq8",
+          "name": "EQ Eight",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "1 Filter Type A",
+              "value": 3,
+              "display": "Bell",
+              "min": 0,
+              "max": 7,
+              "is_quantized": true
+            },
+            {
+              "name": "1 Frequency A",
+              "value": 80,
+              "display": "80.0 Hz",
+              "min": 10,
+              "max": 22000,
+              "is_quantized": false
+            },
+            {
+              "name": "1 Gain A",
+              "value": 0,
+              "display": "0.0 dB",
+              "min": -15,
+              "max": 15,
+              "is_quantized": false
+            },
+            {
+              "name": "1 Resonance A",
+              "value": 0.71,
+              "display": "0.71",
+              "min": 0.1,
+              "max": 18,
+              "is_quantized": false
+            }
+          ]
+        },
+        {
+          "class_name": "Compressor2",
+          "name": "Compressor",
+          "device_type": "builtin",
+          "chain_index": 1,
+          "parameters": [
+            {
+              "name": "Threshold",
+              "value": -20,
+              "display": "-20.0 dB",
+              "min": -70,
+              "max": 6,
+              "is_quantized": false
+            },
+            {
+              "name": "Attack",
+              "value": 10,
+              "display": "10.0 ms",
+              "min": 0.01,
+              "max": 1000,
+              "is_quantized": false
+            },
+            {
+              "name": "Release",
+              "value": 50,
+              "display": "50.0 ms",
+              "min": 1,
+              "max": 3000,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 3,
+        "index": 0,
+        "name": "Master"
+      },
+      "kind": "master",
+      "output_routing": {
+        "type": "Ext. Out",
+        "channel": "1/2"
+      },
+      "mixer": {
+        "volume": {
+          "name": "Master Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Master Pan",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "Limiter",
+          "name": "Limiter",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "parameters": [
+            {
+              "name": "Ceiling",
+              "value": -0.3,
+              "display": "-0.3 dB",
+              "min": -24,
+              "max": 0,
+              "is_quantized": false
+            },
+            {
+              "name": "Gain",
+              "value": 0,
+              "display": "0.0 dB",
+              "min": 0,
+              "max": 24,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

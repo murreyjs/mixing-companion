@@ -2,5 +2,9 @@
   "unknown-reason-code.json": {
     "pointer": "/results/1/reasons/0/code",
     "reason": "reason codes are an enum"
+  },
+  "unknown-note-code.json": {
+    "pointer": "/results/0/notes/0/code",
+    "reason": "note codes are an enum"
   }
 }
