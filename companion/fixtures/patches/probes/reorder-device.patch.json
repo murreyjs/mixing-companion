@@ -1,0 +1,88 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/class_name",
+    "value": "PluginDevice"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/name",
+    "value": "MC Probe"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/device_type",
+    "value": "vst3"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/latency_samples",
+    "value": 0
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/parameters/1/name",
+    "value": "Probe ID"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/parameters/1/value",
+    "value": 0.22348710894584656
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/parameters/1/display",
+    "value": "234343"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/1/devices/0/parameters/2"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/1/class_name",
+    "value": "Compressor2"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/1/name",
+    "value": "Compressor"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/1/device_type",
+    "value": "builtin"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/1/latency_samples",
+    "value": 480
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/1/parameters/1/name",
+    "value": "Threshold"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/1/parameters/1/value",
+    "value": 0.85
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/1/parameters/1/display",
+    "value": "0.0 dB"
+  },
+  {
+    "op": "add",
+    "path": "/tracks/1/devices/1/parameters/2",
+    "value": {
+      "name": "Ratio",
+      "value": 0.75,
+      "display": "4.00 : 1",
+      "min": 0,
+      "max": 1,
+      "is_quantized": false
+    }
+  }
+]

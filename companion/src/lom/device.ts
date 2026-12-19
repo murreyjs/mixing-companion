@@ -10,10 +10,10 @@ import type { Snapshot, TrackRef } from "../contracts";
 import { Diagnostics } from "./diagnostics";
 import { diff } from "./diff";
 import type { PatchOperation } from "./diff";
-import type { LiveApi, Scheduler } from "./live";
+import type { LiveApi, Observer, Scheduler } from "./live";
 import { encodePatch, encodeSnapshot } from "./messages";
 import { Observation } from "./observe";
-import type { Dirty, ParameterPlace } from "./observe";
+import type { Dirty, ParameterPlace, TrackList } from "./observe";
 import { probeMap, probeMapMessage } from "./probes";
 import { readOnly } from "./readonly";
 import {
@@ -23,6 +23,8 @@ import {
   readRouting,
   readSetInfo,
   readSliced,
+  startFullRead,
+  startTrackRead,
   readSwitches,
   text,
 } from "./snapshot";
@@ -31,6 +33,31 @@ import type { Versions } from "./versions";
 
 type Track = Snapshot["tracks"][number];
 type Parameter = Track["mixer"]["volume"];
+
+/** Which parts of working may differ from the sent copy. */
+interface Changed {
+  set: boolean;
+  tracks: boolean[];
+  allTracks: boolean;
+}
+
+/** A unit of a flush's sliced work: step() does a little and returns true once it's done. */
+interface Job {
+  step(): boolean;
+}
+
+/** Releases observers one per step, so a large set's never block Max's thread. */
+function releasing(observers: Observer[]): Job {
+  let next = 0;
+  return {
+    step: () => {
+      const observer = observers[next];
+      next += 1;
+      if (observer !== undefined) observer.release();
+      return next >= observers.length;
+    },
+  };
+}
 
 /** The flush runs this long after the first change it carries (Decision 7). */
 export const FLUSH_DELAY_MS = 100;
@@ -86,6 +113,11 @@ export class Companion {
   private revision = 0;
   private probeMapJson = "";
   private flushScheduled = false;
+  /** A flush is running, perhaps over several slices. */
+  private flushing = false;
+  /** The current flush's own time so far, and when its current slice started (D7.flush_slow). */
+  private flushWork = 0;
+  private sliceStart = 0;
 
   constructor(
     live: LiveApi,
@@ -143,7 +175,8 @@ export class Companion {
   }
 
   private scheduleFlush(): void {
-    if (this.working === undefined || this.flushScheduled) return;
+    // A flush that's still running schedules the next one when it ends.
+    if (this.working === undefined || this.flushScheduled || this.flushing) return;
     this.flushScheduled = true;
     this.scheduler.later(() => {
       this.flushScheduled = false;
@@ -151,29 +184,117 @@ export class Companion {
     }, FLUSH_DELAY_MS);
   }
 
+  /**
+   * Applies value and header changes at once. A structural change drops the affected
+   * observers, then releases them and reads the part again in slices, registering new ones; a
+   * track list change does that for everything. The patch goes out when the last slice ends.
+   */
   private flush(): void {
     const working = this.working;
+    if (working === undefined) return;
+    this.flushing = true;
+    this.flushWork = 0;
+    this.timed(() => {
+      const dirty = this.observation.take();
+      if (dirty.lists) {
+        this.rereadAll();
+        return;
+      }
+      const rebuilt: { [position: string]: boolean } = {};
+      for (const position of dirty.structure) {
+        if (working.tracks[position] !== undefined) rebuilt[String(position)] = true;
+      }
+      const changed = this.apply(working, dirty, rebuilt);
+      const jobs: Job[] = [];
+      for (const key in rebuilt) {
+        const position = Number(key);
+        jobs.push(releasing(this.observation.drop(position)));
+        jobs.push(this.rereadTrack(working, position));
+        changed.allTracks = true;
+      }
+      this.runJobs(jobs, () => {
+        if (jobs.length > 0) resolveRefs(working);
+        this.finish(this.partDiff(working, changed));
+      });
+    });
+  }
+
+  /** Reads one track again and puts it in working, observing it as it goes. */
+  private rereadTrack(working: Snapshot, position: number): Job {
+    const old = working.tracks[position] as Track;
+    let list: TrackList = "song";
+    let path = "live_set tracks " + String(old.track_ref.index);
+    if (old.kind === "return") {
+      list = "return";
+      path = "live_set return_tracks " + String(old.track_ref.index);
+    } else if (old.kind === "master") {
+      list = "master";
+      path = "live_set master_track";
+    }
+    const others = working.tracks.filter((_, i) => i !== position);
+    const read = startTrackRead(this.live, this.diagnostics, this.log, this.observation, {
+      path,
+      list,
+      index: old.track_ref.index,
+      position,
+      others,
+    });
+    return {
+      step: () => {
+        if (!read.step()) return false;
+        const track = read.snapshot().tracks[0];
+        if (track !== undefined) working.tracks[position] = track;
+        return true;
+      },
+    };
+  }
+
+  /** A track list changed: drops every observer, then reads and observes the whole set again. */
+  private rereadAll(): void {
+    const read = startFullRead(this.live, this.diagnostics, this.log, this.observation);
+    this.runJobs([releasing(this.observation.drop()), read], () => {
+      const working = read.snapshot();
+      const sent = this.sent;
+      this.working = working;
+      const operations = sent === undefined ? [] : diff(sent, working);
+      this.sent = clone(working);
+      this.finish(operations);
+    });
+  }
+
+  /** Diffs the parts that may have changed against the sent copy, updating the copy. */
+  private partDiff(working: Snapshot, changed: Changed): PatchOperation[] {
     const sent = this.sent;
-    if (working === undefined || sent === undefined) return;
-    const start = this.scheduler.now();
-    const changed = this.apply(working, this.observation.take());
+    if (sent === undefined) return [];
     const operations: PatchOperation[] = [];
     if (changed.set) {
       operations.push(...diff(sent.set, working.set, "/set"));
       sent.set = clone(working.set);
     }
-    for (let i = 0; i < working.tracks.length; i++) {
-      if (changed.allTracks || changed.tracks[i] === true) {
-        operations.push(...diff(sent.tracks[i], working.tracks[i], "/tracks/" + String(i)));
-        sent.tracks[i] = clone(working.tracks[i] as Track);
+    if (changed.allTracks || changed.tracks.length > 0) {
+      const before = sent.tracks;
+      const after = working.tracks;
+      const length = Math.max(before.length, after.length);
+      for (let i = 0; i < length; i++) {
+        if (changed.allTracks || changed.tracks[i] === true) {
+          operations.push(...diff(before[i], after[i], "/tracks/" + String(i)));
+        }
       }
+      sent.tracks = clone(after);
     }
-    if (operations.length > 0) {
+    return operations;
+  }
+
+  /** Sends the patch and the probe map if they changed, reports a slow flush, and ends it. */
+  private finish(operations: PatchOperation[]): void {
+    const working = this.working;
+    if (operations.length > 0 && working !== undefined) {
       this.send(encodePatch(this.revision, operations));
       this.revision += 1;
       this.sendProbeMap(working, false);
     }
-    const elapsed = this.scheduler.now() - start;
+    // The last slice's own time so far; the rest is added when it returns, after this report.
+    const elapsed = this.flushWork + (this.scheduler.now() - this.sliceStart);
     if (elapsed > FLUSH_SLOW_MS) {
       this.diagnostics.report({
         code: "D7.flush_slow",
@@ -184,12 +305,51 @@ export class Companion {
         detail: String(operations.length) + " operations",
       });
     }
+    this.flushing = false;
+    if (this.observation.hasDirty()) this.scheduleFlush();
   }
 
-  /** Writes what changed into working. Returns which parts may differ from the sent copy. */
-  private apply(working: Snapshot, dirty: Dirty): { set: boolean; tracks: boolean[]; allTracks: boolean } {
-    const changed = { set: false, tracks: [] as boolean[], allTracks: false };
+  /** Runs fn as one slice of the current flush, adding its time to the flush's work. */
+  private timed(fn: () => void): void {
+    this.sliceStart = this.scheduler.now();
+    fn();
+    this.flushWork += this.scheduler.now() - this.sliceStart;
+  }
+
+  /** Runs the jobs in order, in slices of SLICE_BUDGET_MS, then calls done in the last slice. */
+  private runJobs(jobs: Job[], done: () => void): void {
+    let next = 0;
+    const work = (): void => {
+      const start = this.scheduler.now();
+      while (next < jobs.length) {
+        const job = jobs[next];
+        if (job === undefined || job.step()) next += 1;
+        if (next < jobs.length && this.scheduler.now() - start >= SLICE_BUDGET_MS) {
+          this.scheduler.later(() => {
+            this.timed(work);
+          });
+          return;
+        }
+      }
+      done();
+    };
+    if (jobs.length === 0) {
+      done();
+      return;
+    }
+    this.scheduler.later(() => {
+      this.timed(work);
+    });
+  }
+
+  /**
+   * Writes value and header changes into working, leaving out the tracks being read again.
+   * Returns which parts may differ from the sent copy.
+   */
+  private apply(working: Snapshot, dirty: Dirty, rebuilt: { [position: string]: boolean }): Changed {
+    const changed: Changed = { set: false, tracks: [], allTracks: false };
     for (const change of dirty.values) {
+      if (rebuilt[String(change.place.track)] === true) continue;
       const parameter = parameterAt(working, change.place);
       if (parameter === undefined || parameter.value === change.value) continue;
       parameter.value = change.value;
@@ -198,6 +358,7 @@ export class Companion {
       changed.tracks[change.place.track] = true;
     }
     for (const header of dirty.headers) {
+      if (rebuilt[String(header.position)] === true) continue;
       const track = working.tracks[header.position];
       if (track === undefined) continue;
       this.rereadHeader(working, track, header.path, header.list);

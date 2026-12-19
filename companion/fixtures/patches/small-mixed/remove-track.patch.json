@@ -1,0 +1,186 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/3/track_ref/lom_id",
+    "value": 33
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/track_ref/name",
+    "value": "Sub"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/output_routing/type",
+    "value": "No Output"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/mixer/solo",
+    "value": false
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/3/devices/0"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/track_ref/lom_id",
+    "value": 39
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/track_ref/index",
+    "value": 0
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/track_ref/name",
+    "value": "A-Reverb"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/kind",
+    "value": "return"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/output_routing/type",
+    "value": "Master"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/4/sends/1"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/4/sends/0"
+  },
+  {
+    "op": "add",
+    "path": "/tracks/4/devices/0",
+    "value": {
+      "class_name": "Reverb",
+      "name": "Reverb",
+      "device_type": "builtin",
+      "chain_index": 0,
+      "latency_samples": 0,
+      "parameters": [
+        {
+          "name": "Device On",
+          "value": 1,
+          "display": "On",
+          "min": 0,
+          "max": 1,
+          "is_quantized": true
+        },
+        {
+          "name": "Dry/Wet",
+          "value": 1,
+          "display": "100 %",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        }
+      ]
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/track_ref/lom_id",
+    "value": 48
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/track_ref/index",
+    "value": 1
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/track_ref/name",
+    "value": "B-Delay"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/devices/0/class_name",
+    "value": "Delay"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/devices/0/name",
+    "value": "Delay"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/devices/0/parameters/1/name",
+    "value": "Feedback"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/devices/0/parameters/1/value",
+    "value": 0.5
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/devices/0/parameters/1/display",
+    "value": "50 %"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/lom_id",
+    "value": 57
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/index",
+    "value": 0
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/name",
+    "value": "Master"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/kind",
+    "value": "master"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/output_routing/type",
+    "value": ""
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/mixer/volume/name",
+    "value": "Master Volume"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/mixer/pan/name",
+    "value": "Master Pan"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/class_name",
+    "value": "MxDeviceAudioEffect"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/name",
+    "value": "Mixing Companion"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/device_type",
+    "value": "max_for_live"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/6/devices/0/parameters/1"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/7"
+  }
+]

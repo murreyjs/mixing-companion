@@ -1,0 +1,300 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/3/track_ref/lom_id",
+    "value": 10005
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/track_ref/name",
+    "value": "Bass 2"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/output_routing/type",
+    "value": "No Output"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/3/mixer/solo",
+    "value": false
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/3/devices/0"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/track_ref/lom_id",
+    "value": 24
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/track_ref/name",
+    "value": "Keys"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/output_routing/type",
+    "value": "Master"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/4/mixer/solo",
+    "value": true
+  },
+  {
+    "op": "add",
+    "path": "/tracks/4/devices/0",
+    "value": {
+      "class_name": "OriginalSimpler",
+      "name": "Simpler",
+      "device_type": "builtin",
+      "chain_index": 0,
+      "latency_samples": 0,
+      "parameters": [
+        {
+          "name": "Device On",
+          "value": 1,
+          "display": "On",
+          "min": 0,
+          "max": 1,
+          "is_quantized": true
+        },
+        {
+          "name": "Volume",
+          "value": 0.6,
+          "display": "-6.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        }
+      ]
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/track_ref/lom_id",
+    "value": 33
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/track_ref/index",
+    "value": 5
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/track_ref/name",
+    "value": "Sub"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/kind",
+    "value": "midi"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/5/output_routing/type",
+    "value": "No Output"
+  },
+  {
+    "op": "add",
+    "path": "/tracks/5/sends/0",
+    "value": {
+      "return_track": {
+        "lom_id": 39,
+        "index": 0,
+        "name": "A-Reverb"
+      },
+      "level": {
+        "name": "A-Reverb",
+        "value": 0,
+        "display": "-inf dB",
+        "min": 0,
+        "max": 1,
+        "is_quantized": false
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/tracks/5/sends/1",
+    "value": {
+      "return_track": {
+        "lom_id": 48,
+        "index": 1,
+        "name": "B-Delay"
+      },
+      "level": {
+        "name": "B-Delay",
+        "value": 0,
+        "display": "-inf dB",
+        "min": 0,
+        "max": 1,
+        "is_quantized": false
+      }
+    }
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/5/devices/0"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/lom_id",
+    "value": 39
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/index",
+    "value": 0
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/name",
+    "value": "A-Reverb"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/class_name",
+    "value": "Reverb"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/name",
+    "value": "Reverb"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/parameters/1/name",
+    "value": "Dry/Wet"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/parameters/1/value",
+    "value": 1
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/parameters/1/display",
+    "value": "100 %"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/track_ref/lom_id",
+    "value": 48
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/track_ref/index",
+    "value": 1
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/track_ref/name",
+    "value": "B-Delay"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/kind",
+    "value": "return"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/output_routing/type",
+    "value": "Master"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/mixer/volume/name",
+    "value": "Track Volume"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/mixer/pan/name",
+    "value": "Track Panning"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/devices/0/class_name",
+    "value": "Delay"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/devices/0/name",
+    "value": "Delay"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/7/devices/0/device_type",
+    "value": "builtin"
+  },
+  {
+    "op": "add",
+    "path": "/tracks/7/devices/0/parameters/1",
+    "value": {
+      "name": "Feedback",
+      "value": 0.5,
+      "display": "50 %",
+      "min": 0,
+      "max": 1,
+      "is_quantized": false
+    }
+  },
+  {
+    "op": "add",
+    "path": "/tracks/8",
+    "value": {
+      "track_ref": {
+        "lom_id": 57,
+        "index": 0,
+        "name": "Master"
+      },
+      "kind": "master",
+      "output_routing": {
+        "type": "",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Master Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Master Pan",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "MxDeviceAudioEffect",
+          "name": "Mixing Companion",
+          "device_type": "max_for_live",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

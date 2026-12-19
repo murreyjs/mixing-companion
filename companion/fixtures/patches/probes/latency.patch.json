@@ -1,0 +1,7 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/1/devices/0/latency_samples",
+    "value": 960
+  }
+]

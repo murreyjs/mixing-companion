@@ -54,5 +54,5 @@ See the plan's Phase 5 Testing section. 5a and 5b also test the diff and the tag
 - [x] 5b GREEN: `feat(companion): build the probe map from a snapshot (TDD GREEN)`
 - [x] 5c RED: `test(companion): add failing test cases for value observers and the flush (TDD RED)`
 - [x] 5c GREEN: `feat(companion): observe values and flush patches (TDD GREEN)`
-- [ ] 5d RED: `test(companion): add failing test cases for structural changes (TDD RED)`
-- [ ] 5d GREEN: `feat(companion): re-read and re-observe on structural changes (TDD GREEN)`
+- [x] 5d RED: `test(companion): add failing test cases for structural changes (TDD RED)`
+- [x] 5d GREEN: `feat(companion): re-read and re-observe on structural changes (TDD GREEN)`

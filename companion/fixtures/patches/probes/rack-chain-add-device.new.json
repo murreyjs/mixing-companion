@@ -1,0 +1,487 @@
+{
+  "schema_version": "0.2.0",
+  "set": {
+    "tempo": 120,
+    "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+    },
+    "loop": {
+      "enabled": false,
+      "start_beats": 0,
+      "length_beats": 16
+    }
+  },
+  "tracks": [
+    {
+      "track_ref": {
+        "lom_id": 2,
+        "index": 0,
+        "name": "Plain"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "PluginDevice",
+          "name": "MC Probe",
+          "device_type": "vst3",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Probe ID",
+              "value": 0.5382266640663147,
+              "display": "564371",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 9,
+        "index": 1,
+        "name": "After Comp"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "Compressor2",
+          "name": "Compressor",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "latency_samples": 480,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Threshold",
+              "value": 0.85,
+              "display": "0.0 dB",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            },
+            {
+              "name": "Ratio",
+              "value": 0.75,
+              "display": "4.00 : 1",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        },
+        {
+          "class_name": "PluginDevice",
+          "name": "MC Probe",
+          "device_type": "vst3",
+          "chain_index": 1,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Probe ID",
+              "value": 0.22348710894584656,
+              "display": "234343",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 20,
+        "index": 2,
+        "name": "In Rack"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "AudioEffectGroupDevice",
+          "name": "Audio Effect Rack",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "latency_samples": 480,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Macro 1",
+              "value": 0,
+              "display": "0",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 36,
+        "index": 3,
+        "name": "After Rack"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "AudioEffectGroupDevice",
+          "name": "Audio Effect Rack",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "latency_samples": 1024,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Macro 1",
+              "value": 0,
+              "display": "0",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        },
+        {
+          "class_name": "PluginDevice",
+          "name": "MC Probe",
+          "device_type": "vst3",
+          "chain_index": 1,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Probe ID",
+              "value": 0.9843149185180664,
+              "display": "1032128",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 52,
+        "index": 4,
+        "name": "Dup A"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "PluginDevice",
+          "name": "MC Probe",
+          "device_type": "vst3",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Probe ID",
+              "value": 0.125,
+              "display": "131072",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 59,
+        "index": 5,
+        "name": "Dup B"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "PluginDevice",
+          "name": "MC Probe",
+          "device_type": "vst3",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Probe ID",
+              "value": 0.125,
+              "display": "131072",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 66,
+        "index": 0,
+        "name": "Master"
+      },
+      "kind": "master",
+      "output_routing": {
+        "type": "",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Master Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Master Pan",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "MxDeviceAudioEffect",
+          "name": "Mixing Companion",
+          "device_type": "max_for_live",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

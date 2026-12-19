@@ -1,0 +1,39 @@
+[
+  {
+    "op": "add",
+    "path": "/tracks/4/devices/0",
+    "value": {
+      "class_name": "Eq8",
+      "name": "EQ Eight",
+      "device_type": "builtin",
+      "chain_index": 0,
+      "latency_samples": 0,
+      "parameters": [
+        {
+          "name": "Device On",
+          "value": 1,
+          "display": "On",
+          "min": 0,
+          "max": 1,
+          "is_quantized": true
+        },
+        {
+          "name": "1 Frequency A",
+          "value": 0.25,
+          "display": "60.0 Hz",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        {
+          "name": "1 Gain A",
+          "value": 0.5,
+          "display": "0.00 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        }
+      ]
+    }
+  }
+]

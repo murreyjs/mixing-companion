@@ -139,13 +139,27 @@ class Reader implements FullRead {
   private readonly returnRefs: TrackRef[] = [];
   /** song.tracks entries waiting for their group's ref, with the group's LOM id. */
   private readonly grouped: { track: Track; groupId: number }[] = [];
+  /** For a one-track read: the set's other tracks, for group and send refs. */
+  private readonly others: Track[] = [];
 
   constructor(
     private readonly live: LiveApi,
     private readonly diagnostics: Diagnostics,
     private readonly log: (line: string) => void,
     private readonly watcher: Watcher,
+    one?: OneTrack,
   ) {
+    if (one !== undefined) {
+      this.others = one.others;
+      for (const other of one.others) {
+        if (other.kind === "return") this.returnRefs[other.track_ref.index] = other.track_ref;
+      }
+      this.queueTrack(one.path, one.list, one.index, one.position);
+      this.steps.push(() => {
+        this.resolveGroups();
+      });
+      return;
+    }
     this.steps.push(() => {
       this.readSet();
     });
@@ -176,23 +190,25 @@ class Reader implements FullRead {
   private listTracks(): void {
     const tracks = this.live.getChildren("live_set", "tracks");
     const returns = this.live.getChildren("live_set", "return_tracks");
-    for (let i = 0; i < tracks.length; i++) this.queueTrack(tracks[i] ?? "", "song", i);
-    for (let i = 0; i < returns.length; i++) this.queueTrack(returns[i] ?? "", "return", i);
-    this.queueTrack("live_set master_track", "master", 0);
+    this.watcher.trackLists();
+    for (let i = 0; i < tracks.length; i++) this.queueTrack(tracks[i] ?? "", "song", i, i);
+    for (let i = 0; i < returns.length; i++) this.queueTrack(returns[i] ?? "", "return", i, tracks.length + i);
+    this.queueTrack("live_set master_track", "master", 0, tracks.length + returns.length);
     // Runs after every track's header, so each group's ref exists.
     this.steps.push(() => {
       this.resolveGroups();
     });
   }
 
-  private queueTrack(path: string, list: TrackList, index: number): void {
+  /** position is the track's place in the snapshot's tracks. */
+  private queueTrack(path: string, list: TrackList, index: number, position: number): void {
     this.steps.push(() => {
-      this.readTrackHeader(path, list, index);
+      this.readTrackHeader(path, list, index, position);
     });
   }
 
   /** Identity, kind and group (Decision 6). Queues the rest of the track. */
-  private readTrackHeader(path: string, list: TrackList, index: number): void {
+  private readTrackHeader(path: string, list: TrackList, index: number, position: number): void {
     const live = this.live;
     const ref: TrackRef = { lom_id: live.id(path), index, name: readName(live, path) };
     let kind: Kind = list === "return" ? "return" : "master";
@@ -209,7 +225,6 @@ class Reader implements FullRead {
       sends: [],
       devices: [],
     };
-    const position = this.result.tracks.length;
     this.result.tracks.push(track);
     if (list === "return") this.returnRefs[index] = ref;
     if (list === "song") {
@@ -268,6 +283,7 @@ class Reader implements FullRead {
 
   private readDevice(path: string, index: number, position: number): Device {
     const live = this.live;
+    this.watcher.device(path, position);
     const className = text(live.get(path, "class_name"));
     const type = deviceType(className);
     if (!type.known) {
@@ -290,7 +306,7 @@ class Reader implements FullRead {
     };
     if (flag(live.get(path, "can_have_chains"))) {
       this.steps.push(() => {
-        device.latency_samples = this.effectiveLatency(path, true);
+        device.latency_samples = this.effectiveLatency(path, true, position);
       });
     } else {
       device.latency_samples = this.ownLatency(path);
@@ -315,8 +331,9 @@ class Reader implements FullRead {
    * recursing into nested racks. Live reports 0 on the rack itself; D5.rack_reports_latency
    * fires if that ever changes.
    */
-  private effectiveLatency(path: string, isRack: boolean): number {
+  private effectiveLatency(path: string, isRack: boolean, position: number): number {
     if (!isRack) return this.ownLatency(path);
+    this.watcher.rack(path, position);
     const own = this.ownLatency(path);
     if (own !== 0) {
       this.diagnostics.report({
@@ -330,10 +347,12 @@ class Reader implements FullRead {
     }
     let longest = 0;
     for (const chain of this.live.getChildren(path, "chains")) {
+      this.watcher.chain(chain, position);
       let total = 0;
       for (const device of this.live.getChildren(chain, "devices")) {
         this.logRackProbe(device);
-        total += this.effectiveLatency(device, flag(this.live.get(device, "can_have_chains")));
+        this.watcher.innerDevice(device, position);
+        total += this.effectiveLatency(device, flag(this.live.get(device, "can_have_chains")), position);
       }
       if (total > longest) longest = total;
     }
@@ -367,7 +386,7 @@ class Reader implements FullRead {
 
   private resolveGroups(): void {
     const byId: { [id: string]: TrackRef } = {};
-    for (const track of this.result.tracks) {
+    for (const track of this.others.concat(this.result.tracks)) {
       if (track.kind !== "return" && track.kind !== "master") byId[String(track.track_ref.lom_id)] = track.track_ref;
     }
     for (const entry of this.grouped) {
@@ -377,6 +396,28 @@ class Reader implements FullRead {
       }
     }
   }
+}
+
+/** One track to read again: where it is in Live and in the snapshot, and the snapshot's other tracks. */
+export interface OneTrack {
+  path: string;
+  list: TrackList;
+  /** Its index in its Live list. */
+  index: number;
+  /** Its place in the snapshot's tracks. */
+  position: number;
+  others: Track[];
+}
+
+/** Reads one track again. The snapshot it gives holds only that track. */
+export function startTrackRead(
+  live: LiveApi,
+  diagnostics: Diagnostics,
+  log: (line: string) => void,
+  watcher: Watcher,
+  one: OneTrack,
+): FullRead {
+  return new Reader(live, diagnostics, log, watcher, one);
 }
 
 /**

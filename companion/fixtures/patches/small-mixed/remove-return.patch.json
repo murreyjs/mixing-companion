@@ -1,0 +1,80 @@
+[
+  {
+    "op": "remove",
+    "path": "/tracks/0/sends/1"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/1/sends/1"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/2/sends/1"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/3/sends/1"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/4/sends/1"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/lom_id",
+    "value": 57
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/index",
+    "value": 0
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/track_ref/name",
+    "value": "Master"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/kind",
+    "value": "master"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/output_routing/type",
+    "value": ""
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/mixer/volume/name",
+    "value": "Master Volume"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/mixer/pan/name",
+    "value": "Master Pan"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/class_name",
+    "value": "MxDeviceAudioEffect"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/name",
+    "value": "Mixing Companion"
+  },
+  {
+    "op": "replace",
+    "path": "/tracks/6/devices/0/device_type",
+    "value": "max_for_live"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/6/devices/0/parameters/1"
+  },
+  {
+    "op": "remove",
+    "path": "/tracks/7"
+  }
+]

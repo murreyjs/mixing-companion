@@ -1,0 +1,592 @@
+{
+  "schema_version": "0.2.0",
+  "set": {
+    "tempo": 85,
+    "time_signature": {
+      "numerator": 3,
+      "denominator": 4
+    },
+    "loop": {
+      "enabled": true,
+      "start_beats": 16,
+      "length_beats": 8
+    }
+  },
+  "tracks": [
+    {
+      "track_ref": {
+        "lom_id": 2,
+        "index": 0,
+        "name": "Drums"
+      },
+      "kind": "group",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [
+        {
+          "return_track": {
+            "lom_id": 39,
+            "index": 0,
+            "name": "A-Reverb"
+          },
+          "level": {
+            "name": "A-Reverb",
+            "value": 0,
+            "display": "-inf dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        },
+        {
+          "return_track": {
+            "lom_id": 48,
+            "index": 1,
+            "name": "B-Delay"
+          },
+          "level": {
+            "name": "B-Delay",
+            "value": 0,
+            "display": "-inf dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        }
+      ],
+      "devices": []
+    },
+    {
+      "track_ref": {
+        "lom_id": 8,
+        "index": 1,
+        "name": "Kick"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Drums",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [
+        {
+          "return_track": {
+            "lom_id": 39,
+            "index": 0,
+            "name": "A-Reverb"
+          },
+          "level": {
+            "name": "A-Reverb",
+            "value": 0.5,
+            "display": "-12.0 dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        },
+        {
+          "return_track": {
+            "lom_id": 48,
+            "index": 1,
+            "name": "B-Delay"
+          },
+          "level": {
+            "name": "B-Delay",
+            "value": 0,
+            "display": "-inf dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        }
+      ],
+      "devices": [
+        {
+          "class_name": "Eq8",
+          "name": "EQ Eight",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "1 Frequency A",
+              "value": 0.25,
+              "display": "60.0 Hz",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            },
+            {
+              "name": "1 Gain A",
+              "value": 0.5,
+              "display": "0.00 dB",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            },
+            {
+              "name": "2 Gain A",
+              "value": 0.5,
+              "display": "0.00 dB",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ],
+      "group_parent": {
+        "lom_id": 2,
+        "index": 0,
+        "name": "Drums"
+      }
+    },
+    {
+      "track_ref": {
+        "lom_id": 18,
+        "index": 2,
+        "name": "Snare"
+      },
+      "kind": "audio",
+      "output_routing": {
+        "type": "Drums",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.7,
+          "display": "-6.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": -0.2,
+          "display": "10L",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": true,
+        "solo": false
+      },
+      "sends": [
+        {
+          "return_track": {
+            "lom_id": 39,
+            "index": 0,
+            "name": "A-Reverb"
+          },
+          "level": {
+            "name": "A-Reverb",
+            "value": 0.3,
+            "display": "-24.0 dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        },
+        {
+          "return_track": {
+            "lom_id": 48,
+            "index": 1,
+            "name": "B-Delay"
+          },
+          "level": {
+            "name": "B-Delay",
+            "value": 0.4,
+            "display": "-18.0 dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        }
+      ],
+      "devices": [],
+      "group_parent": {
+        "lom_id": 2,
+        "index": 0,
+        "name": "Drums"
+      }
+    },
+    {
+      "track_ref": {
+        "lom_id": 24,
+        "index": 3,
+        "name": "Keys"
+      },
+      "kind": "midi",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": true
+      },
+      "sends": [
+        {
+          "return_track": {
+            "lom_id": 39,
+            "index": 0,
+            "name": "A-Reverb"
+          },
+          "level": {
+            "name": "A-Reverb",
+            "value": 0,
+            "display": "-inf dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        },
+        {
+          "return_track": {
+            "lom_id": 48,
+            "index": 1,
+            "name": "B-Delay"
+          },
+          "level": {
+            "name": "B-Delay",
+            "value": 0,
+            "display": "-inf dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        }
+      ],
+      "devices": [
+        {
+          "class_name": "OriginalSimpler",
+          "name": "Simpler",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Volume",
+              "value": 0.6,
+              "display": "-6.0 dB",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 33,
+        "index": 4,
+        "name": "Sub"
+      },
+      "kind": "midi",
+      "output_routing": {
+        "type": "No Output",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [
+        {
+          "return_track": {
+            "lom_id": 39,
+            "index": 0,
+            "name": "A-Reverb"
+          },
+          "level": {
+            "name": "A-Reverb",
+            "value": 0,
+            "display": "-inf dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        },
+        {
+          "return_track": {
+            "lom_id": 48,
+            "index": 1,
+            "name": "B-Delay"
+          },
+          "level": {
+            "name": "B-Delay",
+            "value": 0,
+            "display": "-inf dB",
+            "min": 0,
+            "max": 1,
+            "is_quantized": false
+          }
+        }
+      ],
+      "devices": []
+    },
+    {
+      "track_ref": {
+        "lom_id": 39,
+        "index": 0,
+        "name": "A-Reverb"
+      },
+      "kind": "return",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "Reverb",
+          "name": "Reverb",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Dry/Wet",
+              "value": 1,
+              "display": "100 %",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 48,
+        "index": 1,
+        "name": "B-Delay"
+      },
+      "kind": "return",
+      "output_routing": {
+        "type": "Master",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Track Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Track Panning",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "Delay",
+          "name": "Delay",
+          "device_type": "builtin",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            },
+            {
+              "name": "Feedback",
+              "value": 0.5,
+              "display": "50 %",
+              "min": 0,
+              "max": 1,
+              "is_quantized": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "track_ref": {
+        "lom_id": 57,
+        "index": 0,
+        "name": "Master"
+      },
+      "kind": "master",
+      "output_routing": {
+        "type": "",
+        "channel": ""
+      },
+      "mixer": {
+        "volume": {
+          "name": "Master Volume",
+          "value": 0.85,
+          "display": "0.0 dB",
+          "min": 0,
+          "max": 1,
+          "is_quantized": false
+        },
+        "pan": {
+          "name": "Master Pan",
+          "value": 0,
+          "display": "C",
+          "min": -1,
+          "max": 1,
+          "is_quantized": false
+        },
+        "mute": false,
+        "solo": false
+      },
+      "sends": [],
+      "devices": [
+        {
+          "class_name": "MxDeviceAudioEffect",
+          "name": "Mixing Companion",
+          "device_type": "max_for_live",
+          "chain_index": 0,
+          "latency_samples": 0,
+          "parameters": [
+            {
+              "name": "Device On",
+              "value": 1,
+              "display": "On",
+              "min": 0,
+              "max": 1,
+              "is_quantized": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

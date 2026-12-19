@@ -1,0 +1,7 @@
+[
+  {
+    "op": "replace",
+    "path": "/tracks/3/devices/0/name",
+    "value": "Bass Simpler"
+  }
+]

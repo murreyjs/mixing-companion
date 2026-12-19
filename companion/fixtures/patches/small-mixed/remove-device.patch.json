@@ -1,0 +1,6 @@
+[
+  {
+    "op": "remove",
+    "path": "/tracks/1/devices/0"
+  }
+]
